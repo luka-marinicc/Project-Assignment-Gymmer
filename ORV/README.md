@@ -160,6 +160,66 @@ Example response:
 }
 ```
 
+### POST `/ppr/predict/food`
+
+Same as `/predict/food`, except that the contrast is corrected by the MPI program from [`PPR`](../PPR/README.md) instead of CLAHE. The image is scaled down to a width of 1024 px and broadcast to all processes, each process corrects its own rows, and the gathered image goes straight to YOLO.
+
+The response has an additional `ppr` key that shows how the work was divided:
+
+```json
+{
+  "found": [{ "food": "Pizza", "confidence": 0.85 }],
+  "ppr": {
+    "width": 1024,
+    "height": 768,
+    "processes": 4,
+    "gather": "MPI_Gather",
+    "timing": { "algorithm_seconds": 0.0019 },
+    "ranks": [{ "rank": 0, "host": "node1", "first_row": 0, "rows": 192 }],
+    "launch_seconds": 0.33
+  }
+}
+```
+
+(`timing` and `ranks` are shortened here.)
+
+| Status | Meaning |
+| ------ | ------- |
+| 400 | The uploaded file is not an image |
+| 503 | MPI could not run: not installed, not built, wrong settings or a computer is unreachable |
+| 504 | MPI did not finish within `PPR_TIMEOUT` |
+
+The reason for a 503 or 504 is written to the server log, not to the response.
+
+**Setup.** The endpoint needs Linux or WSL with Open MPI. Clone the repository inside WSL: a Windows checkout may have CRLF line endings, which break the shell scripts in `PPR`. From the repository root, with the virtual environment from [Setup](#setup) active:
+
+```bash
+sudo apt install -y build-essential openmpi-bin libopenmpi-dev python3-venv
+make -C PPR
+cd ORV
+uvicorn api:app --host 0.0.0.0 --port 8001 --env-file .env
+```
+
+The Docker image does not contain Open MPI, so there this endpoint returns 503 and the other endpoints work as before. If the `orv-api` container is running, stop it first, because it uses the same port.
+
+**Settings** are read from the server environment (`ORV/.env`). The names and the arguments for several computers are the same as in `PPR/scripts/run_distributed.sh`.
+
+| Variable | Default | Meaning |
+| -------- | ------- | ------- |
+| `PPR_PROCESSES` | `4` | Number of MPI processes |
+| `PPR_TIMEOUT` | `20` | Seconds for one MPI run, including waiting for the previous one. Keep it below 24: stopping a stuck run can take another 6 s and the RAI backend gives up after 30 s |
+| `PPR_HOSTFILE` | not set | Absolute path to the hostfile, with this computer first. If not set, all processes run on this computer |
+| `PPR_BINARY` | `PPR/build/contrast_mpi`; with a hostfile `~/.local/lib/gymmer-ppr/contrast_mpi` | MPI program, on the same absolute path on every computer |
+| `PPR_INTERFACE` | `tailscale0` | Network interface between the computers, empty to let MPI choose |
+| `PPR_HWLOC_NO_GL` | `0` | `1` if MPI hangs in WSL (see `PPR/README.md`) |
+| `PPR_LAUNCH_AGENT` | `orted_no_gl.sh` next to `PPR_BINARY` | Used only with `PPR_HWLOC_NO_GL=1` and a hostfile |
+
+**Phone.** The RAI backend calls `{ORV_API_URL}/predict/food`, so the phone starts using MPI when `RAI/backend/.env` contains the following line. Remove `/ppr` to switch back.
+
+```env
+ORV_API_URL=http://<orv-ip>:8001/ppr
+```
+
 ---
 
 ## Model Training
@@ -224,6 +284,7 @@ Top performing classes:
 ├── api.py               # FastAPI server setup and routes
 ├── main.py              # YOLO inference and JSON formatting
 ├── process.py           # Image preprocessing
+├── mpi_contrast.py      # Contrast correction with MPI (PPR)
 ├── profile_theme.py     # Theme generation utility
 ├── train.py             # YOLO11 training configuration
 ├── resume.py            # Resume training utility

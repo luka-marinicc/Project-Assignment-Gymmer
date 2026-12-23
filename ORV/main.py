@@ -12,6 +12,11 @@ def predict_food(image_path, model_path):
     if img is None:
         return json.dumps({"error": "Image could not be loaded or processed."})
 
+    return detect_food(img, model_path)
+
+
+def detect_food(img, model_path):
+    """Prepozna hrano na že obdelani sliki (BGR), brez dodatnega popravka kontrasta."""
     # Opomba: Ko bo to postalo API strežnik, bomo model naložili samo enkrat ob zagonu, 
     # da ne izgubljamo časa pri vsaki sliki. Za testiranje pa je tukaj.
     model = YOLO(model_path)
