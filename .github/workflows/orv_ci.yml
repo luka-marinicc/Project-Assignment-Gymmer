@@ -5,12 +5,14 @@ on:
     branches: [main]
     paths:
       - "ORV/**"
+      - "PPR/**"
       - ".github/workflows/orv_ci.yml"
 
   pull_request:
     branches: [main]
     paths:
       - "ORV/**"
+      - "PPR/**"
       - ".github/workflows/orv_ci.yml"
 
 jobs:
@@ -27,10 +29,10 @@ jobs:
         with:
           python-version: "3.11"
 
-      - name: Install system dependencies for OpenCV
+      - name: Install system dependencies for OpenCV and MPI
         run: |
           sudo apt-get update
-          sudo apt-get install -y libgl1 libglib2.0-0
+          sudo apt-get install -y libgl1 libglib2.0-0 openmpi-bin libopenmpi-dev
 
       - name: Install dependencies
         working-directory: ORV
@@ -46,6 +48,9 @@ jobs:
           flake8 . --count --select=E9,F63,F7,F82 --show-source --statistics
           # exit-zero treats all errors as warnings.
           flake8 . --count --exit-zero --max-complexity=10 --max-line-length=127 --statistics
+
+      - name: Build MPI program
+        run: make -C PPR
 
       - name: Run ORV tests
         working-directory: ORV
