@@ -1,7 +1,8 @@
 ultralytics
 roboflow
 python-dotenv
-opencv-python
+opencv-python<5
+opencv-python-headless<5
 Pillow
 httpx
 fastapi
