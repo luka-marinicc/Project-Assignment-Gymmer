@@ -1,0 +1,46 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements">
+    <Style src="Login.uss" />
+    <Style src="Partner.uss" />
+    <ui:VisualElement name="hud" picking-mode="Ignore" class="hud">
+        <ui:VisualElement class="panel">
+            <ui:VisualElement name="stats" class="hidden">
+                <ui:Label name="title" class="caption" />
+                <ui:VisualElement class="row">
+                    <ui:VisualElement class="stat">
+                        <ui:Label name="time" class="value" />
+                        <ui:Label text="Time" class="caption" />
+                    </ui:VisualElement>
+                    <ui:VisualElement class="stat">
+                        <ui:Label name="distance" class="value" />
+                        <ui:Label text="Distance" class="caption" />
+                    </ui:VisualElement>
+                    <ui:VisualElement class="stat">
+                        <ui:Label name="pace" class="value" />
+                        <ui:Label text="Avg min/km" class="caption" />
+                    </ui:VisualElement>
+                    <ui:VisualElement class="stat">
+                        <ui:Label name="progress" class="value" />
+                        <ui:Label name="target" class="caption" />
+                    </ui:VisualElement>
+                </ui:VisualElement>
+                <ui:Label name="comparison" class="status comparison" />
+            </ui:VisualElement>
+            <ui:VisualElement name="gps-row" class="row hidden">
+                <ui:Label name="gps" class="info" />
+                <ui:Button name="retry" text="Retry GPS" class="action-button retry" />
+            </ui:VisualElement>
+            <ui:Label name="placement" class="info" />
+        </ui:VisualElement>
+        <ui:VisualElement class="panel">
+            <ui:VisualElement name="form">
+                <ui:VisualElement class="row">
+                    <ui:TextField name="target-pace" label="Pace (min/km)" value="6:00" keyboard-type="NumbersAndPunctuation" class="field target" />
+                    <ui:TextField name="target-distance" label="Distance (km)" value="5" keyboard-type="DecimalPad" class="field target" />
+                </ui:VisualElement>
+                <ui:Label name="form-error" class="status error comparison hidden" />
+                <ui:Button name="start" text="Start workout" class="action-button" />
+            </ui:VisualElement>
+            <ui:Button name="finish" text="Finish workout" class="action-button hidden" />
+        </ui:VisualElement>
+    </ui:VisualElement>
+</ui:UXML>

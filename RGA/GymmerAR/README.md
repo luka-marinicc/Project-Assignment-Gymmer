@@ -49,7 +49,9 @@ replace `Partner/PlaceholderModel` with it: feet at the origin, facing +Z, in me
 ### Partner workout
 
 `PartnerWorkout` on the `Workout` object connects GPS, `WorkoutSession`, `VirtualPartner`
-and the AR placement. Nothing starts when the scene opens. Call it from code:
+and the AR placement. Nothing starts when the scene opens. `PartnerHud` on `Partner UI`
+provides the workout controls, live progress and summary. Pace can be entered as `5:30`
+or `5.5`. The same workout can be started from code:
 
 ```csharp
 partnerWorkout.StartWorkout(5.5, 3000); // 5:30 min/km, 3000 metres
