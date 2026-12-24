@@ -78,6 +78,42 @@ public class RouteGeometry
         return CalculateBearing(points[end - 1], points[end]);
     }
 
+    /// <summary>
+    /// Projects a position onto every segment between two distances along the route. Returns the nearest point
+    /// of each segment as its distance along the route and its distance from the position.
+    /// </summary>
+    public IEnumerable<(double Distance, double DistanceFromRoute)> Project(
+        double latitude, double longitude, double fromDistance, double toDistance)
+    {
+        fromDistance = Math.Max(0, fromDistance);
+        toDistance = Math.Min(TotalDistance, toDistance);
+        for (int end = FindSegmentEnd(fromDistance);
+             end < points.Length && cumulativeDistances[end - 1] <= toDistance; end++)
+        {
+            double segmentStart = cumulativeDistances[end - 1];
+            double segmentEnd = cumulativeDistances[end];
+            if (segmentStart == segmentEnd)
+            {
+                continue; // duplicate point
+            }
+
+            // Along-track distance: the part of the way to the position that follows the segment.
+            var (startLatitude, startLongitude) = points[end - 1];
+            double angle = GPSDistanceCalculator.CalculateDistance(
+                startLatitude, startLongitude, latitude, longitude) / GPSDistanceCalculator.EarthRadius;
+            double turn = GPSDistanceCalculator.DegreesToRadians(
+                CalculateBearing(points[end - 1], (latitude, longitude)) - CalculateBearing(points[end - 1], points[end]));
+            double along = Math.Atan2(Math.Sin(angle) * Math.Cos(turn), Math.Cos(angle)) *
+                           GPSDistanceCalculator.EarthRadius;
+
+            double distance = Math.Max(Math.Max(segmentStart, fromDistance),
+                Math.Min(Math.Min(segmentEnd, toDistance), segmentStart + along));
+            var (routeLatitude, routeLongitude) = GetPosition(distance);
+            yield return (distance,
+                GPSDistanceCalculator.CalculateDistance(latitude, longitude, routeLatitude, routeLongitude));
+        }
+    }
+
     /// <summary>Index of the point that ends the segment at this distance. The segment always has a length.</summary>
     private int FindSegmentEnd(double distance)
     {
