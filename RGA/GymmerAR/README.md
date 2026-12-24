@@ -47,6 +47,7 @@ The Vuforia SDK archive is not stored in Git. Install it once before opening the
 | `Scripts/Auth` | Login, session, backend URL, and `ApiClient` for all requests. Shared by all scenes |
 | `Scripts/GPS` | GPS, distance, time, pace, partner calculation (`VirtualPartner`) and `WorkoutSave` |
 | `Scripts/AR` | Partner placement, movement and animation (`PartnerWorkout`), and its UI (`PartnerHud`) |
+| `Scripts/Route` | GPX route parsing (`GpxParser`), independent of Unity, GPS and AR |
 | `Scripts/*/Editor` | Edit Mode tests |
 | `UI` | UI Toolkit layouts and styles |
 | `Settings/ApiConfig.asset` | Backend URLs |
