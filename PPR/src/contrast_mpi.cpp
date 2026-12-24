@@ -1,4 +1,8 @@
+#include <mpi.h>
+
+#include <algorithm>
 #include <cctype>
+#include <cstddef>
 #include <cstdint>
 #include <exception>
 #include <fstream>
@@ -78,16 +82,110 @@ void writePpm(const std::string& path, const Image& image) {
     }
 }
 
-int main(int argc, char* argv[]) {
+// Rank 0 reads the image and sends all of it to every process.
+// Returns false on every rank if the image could not be read.
+bool broadcastImage(const std::string& path, Image& image, int rank) {
+    int size[2] = {0, 0};  // width and height; zeros tell the other ranks that reading failed
+    if (rank == 0) {
+        try {
+            image = readPpm(path);
+            // MPI counts are int.
+            if (image.pixels.size() > static_cast<std::size_t>(std::numeric_limits<int>::max())) {
+                throw std::runtime_error("image is too large: " + path);
+            }
+            size[0] = image.width;
+            size[1] = image.height;
+        } catch (const std::exception& error) {
+            std::cerr << "Error: " << error.what() << '\n';
+        }
+    }
+
+    MPI_Bcast(size, 2, MPI_INT, 0, MPI_COMM_WORLD);
+    if (size[0] == 0) {
+        return false;
+    }
+    image.width = size[0];
+    image.height = size[1];
+    image.pixels.resize(std::size_t{3} * image.width * image.height);
+    MPI_Bcast(image.pixels.data(), static_cast<int>(image.pixels.size()), MPI_UNSIGNED_CHAR, 0,
+              MPI_COMM_WORLD);
+    return true;
+}
+
+// Every process corrects its own rows; rank 0 collects them back into the image.
+void correctContrast(Image& image, int rank, int processes) {
+    const int rowSize = image.width * 3;
+    const int baseRows = image.height / processes;
+    const int extraRows = image.height % processes;
+
+    // The first extraRows processes get one row more than the others.
+    std::vector<int> counts(processes);
+    std::vector<int> offsets(processes);
+    int offset = 0;
+    for (int r = 0; r < processes; r++) {
+        counts[r] = (baseRows + (r < extraRows ? 1 : 0)) * rowSize;
+        offsets[r] = offset;
+        offset += counts[r];
+    }
+
+    const int count = counts[rank];
+    std::vector<std::uint8_t> part(count);
+    for (int i = 0; i < count; i++) {
+        const float value = (image.pixels[offsets[rank] + i] - 128) * 1.2f + 128;
+        part[i] = static_cast<std::uint8_t>(std::clamp(value, 0.0f, 255.0f));
+    }
+
+    if (extraRows == 0) {
+        MPI_Gather(part.data(), count, MPI_UNSIGNED_CHAR, image.pixels.data(), count,
+                   MPI_UNSIGNED_CHAR, 0, MPI_COMM_WORLD);
+    } else {
+        MPI_Gatherv(part.data(), count, MPI_UNSIGNED_CHAR, image.pixels.data(), counts.data(),
+                    offsets.data(), MPI_UNSIGNED_CHAR, 0, MPI_COMM_WORLD);
+    }
+}
+
+int run(int argc, char* argv[], int rank, int processes) {
     if (argc != 3) {
-        std::cerr << "Usage: " << argv[0] << " <input.ppm> <output.ppm>\n";
+        if (rank == 0) {
+            std::cerr << "Usage: " << argv[0] << " <input.ppm> <output.ppm>\n";
+        }
         return 1;
     }
-    try {
-        writePpm(argv[2], readPpm(argv[1]));
-    } catch (const std::exception& error) {
-        std::cerr << "Error: " << error.what() << '\n';
+
+    Image image;
+    if (!broadcastImage(argv[1], image, rank)) {
         return 1;
+    }
+    correctContrast(image, rank, processes);
+
+    if (rank == 0) {
+        try {
+            writePpm(argv[2], image);
+        } catch (const std::exception& error) {
+            // No communication follows, so the other ranks are not waiting for this one.
+            std::cerr << "Error: " << error.what() << '\n';
+            return 1;
+        }
     }
     return 0;
+}
+
+int main(int argc, char* argv[]) {
+    MPI_Init(&argc, &argv);
+    int rank = 0;
+    int processes = 1;
+    MPI_Comm_rank(MPI_COMM_WORLD, &rank);
+    MPI_Comm_size(MPI_COMM_WORLD, &processes);
+
+    int status = 1;
+    try {
+        status = run(argc, argv, rank, processes);
+    } catch (const std::exception& error) {
+        // One rank failed on its own (e.g. out of memory): stop the others too.
+        std::cerr << "Error on rank " << rank << ": " << error.what() << '\n';
+        MPI_Abort(MPI_COMM_WORLD, 1);
+    }
+
+    MPI_Finalize();
+    return status;
 }
