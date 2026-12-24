@@ -3,6 +3,8 @@ services:
   orv-api:
     build:
       context: ./ORV
+      additional_contexts:
+        ppr: ./PPR
     ports:
       - "8001:8001"
     env_file:
