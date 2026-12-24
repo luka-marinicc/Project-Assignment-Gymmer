@@ -7,6 +7,7 @@ public class WorkoutDistance : MonoBehaviour
     private readonly GPSDistanceCalculator calculator = new GPSDistanceCalculator();
     private bool isActive;
 
+    public bool HasFix => calculator.HasFix;
     public double TotalDistance => calculator.TotalDistance; // metres
 
     public void StartWorkout()

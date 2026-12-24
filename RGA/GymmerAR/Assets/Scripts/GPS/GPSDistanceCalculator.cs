@@ -9,27 +9,28 @@ public class GPSDistanceCalculator
     private double lastLatitude;
     private double lastLongitude;
     private double lastTimestamp;
-    private bool hasLastFix;
 
+    /// <summary>True after the first fix of the workout.</summary>
+    public bool HasFix { get; private set; }
     public double TotalDistance { get; private set; } // metres
 
     /// <summary>Clears the distance. Fixes measured before startTime (seconds since 1970, UTC) are ignored.</summary>
     public void Reset(double startTime)
     {
         this.startTime = startTime;
-        hasLastFix = false;
+        HasFix = false;
         TotalDistance = 0;
     }
 
     /// <summary>Adds the distance from the previous fix. The first fix is the starting point.</summary>
     public void AddFix(double latitude, double longitude, double timestamp)
     {
-        if (timestamp < startTime || (hasLastFix && timestamp <= lastTimestamp))
+        if (timestamp < startTime || (HasFix && timestamp <= lastTimestamp))
         {
             return;
         }
 
-        if (hasLastFix)
+        if (HasFix)
         {
             TotalDistance += CalculateDistance(lastLatitude, lastLongitude, latitude, longitude);
         }
@@ -37,7 +38,7 @@ public class GPSDistanceCalculator
         lastLatitude = latitude;
         lastLongitude = longitude;
         lastTimestamp = timestamp;
-        hasLastFix = true;
+        HasFix = true;
     }
 
     /// <summary>Haversine distance in metres between two points in degrees.</summary>
