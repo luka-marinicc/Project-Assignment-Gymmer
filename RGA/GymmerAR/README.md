@@ -1,6 +1,7 @@
 # GymmerAR
 
-Unity Android AR project for Gymmer.
+Unity Android AR app for Gymmer: the user runs against a virtual partner and saves the
+workout to the Gymmer backend.
 
 - Unity 6000.6.11f1 with the Android Build Support module
 - Universal Render Pipeline (URP)
@@ -34,72 +35,59 @@ The Vuforia SDK archive is not stored in Git. Install it once before opening the
    (`File > Build Profiles > Android > Switch Platform`).
 4. Accept the Vuforia Developer Agreement in `Help > Vuforia Engine > Show Developer Agreement`.
    Vuforia does not start at runtime until you accept it.
-5. Optional: add your own Basic license key in `Window > Vuforia Configuration`.
+5. For AR runtime testing, configure your own Basic license key in `Window > Vuforia Configuration`.
    The key is saved in `Assets/Resources/VuforiaConfiguration.asset`, which Git ignores.
    Never commit license keys.
 
-## Scenes
+## Project structure
 
-Build order: `Login`, `Trainer`, `Partner` (in `Assets/Scenes`).
-`Trainer` and `Partner` use a Vuforia `ARCamera`. `Login` is a normal Unity scene.
+| Path in `Assets` | Responsibility |
+|---|---|
+| `Scenes` | `Login`, `Trainer`, `Partner`, in build order. `Trainer` and `Partner` use a Vuforia `ARCamera` |
+| `Scripts/Auth` | Login, session, backend URL, and `ApiClient` for all requests. Shared by all scenes |
+| `Scripts/GPS` | GPS, distance, time, pace, partner calculation (`VirtualPartner`) and `WorkoutSave` |
+| `Scripts/AR` | Partner placement, movement and animation (`PartnerWorkout`), and its UI (`PartnerHud`) |
+| `Scripts/*/Editor` | Edit Mode tests |
+| `UI` | UI Toolkit layouts and styles |
+| `Settings/ApiConfig.asset` | Backend URLs |
+| `Plugins/Android` | Android manifest with the deep link |
 
-In `Partner`, a green capsule stands in for the running partner. To use another model,
-replace `Partner/PlaceholderModel` with it: feet at the origin, facing +Z, in metres.
+`Trainer` currently has only the AR camera. Its trainer features are not implemented here.
 
-### Partner workout
+## Virtual trainer — teammate handover
 
-`PartnerWorkout` on the `Workout` object connects GPS, `WorkoutSession`, `VirtualPartner`
-and the AR placement. Nothing starts when the scene opens. `PartnerHud` on `Partner UI`
-provides the workout controls, live progress and summary. Pace can be entered as `5:30`
-or `5.5`. The same workout can be started from code:
+See [the project plan](../Gymmer_AR_nacrt.pdf) for the full requirements.
 
-```csharp
-partnerWorkout.StartWorkout(5.5, 3000); // 5:30 min/km, 3000 metres
-partnerWorkout.StopWorkout();
-```
+Žan owns:
+- The Trainer scene and exercise recognition using Vuforia Image Targets.
+- The Blender character, rigging, textures and six animations:
+  idle, squat, push-up, bicep curl, walking and running.
+- Exercise playback, sets, repetitions and workout controls.
 
-After a workout, **Save workout** in the summary adds its distance and full minutes to
-today's Gymmer activity. This needs a login first, so start from the `Login` scene.
+The existing authenticated fitness profile is available through
+`AuthSession.Profile.activity_level`. Use it to determine the
+recommended number of repetitions (8–15 according to the project plan).
+The profile may be null when opening Trainer directly in the editor.
 
-During a workout the partner is as far ahead of the user as the calculated gap, but at
-least 2 metres, also when the user is ahead. The clock starts at the first GPS fix.
+Reuse the existing authentication, API configuration and Vuforia setup.
+Do not duplicate these components or rewrite the GPS and Partner systems.
 
-### Partner Animator
+For the running partner, follow the `MovementState` Animator contract
+documented below when providing the shared animated character.
 
-The Animator is optional. Put it on the character that replaces `PlaceholderModel`, with
-a controller that has this parameter:
+### Why these boundaries matter for AI agents
 
-| Parameter | Type | Value | Meaning |
-|---|---|---|---|
-| `MovementState` | Int | 0 | Idle: no workout, waiting for GPS, stopped, or partner has finished |
-| | | 1 | Walking: target speed below 2 m/s (slower than about 8:20 min/km) |
-| | | 2 | Running: target speed of 2 m/s or more |
+Without explicit ownership boundaries, coding agents such as
+Claude Code and Codex may unnecessarily duplicate authentication,
+restructure the Unity project or modify the completed Partner scene.
 
-Use looping in-place clips and turn off `Apply Root Motion`: the code moves the partner.
+Respect the existing architecture and restrict changes to the
+teammate's assigned responsibilities. Extend existing components
+where necessary instead of replacing working implementations.
 
-### Physical smoke test
+## Backend and login
 
-2026-12-24, Samsung Galaxy A35 5G (SM-A356B), development APK built from `82173d7`:
-
-- Login against the local backend: passed
-- AR camera: passed
-- Partner placement on the ground: passed
-
-This test does not cover partner movement during a workout, which was added later.
-
-## Opening from the Gymmer mobile app
-
-The deep link `gymmerar://workout` opens the app. The intent filter is in
-`Assets/Plugins/Android/AndroidManifest.xml`. The link carries no data: the user logs in
-to GymmerAR separately. Test it with:
-
-```powershell
-adb shell am start -W -a android.intent.action.VIEW -d gymmerar://workout
-```
-
-## Backend URL
-
-`Login` calls `POST /auth/login` on the Gymmer backend. Set the URLs in
+Start the backend as described in `RAI/README.md`. Set the URLs in
 `Assets/Settings/ApiConfig.asset`: one for the editor, one for Android.
 Both default to `http://127.0.0.1:8000`.
 
@@ -112,3 +100,140 @@ adb reverse tcp:8000 tcp:8000
 Without USB, set the Android URL to your computer's LAN address and start the
 backend with `--host 0.0.0.0`. Plain HTTP works only in the editor and in
 development builds. Release builds need an HTTPS URL.
+
+Use an existing Gymmer account with a fitness profile. `Login` calls `POST /auth/login`,
+then `GET /users/me/profile`. The token stays in memory only, so the user logs in again
+after the app closes. The backend token is valid for 24 hours.
+
+## Workout calculations
+
+| Value | Calculation |
+|---|---|
+| Distance | Sum of haversine distances between GPS fixes. Fixes with unknown accuracy or worse than 20 m are ignored |
+| Time | Starts at the first accepted GPS fix, not at the button press. Uses a clock that phone time changes do not affect |
+| Average pace | Minutes / kilometres. Empty while the distance is 0 |
+
+GPS requests 5 m accuracy and an update every 2 m. Distances are not smoothed, so GPS
+noise is counted too.
+
+## Virtual partner
+
+The user enters a pace (`5:30` or `5.5` min/km) and a distance in kilometres. From code:
+
+```csharp
+partnerWorkout.StartWorkout(5.5, 3000); // 5:30 min/km, 3000 metres
+partnerWorkout.StopWorkout();
+```
+
+- Partner distance = elapsed minutes / target pace * 1000, limited to the target distance.
+- Gap = partner distance - user distance. Within 5 m the user is on target.
+- In AR the partner is the gap ahead of the user, but at least 2 m, also when the user leads.
+  The text on screen shows the real gap.
+- Movement is smoothed because GPS distance arrives in steps.
+- The partner stands on a detected ground plane. After 10 seconds without ground tracking it
+  follows the camera at an assumed height of 1.4 m.
+- The partner stops at the target distance. The user ends the workout with **Finish workout**.
+
+A green capsule stands in for the runner. To use another model, replace
+`Partner/PlaceholderModel`: feet at the origin, facing +Z, in metres. The Animator is
+optional. Its controller needs this parameter:
+
+| Parameter | Type | Value | Meaning |
+|---|---|---|---|
+| `MovementState` | Int | 0 | Idle: no workout, waiting for GPS, stopped, or partner has finished |
+| | | 1 | Walking: target speed below 2 m/s (slower than about 8:20 min/km) |
+| | | 2 | Running: target speed of 2 m/s or more |
+
+Use looping in-place clips and turn off `Apply Root Motion`: the code moves the partner.
+
+## Saving a workout
+
+**Save workout** in the summary reads today's totals with `GET /users/me/activity/`, adds the
+distance and full minutes, and sends them back with `POST`. Steps stay unchanged. The POST
+replaces the totals for the day, so every client must read them first. After a failure the
+user can retry. After a success the workout cannot be saved again.
+
+The Gymmer mobile app reloads the totals when it returns to the foreground, and again
+before it saves its own activity.
+
+## Android build and deep link
+
+1. In `File > Build Profiles > Android`, enable `Development Build` if the backend uses HTTP.
+2. Click `Build` and save the file as `Builds/GymmerAR.apk`. Git ignores APK files.
+3. Turn on USB debugging on the phone and install:
+
+```powershell
+adb install -r Builds/GymmerAR.apk
+```
+
+**AR Workout** on the mobile Activity screen opens `gymmerar://workout`. The link carries no
+data, so the user logs in to GymmerAR separately. Test the link without the mobile app:
+
+```powershell
+adb shell am start -W -a android.intent.action.VIEW -d gymmerar://workout
+```
+
+During a build Vuforia temporarily creates `Assets/VuforiaLicense.cs` with the license key.
+Do not commit it.
+
+## Edit Mode tests
+
+In Unity: `Window > General > Test Runner > EditMode > Run All`. From PowerShell in
+`RGA/GymmerAR`, with the project closed in Unity:
+
+```powershell
+$unity = "C:\Program Files\Unity\Hub\Editor\6000.6.11f1\Editor\Unity.exe"
+& $unity -batchmode -nographics -projectPath $PWD -runTests -testPlatform EditMode `
+    -testResults "$env:TEMP\gymmerar-tests.xml" -logFile "$env:TEMP\gymmerar-tests.log" | Out-Null
+$LASTEXITCODE # 0: all tests passed
+```
+
+The tests need no phone, GPS or backend.
+
+## Verification results
+
+All results are from 2026-12-24.
+
+**Automated and simulated**
+
+| Check | Result |
+|---|---|
+| Edit Mode tests at `c80b538` | 54 of 54 passed |
+| Simulated 400 m route (generated GPS fixes, part of the Edit Mode tests) | Passed |
+| Login and saving a simulated 200 m, 2:30 workout to a local backend, from the editor | Passed: 1000.5 m became 1200.5 m, 12 min became 14 min, 4321 steps unchanged |
+
+**Samsung Galaxy A35 5G (SM-A356B), development APKs**
+
+| Check | Result |
+|---|---|
+| Login against the local backend, AR camera, partner on the ground (`82173d7`) | Passed |
+| **AR Workout** opens GymmerAR from the mobile app; a second launch reuses the running app | Passed |
+| Message when no app handles the link (an older GymmerAR without the link was installed) | Passed |
+| AR launch is blocked during a mobile activity | Passed |
+| Mobile totals refresh after returning from GymmerAR (totals changed through the API) | Passed |
+| Mobile activity keeps totals that changed while it was running (changed through the API) | Passed |
+
+The mobile app ran in Expo Go for these tests.
+
+**Pending, not tested**
+
+- Physical 400 m test: walk or run a measured 400 m outdoors and compare distance, time and pace.
+  The simulated route does not prove real GPS accuracy.
+- Partner movement during a real workout on the phone.
+- Saving a real AR workout on the phone and seeing it in the mobile app.
+- Release build with an HTTPS backend.
+
+## Known limitations
+
+- **Foreground-only GPS:** keep the app open and the screen on during a workout. Movement in the
+  background is not tracked. The next fix is joined to the last one by a straight line.
+- **Concurrent updates:** the backend replaces daily totals. If two clients save at the same
+  moment, one update can be lost.
+- **Unsaved workouts:** a workout exists only in memory. It is lost when the app closes, a new
+  workout starts, or an expired session forces a new login.
+- **Midnight:** a workout counts towards the day on which it is saved.
+- **Returning to Gymmer:** GymmerAR has no return button and Android Back does nothing. Use
+  Android's app switcher.
+- **Mobile TypeScript errors:** `tsc --noEmit` in `RAI/frontend/mobile` reports 11 existing errors
+  in `_layout.tsx`, `edit-profile.tsx`, `notifications.tsx`, `permissions.tsx` and
+  `healthService.ts`. They are unrelated to the AR integration; `activity.tsx` has none.
