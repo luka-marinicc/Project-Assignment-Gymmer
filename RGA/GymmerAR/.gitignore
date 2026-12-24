@@ -8,6 +8,7 @@
 /[Uu]ser[Ss]ettings/
 /[Mm]emoryCaptures/
 /[Rr]ecordings/
+/.utmp/
 
 # Asset meta data should only be ignored when the corresponding asset is also ignored
 !/[Aa]ssets/**/*.meta
@@ -66,3 +67,12 @@ crashlytics-build.properties
 # Temporary auto-generated Android assets
 /[Aa]ssets/[Ss]treamingAssets/aa.meta
 /[Aa]ssets/[Ss]treamingAssets/aa/*
+
+# Vuforia: SDK archive is downloaded per developer (see README.md)
+/Packages/com.ptc.vuforia.engine-*.tgz
+# Vuforia configuration holds the personal license key
+/Assets/Resources/VuforiaConfiguration.asset
+/Assets/Resources/VuforiaConfiguration.asset.meta
+
+# Local Vuforia Resources folder metadata
+/Assets/Resources.meta
