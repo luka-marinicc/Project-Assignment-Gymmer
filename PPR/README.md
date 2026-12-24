@@ -2,7 +2,7 @@
 
 Corrects the contrast of an image with several MPI processes, on one computer or on several. The ORV server uses it to prepare food photos for YOLO.
 
-**Status:** local, single-computer execution is verified. Execution on two real computers is **not verified yet**. See [Verified results](#verified-results).
+**Status:** local execution and distributed execution across two physical computers are verified with 1, 2 and 4 processes. See [Verified results](#verified-results).
 
 ## Architecture
 
@@ -99,7 +99,7 @@ Errors are `400` (not an image), `503` (MPI could not run) and `504` (timeout). 
 
 ## Several computers
 
-> Not yet verified on two real computers. Only host selection (with a simulated `ssh`) and the local fallback are tested.
+> Verified on two physical computers (LUKA and SapphireOS) using Open MPI 4.1.6, SSH and Tailscale. The WSL workaround below was enabled during verification.
 
 1. Install the same Open MPI version on all computers and connect them with Tailscale. `tailscale status` must list them.
 2. Set up SSH login with a key from the first computer to the others. This must work without any question:
@@ -186,7 +186,7 @@ The benchmark also checks that all outputs are identical. It accepts `--hostfile
 | Standalone Docker image with 1, 2 and 4 processes | Verified, identical to native |
 | ORV container with real MPI and YOLO | Verified with **CPU** versions of the Python packages |
 | ORV image with the default **CUDA** packages | **Not verified**: the download was too slow to finish the build |
-| Two real computers through SSH and Tailscale | **Pending**, no speedup measured |
+| Two real computers through SSH and Tailscale | Verified, correct rank placement and identical outputs with 1, 2 and 4 processes |
 
 Local benchmark (Ryzen 7 8845HS, WSL2, Open MPI 4.1.6, 4096 × 3072, median of 5 runs):
 
@@ -197,6 +197,20 @@ Local benchmark (Ryzen 7 8845HS, WSL2, Open MPI 4.1.6, 4096 × 3072, median of 5
 | 4 | 81.1 ms | 1.89 | 460.9 ms | 1.11 |
 
 The whole launch gains little, because MPI startup and file access do not get faster with more processes.
+
+### Two-computer verification (24 December 2026)
+
+Tested the implementation at `d9190a4` on the laptop (LUKA, WSL2) and desktop (SapphireOS), with Open MPI 4.1.6, a direct Tailscale connection verified before execution, and the same executable installed on both computers. The input was a deterministic 1024 × 768 RGB PPM image. Each configuration was run once.
+
+| Processes | LUKA ranks | SapphireOS ranks | Rows per rank | Algorithm | Whole MPI launch |
+| --------- | ---------- | ---------------- | ------------- | --------- | ---------------- |
+| 1 | 1 | 0 | 768 | 8.52 ms | 0.538 s |
+| 2 | 1 | 1 | 384 | 1.603 s | 2.109 s |
+| 4 | 2 | 2 | 192 | 7.025 s | 7.526 s |
+
+All three configurations used `MPI_Gather`, covered every row, and produced byte-identical output files (SHA-256: `6c2791dca6a44a4ca9ef81fb26148ac116499f4ffe88b273e365b55015a62c8a`). The rank metadata confirms that both physical computers participated in the two- and four-process runs.
+
+Distributed runs were slower than the single-process run in this measurement, consistent with the cost of sending the full image and collecting the results across the network. These are individual verification runs, not benchmark medians; they do not establish typical performance. The separate local benchmark above uses a larger image.
 
 ## Known limitations
 
