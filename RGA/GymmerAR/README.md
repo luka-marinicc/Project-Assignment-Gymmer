@@ -87,6 +87,16 @@ Use looping in-place clips and turn off `Apply Root Motion`: the code moves the 
 
 This test does not cover partner movement during a workout, which was added later.
 
+## Opening from the Gymmer mobile app
+
+The deep link `gymmerar://workout` opens the app. The intent filter is in
+`Assets/Plugins/Android/AndroidManifest.xml`. The link carries no data: the user logs in
+to GymmerAR separately. Test it with:
+
+```powershell
+adb shell am start -W -a android.intent.action.VIEW -d gymmerar://workout
+```
+
 ## Backend URL
 
 `Login` calls `POST /auth/login` on the Gymmer backend. Set the URLs in
