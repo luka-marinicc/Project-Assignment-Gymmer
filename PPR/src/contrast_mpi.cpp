@@ -84,7 +84,8 @@ void writePpm(const std::string& path, const Image& image) {
 
 // Rank 0 reads the image and sends all of it to every process.
 // Returns false on every rank if the image could not be read.
-bool broadcastImage(const std::string& path, Image& image, int rank) {
+// startTime is set just before the pixels are sent, so reading is not timed.
+bool broadcastImage(const std::string& path, Image& image, int rank, double& startTime) {
     int size[2] = {0, 0};  // width and height; zeros tell the other ranks that reading failed
     if (rank == 0) {
         try {
@@ -107,6 +108,8 @@ bool broadcastImage(const std::string& path, Image& image, int rank) {
     image.width = size[0];
     image.height = size[1];
     image.pixels.resize(std::size_t{3} * image.width * image.height);
+
+    startTime = MPI_Wtime();
     MPI_Bcast(image.pixels.data(), static_cast<int>(image.pixels.size()), MPI_UNSIGNED_CHAR, 0,
               MPI_COMM_WORLD);
     return true;
@@ -153,14 +156,17 @@ int run(int argc, char* argv[], int rank, int processes) {
     }
 
     Image image;
-    if (!broadcastImage(argv[1], image, rank)) {
+    double startTime = 0;
+    if (!broadcastImage(argv[1], image, rank, startTime)) {
         return 1;
     }
     correctContrast(image, rank, processes);
+    const double algorithmSeconds = MPI_Wtime() - startTime;
 
     if (rank == 0) {
         try {
             writePpm(argv[2], image);
+            std::cout << "algorithm_seconds=" << algorithmSeconds << '\n';
         } catch (const std::exception& error) {
             // No communication follows, so the other ranks are not waiting for this one.
             std::cerr << "Error: " << error.what() << '\n';
