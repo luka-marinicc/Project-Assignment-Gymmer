@@ -13,7 +13,7 @@ public class PartnerPlacementTests
         try
         {
             camera.SetPositionAndRotation(new Vector3(1, 1.5f, 3), Quaternion.Euler(pitch, yaw, 0));
-            Pose pose = PartnerPlacement.PoseInFrontOf(camera, 0.1f);
+            Pose pose = PartnerPlacement.PoseInFrontOf(camera, 0.1f, PartnerPlacement.MinDistance);
 
             Vector3 ahead = Quaternion.Euler(0, yaw, 0) * Vector3.forward;
             Vector3 expected = new Vector3(1, 0.1f, 3) + ahead * 2;

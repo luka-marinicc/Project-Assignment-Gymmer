@@ -31,6 +31,10 @@ public class VirtualPartner
     /// <summary>Metres the partner has covered, never more than the target distance.</summary>
     public double DistanceMetres => Math.Min(session.ElapsedSeconds / 60 / targetPace * 1000, targetDistance);
 
+    public double SpeedMetresPerSecond => 1000 / (targetPace * 60);
+
+    public bool HasFinished => DistanceMetres >= targetDistance;
+
     /// <summary>Partner distance minus user distance. Positive when the user is behind, negative when ahead.</summary>
     public double DifferenceMetres => DistanceMetres - session.DistanceMetres;
 

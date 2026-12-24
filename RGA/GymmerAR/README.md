@@ -46,6 +46,42 @@ Build order: `Login`, `Trainer`, `Partner` (in `Assets/Scenes`).
 In `Partner`, a green capsule stands in for the running partner. To use another model,
 replace `Partner/PlaceholderModel` with it: feet at the origin, facing +Z, in metres.
 
+### Partner workout
+
+`PartnerWorkout` on the `Workout` object connects GPS, `WorkoutSession`, `VirtualPartner`
+and the AR placement. Nothing starts when the scene opens. Call it from code:
+
+```csharp
+partnerWorkout.StartWorkout(5.5, 3000); // 5:30 min/km, 3000 metres
+partnerWorkout.StopWorkout();
+```
+
+During a workout the partner is as far ahead of the user as the calculated gap, but at
+least 2 metres, also when the user is ahead. The clock starts at the first GPS fix.
+
+### Partner Animator
+
+The Animator is optional. Put it on the character that replaces `PlaceholderModel`, with
+a controller that has this parameter:
+
+| Parameter | Type | Value | Meaning |
+|---|---|---|---|
+| `MovementState` | Int | 0 | Idle: no workout, waiting for GPS, stopped, or partner has finished |
+| | | 1 | Walking: target speed below 2 m/s (slower than about 8:20 min/km) |
+| | | 2 | Running: target speed of 2 m/s or more |
+
+Use looping in-place clips and turn off `Apply Root Motion`: the code moves the partner.
+
+### Physical smoke test
+
+2026-12-24, Samsung Galaxy A35 5G (SM-A356B), development APK built from `82173d7`:
+
+- Login against the local backend: passed
+- AR camera: passed
+- Partner placement on the ground: passed
+
+This test does not cover partner movement during a workout, which was added later.
+
 ## Backend URL
 
 `Login` calls `POST /auth/login` on the Gymmer backend. Set the URLs in
