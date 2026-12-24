@@ -1,7 +1,9 @@
 """Runs the MPI contrast program from Python."""
 
+import argparse
 import json
 import subprocess
+import sys
 import time
 from pathlib import Path
 
@@ -38,3 +40,30 @@ def correct_contrast(source, output, processes=4, timeout=20,
 
     result["runner_timing"] = {"launch_seconds": launch_seconds}
     return result
+
+
+def parser():
+    result = argparse.ArgumentParser(description="Correct the contrast of a PPM image with MPI.")
+    result.add_argument("--input", type=Path, required=True, help="input PPM image")
+    result.add_argument("--output", type=Path, required=True, help="output PPM image")
+    result.add_argument("--processes", type=int, default=4, help="default: %(default)s")
+    result.add_argument("--timeout", type=float, default=20, help="seconds, default: %(default)s")
+    result.add_argument("--binary", type=Path, default=DEFAULT_BINARY, help="default: %(default)s")
+    result.add_argument("--hostfile", type=Path)
+    result.add_argument("--mpi-arg", action="append", metavar="ARG",
+                        help="one mpirun argument, repeatable; use --mpi-arg=--name for dashes")
+    return result
+
+
+def main():
+    args = parser().parse_args()
+    try:
+        result = correct_contrast(args.input, args.output, args.processes, args.timeout,
+                                  args.binary, args.hostfile, args.mpi_arg)
+    except (OSError, RuntimeError) as error:  # OSError includes FileNotFoundError and TimeoutError
+        sys.exit(f"Error: {error}")
+    print(json.dumps(result))
+
+
+if __name__ == "__main__":
+    main()
