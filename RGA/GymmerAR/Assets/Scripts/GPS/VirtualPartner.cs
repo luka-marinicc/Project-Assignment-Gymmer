@@ -9,27 +9,27 @@ public enum PartnerStatus
 
 /// <summary>
 /// Compares a workout with a partner that runs at a constant target pace.
-/// It stores no progress, so a new workout in the session also resets the partner.
+/// It stores no progress, so a new or reset workout also resets the partner.
 /// </summary>
 public class VirtualPartner
 {
     private const double OnTargetTolerance = 5; // metres, the accuracy that GPS requests
 
-    private readonly WorkoutSession session;
+    private readonly IWorkoutProgress workout;
     private readonly double targetPace;
     private readonly double targetDistance;
 
     /// <param name="targetPace">Decimal minutes per kilometre: 5.5 means 5:30 min/km.</param>
     /// <param name="targetDistance">Workout distance in metres.</param>
-    public VirtualPartner(WorkoutSession session, double targetPace, double targetDistance)
+    public VirtualPartner(IWorkoutProgress workout, double targetPace, double targetDistance)
     {
-        this.session = session != null ? session : throw new ArgumentNullException(nameof(session));
+        this.workout = workout ?? throw new ArgumentNullException(nameof(workout));
         this.targetPace = RequirePositive(targetPace, nameof(targetPace));
         this.targetDistance = RequirePositive(targetDistance, nameof(targetDistance));
     }
 
     /// <summary>Metres the partner has covered, never more than the target distance.</summary>
-    public double DistanceMetres => Math.Min(session.ElapsedSeconds / 60 / targetPace * 1000, targetDistance);
+    public double DistanceMetres => Math.Min(workout.ElapsedSeconds / 60 / targetPace * 1000, targetDistance);
 
     public double TargetDistanceMetres => targetDistance;
 
@@ -38,7 +38,7 @@ public class VirtualPartner
     public bool HasFinished => DistanceMetres >= targetDistance;
 
     /// <summary>Partner distance minus user distance. Positive when the user is behind, negative when ahead.</summary>
-    public double DifferenceMetres => DistanceMetres - session.DistanceMetres;
+    public double DifferenceMetres => DistanceMetres - workout.DistanceMetres;
 
     /// <summary>The user's position relative to the partner.</summary>
     public PartnerStatus UserStatus

@@ -2,7 +2,7 @@ using UnityEngine;
 
 /// <summary>Runs one workout: controls GPS and measures time, distance and average pace.</summary>
 [RequireComponent(typeof(WorkoutDistance))]
-public class WorkoutSession : MonoBehaviour
+public class WorkoutSession : MonoBehaviour, IWorkoutProgress
 {
     private WorkoutDistance workoutDistance;
     private double? startTime; // null until the first GPS fix
