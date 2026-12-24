@@ -42,3 +42,19 @@ The Vuforia SDK archive is not stored in Git. Install it once before opening the
 
 Build order: `Login`, `Trainer`, `Partner` (in `Assets/Scenes`).
 `Trainer` and `Partner` use a Vuforia `ARCamera`. `Login` is a normal Unity scene.
+
+## Backend URL
+
+`Login` calls `POST /auth/login` on the Gymmer backend. Set the URLs in
+`Assets/Settings/ApiConfig.asset`: one for the editor, one for Android.
+Both default to `http://127.0.0.1:8000`.
+
+On a USB-connected phone, forward that port to your computer:
+
+```powershell
+adb reverse tcp:8000 tcp:8000
+```
+
+Without USB, set the Android URL to your computer's LAN address and start the
+backend with `--host 0.0.0.0`. Plain HTTP works only in the editor and in
+development builds. Release builds need an HTTPS URL.

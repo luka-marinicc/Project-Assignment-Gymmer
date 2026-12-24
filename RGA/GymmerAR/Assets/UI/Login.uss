@@ -1,0 +1,53 @@
+.screen {
+    flex-grow: 1;
+    justify-content: center;
+    padding: 24px;
+    background-color: rgb(245, 247, 250);
+}
+
+.title {
+    margin-bottom: 24px;
+    font-size: 32px;
+    -unity-font-style: bold;
+    -unity-text-align: middle-center;
+    color: rgb(17, 24, 39);
+}
+
+.field {
+    flex-direction: column;
+    margin: 0 0 16px 0;
+    font-size: 16px;
+}
+
+.field > .unity-base-field__label {
+    margin-bottom: 4px;
+    color: rgb(17, 24, 39);
+}
+
+.field > .unity-base-field__input {
+    height: 48px;
+    padding: 0 12px;
+}
+
+.action-button {
+    height: 48px;
+    margin: 8px 0 0 0;
+    font-size: 16px;
+}
+
+.status {
+    min-height: 48px;
+    margin-top: 16px;
+    font-size: 16px;
+    white-space: normal;
+    -unity-text-align: upper-center;
+    color: rgb(21, 128, 61);
+}
+
+.status.error {
+    color: rgb(185, 28, 28);
+}
+
+.hidden {
+    display: none;
+}

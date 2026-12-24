@@ -1,0 +1,16 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements">
+    <Style src="Login.uss" />
+    <ui:VisualElement class="screen">
+        <ui:Label text="Gymmer" class="title" />
+        <ui:VisualElement name="form">
+            <ui:TextField name="email" label="Email" keyboard-type="EmailAddress" class="field" />
+            <ui:TextField name="password" label="Password" password="true" class="field" />
+            <ui:Button name="login" text="Log in" class="action-button" />
+        </ui:VisualElement>
+        <ui:VisualElement name="menu" class="hidden">
+            <ui:Button name="trainer" text="Trainer" class="action-button" />
+            <ui:Button name="partner" text="Partner" class="action-button" />
+        </ui:VisualElement>
+        <ui:Label name="status" class="status" />
+    </ui:VisualElement>
+</ui:UXML>
