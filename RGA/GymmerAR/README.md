@@ -174,6 +174,49 @@ data, so the user logs in to GymmerAR separately. Test the link without the mobi
 adb shell am start -W -a android.intent.action.VIEW -d gymmerar://workout
 ```
 
+### Imported route handoff
+
+**Status:** the mobile app sends this intent. GymmerAR does not receive it yet.
+
+**Start as activity** on an imported route in the mobile app sends an explicit Android intent.
+`gymmerar://workout` stays the link for free workouts and still carries no data.
+
+| Field | Value |
+|---|---|
+| Component | `com.gymmer.gymmerar/com.unity3d.player.UnityPlayerGameActivity` |
+| Action | `com.gymmer.gymmerar.action.START_ROUTE` |
+| Data | `content://` URI of one GPX file, at most 5 MiB |
+| MIME type | `application/gpx+xml` |
+| Flags | `FLAG_GRANT_READ_URI_PERMISSION` |
+| Extras | None. The intent carries no route name, user data or token |
+
+The file is the original GPX file, which the mobile app validated with the same rules as
+`GpxParser`. It stays in the private cache of the mobile app. The URI is opaque: its authority
+differs between Expo Go and a standalone build, so do not check or parse it.
+
+The receiver must:
+
+1. Add this intent filter to `UnityPlayerGameActivity`, next to the existing ones. Without it,
+   Android 13 and later do not deliver the intent and the mobile app asks for a GymmerAR update.
+
+   ```xml
+   <intent-filter>
+       <action android:name="com.gymmer.gymmerar.action.START_ROUTE" />
+       <category android:name="android.intent.category.DEFAULT" />
+       <data android:mimeType="application/gpx+xml" />
+   </intent-filter>
+   ```
+
+2. Read the intent on a cold start and in `onNewIntent`: the activity is `singleTask`, so a
+   running app gets the route there. Handle each intent once.
+3. Open the URI with `ContentResolver.openInputStream` and read it at once. The permission is
+   read-only, temporary and not persistable, and the mobile app may delete the file later.
+4. Treat the file as untrusted, because any app can send this intent: accept only `content://`,
+   stop reading after 5 MiB and validate with `GpxParser`.
+5. Show an error if the file cannot be read. Do not replace a workout that is in progress.
+
+The user logs in to GymmerAR separately, as for a free workout.
+
 During a build Vuforia temporarily creates `Assets/VuforiaLicense.cs` with the license key.
 Do not commit it.
 

@@ -3,16 +3,18 @@ import { Text, View } from 'react-native';
 import MapView, { Marker, Polyline } from 'react-native-maps';
 
 import DashboardSectionCard from 'components/cards/DashboardSectionCard';
+import PrimaryButton from 'components/ui/PrimaryButton';
 import { getRouteRegion } from 'lib/route-region';
 import type { ImportedRoute } from 'types/route';
 
 type RoutePreviewCardProps = {
   route: ImportedRoute;
+  onStart?: (route: ImportedRoute) => void;
 };
 
 const CENTER = { x: 0.5, y: 0.5 };
 
-function RoutePreviewCard({ route }: RoutePreviewCardProps) {
+function RoutePreviewCard({ route, onStart }: RoutePreviewCardProps) {
   const { name, points, distanceMeters } = route;
 
   return (
@@ -52,6 +54,12 @@ function RoutePreviewCard({ route }: RoutePreviewCardProps) {
       <Text className="mt-4 font-semibold text-text">
         Total distance: {(distanceMeters / 1000).toFixed(2)} km
       </Text>
+
+      {onStart && (
+        <View className="mt-4">
+          <PrimaryButton title="Start as activity" onPress={() => onStart(route)} />
+        </View>
+      )}
     </DashboardSectionCard>
   );
 }

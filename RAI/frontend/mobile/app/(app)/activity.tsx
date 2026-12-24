@@ -2,7 +2,7 @@ import { Activity, MapPinned, Radio, Smartphone, Footprints } from 'lucide-react
 import { Alert, AppState, Linking, Platform, ScrollView, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import MapView, { Marker, Polyline } from 'react-native-maps';
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef, useCallback } from 'react';
 
 import DashboardSectionCard from 'components/cards/DashboardSectionCard';
 import DashboardStatCard from 'components/cards/DashboardStatCard';
@@ -13,6 +13,7 @@ import { useGlobalData } from './_layout';
 import { useStepCounter } from 'lib/step-counter';
 import { useLocationTracker } from 'lib/location-tracker';
 import { syncActivityData, fetchActivityData } from 'lib/activity';
+import { openRouteInAr } from 'lib/ar-route';
 import { importRoute } from 'lib/route-import';
 import type { ImportedRoute } from 'types/route';
 
@@ -28,6 +29,10 @@ function calculateDistance(points: { latitude: number; longitude: number }[]) {
     distance += Math.sqrt(Math.pow(lat2 - lat1, 2) + Math.pow(lon2 - lon1, 2)) * 111000;
   }
   return distance;
+}
+
+function alertActivityInProgress() {
+  Alert.alert('Activity in progress', 'Stop the current activity before starting an AR workout.');
 }
 
 export default function ActivityScreen() {
@@ -139,10 +144,7 @@ export default function ActivityScreen() {
 
   async function handleOpenAr() {
     if (isTracking) {
-      Alert.alert(
-        'Activity in progress',
-        'Stop the current activity before starting an AR workout.'
-      );
+      alertActivityInProgress();
       return;
     }
 
@@ -152,6 +154,26 @@ export default function ActivityScreen() {
       Alert.alert('GymmerAR is not installed', 'Install the GymmerAR app to start an AR workout.');
     }
   }
+
+  // Stable between renders, so that the memoized preview card does not redraw the map.
+  const handleStartRoute = useCallback(
+    async (selectedRoute: ImportedRoute) => {
+      if (isTracking) {
+        alertActivityInProgress();
+        return;
+      }
+
+      try {
+        await openRouteInAr(selectedRoute.fileUri);
+      } catch (error) {
+        Alert.alert(
+          'Route not started',
+          error instanceof Error ? error.message : 'Could not open GymmerAR.'
+        );
+      }
+    },
+    [isTracking]
+  );
 
   async function handleImportRoute() {
     // A second tap must not open another picker.
@@ -305,7 +327,10 @@ export default function ActivityScreen() {
 
         {importedRoute && (
           <View className="mb-6">
-            <RoutePreviewCard route={importedRoute} />
+            <RoutePreviewCard
+              route={importedRoute}
+              onStart={Platform.OS === 'android' ? handleStartRoute : undefined}
+            />
           </View>
         )}
 
