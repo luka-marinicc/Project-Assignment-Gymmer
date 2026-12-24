@@ -172,6 +172,46 @@ public class GPSWorkoutTests
         Assert.That(session.AveragePace, Is.Null);
     }
 
+    [TestCase(60, 160, 166.667, 6.667, PartnerStatus.Behind, TestName = "Partner: user is 6.7 m behind")]
+    [TestCase(60, 200, 166.667, -33.333, PartnerStatus.Ahead, TestName = "Partner: user is ahead")]
+    [TestCase(72, 200, 200, 0, PartnerStatus.OnTarget, TestName = "Partner: user is on target")]
+    [TestCase(360, 900, 1000, 100, PartnerStatus.Behind, TestName = "Partner: reaches the target distance")]
+    [TestCase(600, 900, 1000, 100, PartnerStatus.Behind, TestName = "Partner: stops at the target distance")]
+    public void PartnerProgress(double seconds, double userMetres, double partnerMetres, double difference, PartnerStatus status)
+    {
+        var partner = new VirtualPartner(session, 6, 1000);
+        session.StartWorkout();
+        RunStraight(seconds, userMetres);
+
+        Assert.That(partner.DistanceMetres, Is.EqualTo(partnerMetres).Within(0.01));
+        Assert.That(partner.DifferenceMetres, Is.EqualTo(difference).Within(0.01));
+        Assert.That(partner.UserStatus, Is.EqualTo(status));
+    }
+
+    [Test]
+    public void NewWorkoutResetsPartner()
+    {
+        var partner = new VirtualPartner(session, 6, 1000);
+        session.StartWorkout();
+        RunStraight(60, 0);
+        Assert.That(partner.DistanceMetres, Is.GreaterThan(0));
+
+        session.StartWorkout();
+        Assert.That(partner.DistanceMetres, Is.Zero);
+        Assert.That(partner.DifferenceMetres, Is.Zero);
+        Assert.That(partner.UserStatus, Is.EqualTo(PartnerStatus.OnTarget));
+    }
+
+    [TestCase(0, 1000)]
+    [TestCase(-6, 1000)]
+    [TestCase(double.NaN, 1000)]
+    [TestCase(6, 0)]
+    [TestCase(6, double.PositiveInfinity)]
+    public void PartnerRejectsInvalidTarget(double pace, double metres)
+    {
+        Assert.Throws<ArgumentOutOfRangeException>(() => new VirtualPartner(session, pace, metres));
+    }
+
     private void AddFixAt(double metresNorth, double timestamp)
     {
         calculator.AddFix(Latitude + metresNorth * DegreesPerMetre, Longitude, timestamp);
@@ -183,6 +223,15 @@ public class GPSWorkoutTests
         for (int i = 0; i <= 40; i++)
         {
             Fix(Math.Min(i, 20) * 10, Math.Max(i - 20, 0) * 10, gpsTime + i * 3.6, clock + i * 3.6);
+        }
+    }
+
+    // North at a constant speed, in 20 steps.
+    private void RunStraight(double seconds, double metres)
+    {
+        for (int i = 0; i <= 20; i++)
+        {
+            Fix(metres * i / 20, 0, gpsTime + seconds * i / 20, 1000 + seconds * i / 20);
         }
     }
 

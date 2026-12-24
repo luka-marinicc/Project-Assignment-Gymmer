@@ -1,0 +1,60 @@
+.hud {
+    flex-grow: 1;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.panel {
+    width: 100%;
+    max-width: 480px;
+    padding: 8px 12px;
+    background-color: rgba(245, 247, 250, 0.85);
+}
+
+.row {
+    flex-direction: row;
+    align-items: center;
+}
+
+.stat {
+    flex-grow: 1;
+    flex-basis: 0;
+}
+
+.value {
+    padding: 0;
+    font-size: 20px;
+    -unity-font-style: bold;
+    -unity-text-align: middle-center;
+    color: rgb(17, 24, 39);
+}
+
+.caption {
+    padding: 0;
+    font-size: 12px;
+    -unity-text-align: middle-center;
+    color: rgb(17, 24, 39);
+}
+
+.comparison {
+    min-height: 0;
+    margin-top: 4px;
+}
+
+.info {
+    flex-grow: 1;
+    flex-shrink: 1;
+    font-size: 12px;
+    white-space: normal;
+    color: rgb(17, 24, 39);
+}
+
+.retry {
+    margin-top: 0;
+}
+
+.target {
+    flex-grow: 1;
+    flex-basis: 0;
+    margin: 0 4px;
+}
