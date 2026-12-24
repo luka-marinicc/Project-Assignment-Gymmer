@@ -186,7 +186,7 @@ The response has an additional `ppr` key that shows how the work was divided:
 | Status | Meaning |
 | ------ | ------- |
 | 400 | The uploaded file is not an image |
-| 503 | MPI could not run: not installed, not built, wrong settings or a computer is unreachable |
+| 503 | MPI could not run: not installed, not built, wrong settings or a computer failed during the run |
 | 504 | MPI did not finish within `PPR_TIMEOUT` |
 
 The reason for a 503 or 504 is written to the server log, not to the response.
@@ -200,7 +200,7 @@ cd ORV
 uvicorn api:app --host 0.0.0.0 --port 8001 --env-file .env
 ```
 
-The Docker image does not contain Open MPI, so there this endpoint returns 503 and the other endpoints work as before. If the `orv-api` container is running, stop it first, because it uses the same port.
+The Docker image contains Open MPI and the MPI program, so this endpoint also works there, with local processes only. From the repository root run `docker compose up --build orv-api`; in Docker leave `PPR_HOSTFILE` unset. Without Compose, build the image with `docker build --build-context ppr=PPR ORV`. If the `orv-api` container is running, stop it first, because it uses the same port.
 
 **Settings** are read from the server environment (`ORV/.env`). The names and the arguments for several computers are the same as in `PPR/scripts/run_distributed.sh`.
 
@@ -208,7 +208,7 @@ The Docker image does not contain Open MPI, so there this endpoint returns 503 a
 | -------- | ------- | ------- |
 | `PPR_PROCESSES` | `4` | Number of MPI processes |
 | `PPR_TIMEOUT` | `20` | Seconds for one MPI run, including waiting for the previous one. Keep it below 24: stopping a stuck run can take another 6 s and the RAI backend gives up after 30 s |
-| `PPR_HOSTFILE` | not set | Absolute path to the hostfile, with this computer first. If not set, all processes run on this computer |
+| `PPR_HOSTFILE` | not set | Absolute path to the hostfile, with this computer first. Unreachable computers are skipped. If not set, or if no other computer is available, all processes run on this computer |
 | `PPR_BINARY` | `PPR/build/contrast_mpi`; with a hostfile `~/.local/lib/gymmer-ppr/contrast_mpi` | MPI program, on the same absolute path on every computer |
 | `PPR_INTERFACE` | `tailscale0` | Network interface between the computers, empty to let MPI choose |
 | `PPR_HWLOC_NO_GL` | `0` | `1` if MPI hangs in WSL (see `PPR/README.md`) |
