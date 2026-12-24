@@ -116,14 +116,17 @@ bool broadcastImage(const std::string& path, Image& image, int rank, double& sta
 }
 
 // Every process corrects its own rows; rank 0 collects them back into the image.
-void correctContrast(Image& image, int rank, int processes) {
+// counts and offsets receive the part of each rank in bytes.
+// Returns the name of the MPI call that collected the rows.
+std::string correctContrast(Image& image, int rank, int processes, std::vector<int>& counts,
+                            std::vector<int>& offsets) {
     const int rowSize = image.width * 3;
     const int baseRows = image.height / processes;
     const int extraRows = image.height % processes;
 
     // The first extraRows processes get one row more than the others.
-    std::vector<int> counts(processes);
-    std::vector<int> offsets(processes);
+    counts.resize(processes);
+    offsets.resize(processes);
     int offset = 0;
     for (int r = 0; r < processes; r++) {
         counts[r] = (baseRows + (r < extraRows ? 1 : 0)) * rowSize;
@@ -141,10 +144,40 @@ void correctContrast(Image& image, int rank, int processes) {
     if (extraRows == 0) {
         MPI_Gather(part.data(), count, MPI_UNSIGNED_CHAR, image.pixels.data(), count,
                    MPI_UNSIGNED_CHAR, 0, MPI_COMM_WORLD);
-    } else {
-        MPI_Gatherv(part.data(), count, MPI_UNSIGNED_CHAR, image.pixels.data(), counts.data(),
-                    offsets.data(), MPI_UNSIGNED_CHAR, 0, MPI_COMM_WORLD);
+        return "MPI_Gather";
     }
+    MPI_Gatherv(part.data(), count, MPI_UNSIGNED_CHAR, image.pixels.data(), counts.data(),
+                offsets.data(), MPI_UNSIGNED_CHAR, 0, MPI_COMM_WORLD);
+    return "MPI_Gatherv";
+}
+
+// Rank 0 receives the names of all computers, MPI_MAX_PROCESSOR_NAME characters per rank.
+std::vector<char> gatherHosts(int rank, int processes) {
+    char host[MPI_MAX_PROCESSOR_NAME] = {};
+    int length = 0;
+    MPI_Get_processor_name(host, &length);
+
+    std::vector<char> hosts(rank == 0 ? std::size_t{MPI_MAX_PROCESSOR_NAME} * processes : 0);
+    MPI_Gather(host, MPI_MAX_PROCESSOR_NAME, MPI_CHAR, hosts.data(), MPI_MAX_PROCESSOR_NAME,
+               MPI_CHAR, 0, MPI_COMM_WORLD);
+    return hosts;
+}
+
+void printMetadata(const Image& image, int processes, const std::string& gather,
+                   double algorithmSeconds, const std::vector<char>& hosts,
+                   const std::vector<int>& counts, const std::vector<int>& offsets) {
+    const int rowSize = image.width * 3;
+    std::cout << "{\"width\": " << image.width << ", \"height\": " << image.height
+              << ", \"processes\": " << processes << ", \"gather\": \"" << gather
+              << "\", \"timing\": {\"algorithm_seconds\": " << algorithmSeconds
+              << "}, \"ranks\": [";
+    for (int r = 0; r < processes; r++) {
+        std::cout << (r > 0 ? ", " : "") << "{\"rank\": " << r << ", \"host\": \""
+                  << &hosts[std::size_t{MPI_MAX_PROCESSOR_NAME} * r]
+                  << "\", \"first_row\": " << offsets[r] / rowSize
+                  << ", \"rows\": " << counts[r] / rowSize << '}';
+    }
+    std::cout << "]}\n";
 }
 
 int run(int argc, char* argv[], int rank, int processes) {
@@ -160,13 +193,17 @@ int run(int argc, char* argv[], int rank, int processes) {
     if (!broadcastImage(argv[1], image, rank, startTime)) {
         return 1;
     }
-    correctContrast(image, rank, processes);
+    std::vector<int> counts;
+    std::vector<int> offsets;
+    const std::string gather = correctContrast(image, rank, processes, counts, offsets);
     const double algorithmSeconds = MPI_Wtime() - startTime;
+
+    const std::vector<char> hosts = gatherHosts(rank, processes);  // not timed
 
     if (rank == 0) {
         try {
             writePpm(argv[2], image);
-            std::cout << "algorithm_seconds=" << algorithmSeconds << '\n';
+            printMetadata(image, processes, gather, algorithmSeconds, hosts, counts, offsets);
         } catch (const std::exception& error) {
             // No communication follows, so the other ranks are not waiting for this one.
             std::cerr << "Error: " << error.what() << '\n';
