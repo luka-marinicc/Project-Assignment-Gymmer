@@ -1,0 +1,10 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements">
+    <Style src="Login.uss" />
+    <ui:VisualElement class="screen">
+        <ui:Label text="Gymmer" class="title" />
+        <ui:TextField name="email" label="Email" keyboard-type="EmailAddress" class="field" />
+        <ui:TextField name="password" label="Password" password="true" class="field" />
+        <ui:Button name="login" text="Log in" class="login-button" />
+        <ui:Label name="status" class="status" />
+    </ui:VisualElement>
+</ui:UXML>
