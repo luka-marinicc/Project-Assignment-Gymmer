@@ -43,6 +43,9 @@ The Vuforia SDK archive is not stored in Git. Install it once before opening the
 Build order: `Login`, `Trainer`, `Partner` (in `Assets/Scenes`).
 `Trainer` and `Partner` use a Vuforia `ARCamera`. `Login` is a normal Unity scene.
 
+In `Partner`, a green capsule stands in for the running partner. To use another model,
+replace `Partner/PlaceholderModel` with it: feet at the origin, facing +Z, in metres.
+
 ## Backend URL
 
 `Login` calls `POST /auth/login` on the Gymmer backend. Set the URLs in
