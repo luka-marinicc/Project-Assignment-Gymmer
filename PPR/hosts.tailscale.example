@@ -1,5 +1,0 @@
-# Copy to hosts.local and replace ppr-worker with a reachable worker name/IP.
-# Configure SSH keys and the remote username in ~/.ssh/config.
-# The launching computer must be first: rank 0 reads/writes the image.
-localhost slots=2
-ppr-worker slots=2

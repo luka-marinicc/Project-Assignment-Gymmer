@@ -1,7 +1,0 @@
-build/
-__pycache__/
-*.py[cod]
-.venv/
-results/
-/hosts.desktop
-/hosts.local
