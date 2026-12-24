@@ -2,12 +2,62 @@
 
 import argparse
 import json
+import re
+import shlex
 import subprocess
 import sys
 import time
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
+from typing import NamedTuple, Optional
 
 DEFAULT_BINARY = Path(__file__).resolve().parent / "build" / "contrast_mpi"
+
+
+class Host(NamedTuple):
+    name: str
+    slots: Optional[int]  # None if the hostfile does not set it
+
+
+def read_hosts(hostfile):
+    """Returns the hosts from an MPI hostfile in their configured order."""
+    hosts = []
+    for line in Path(hostfile).read_text().splitlines():
+        line = line.split("#", 1)[0].strip()
+        if line:
+            slots = re.search(r"\sslots\s*=\s*(\d+)", line)
+            hosts.append(Host(line.split()[0], int(slots[1]) if slots else None))
+    return hosts
+
+
+def remote_host_available(name, binary, connect_timeout=3):
+    """Checks through SSH that the computer responds and has the MPI program."""
+    path = shlex.quote(str(Path(binary).absolute()))
+    command = ["ssh", "-o", "BatchMode=yes", "-o", f"ConnectTimeout={connect_timeout}",
+               "-o", "ConnectionAttempts=1", "--", name, f"test -f {path} && test -x {path}"]
+    try:
+        # ConnectTimeout does not limit the remote command, so the whole call is limited too.
+        completed = subprocess.run(command, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
+                                   stderr=subprocess.DEVNULL, timeout=connect_timeout + 2)
+    except (OSError, subprocess.TimeoutExpired):
+        return False
+    return completed.returncode == 0
+
+
+def available_hosts(hostfile, binary=DEFAULT_BINARY, connect_timeout=3):
+    """Returns the available hosts from the hostfile in their configured order.
+
+    The first host is this computer, so it is always included and never checked.
+    """
+    hosts = read_hosts(hostfile)
+    if not hosts:
+        raise ValueError(f"No hosts in hostfile: {hostfile}")
+    local, *remote = hosts
+    # Parallel checks: several offline computers take as long as one.
+    with ThreadPoolExecutor(max_workers=max(1, len(remote))) as pool:
+        available = list(pool.map(
+            lambda host: remote_host_available(host.name, binary, connect_timeout), remote))
+    return [local] + [host for host, ok in zip(remote, available) if ok]
 
 
 def correct_contrast(source, output, processes=4, timeout=20,
