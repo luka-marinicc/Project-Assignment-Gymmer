@@ -6,6 +6,7 @@ import { useState, useEffect, useRef } from 'react';
 
 import DashboardSectionCard from 'components/cards/DashboardSectionCard';
 import DashboardStatCard from 'components/cards/DashboardStatCard';
+import RoutePreviewCard from 'components/cards/RoutePreviewCard';
 import PrimaryButton from 'components/ui/PrimaryButton';
 import { layout } from 'constants/theme';
 import { useGlobalData } from './_layout';
@@ -304,16 +305,22 @@ export default function ActivityScreen() {
 
         {importedRoute && (
           <View className="mb-6">
-            <DashboardSectionCard title="Imported Route" subtitle={importedRoute.name}>
-              <Text className="font-semibold text-text">
-                Total distance: {(importedRoute.distanceMeters / 1000).toFixed(2)} km
-              </Text>
-            </DashboardSectionCard>
+            <RoutePreviewCard route={importedRoute} />
           </View>
         )}
 
-        <View className="mb-8">
-          <PrimaryButton title="Import route" onPress={handleImportRoute} />
+        <View className="mb-8 gap-4">
+          <PrimaryButton
+            title={importedRoute ? 'Replace route' : 'Import route'}
+            onPress={handleImportRoute}
+          />
+          {importedRoute && (
+            <PrimaryButton
+              title="Remove route"
+              variant="danger"
+              onPress={() => setImportedRoute(null)}
+            />
+          )}
         </View>
 
         {Platform.OS === 'android' && (

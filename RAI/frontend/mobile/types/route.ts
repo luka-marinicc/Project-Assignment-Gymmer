@@ -4,6 +4,7 @@ export type RoutePoint = {
 };
 
 export type ImportedRoute = {
+  fileUri: string; // unique for every import
   name: string;
   points: RoutePoint[];
   distanceMeters: number;

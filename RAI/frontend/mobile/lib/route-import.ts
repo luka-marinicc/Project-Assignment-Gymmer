@@ -29,5 +29,10 @@ export async function importRoute(): Promise<ImportedRoute | null> {
     throw new Error('The route must be longer than zero metres.');
   }
 
-  return { name: name || asset.name.replace(/\.gpx$/i, ''), points, distanceMeters };
+  return {
+    fileUri: asset.uri,
+    name: name || asset.name.replace(/\.gpx$/i, ''),
+    points,
+    distanceMeters,
+  };
 }
