@@ -3,7 +3,7 @@ using System;
 /// <summary>Adds up the distance between GPS fixes. Does not depend on a GPS device.</summary>
 public class GPSDistanceCalculator
 {
-    private const double EarthRadius = 6371000; // metres
+    public const double EarthRadius = 6371000; // metres
 
     private double startTime;
     private double lastLatitude;
@@ -55,5 +55,5 @@ public class GPSDistanceCalculator
         return EarthRadius * c;
     }
 
-    private static double DegreesToRadians(double degrees) => degrees * Math.PI / 180;
+    public static double DegreesToRadians(double degrees) => degrees * Math.PI / 180;
 }
