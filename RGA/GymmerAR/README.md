@@ -58,6 +58,9 @@ partnerWorkout.StartWorkout(5.5, 3000); // 5:30 min/km, 3000 metres
 partnerWorkout.StopWorkout();
 ```
 
+After a workout, **Save workout** in the summary adds its distance and full minutes to
+today's Gymmer activity. This needs a login first, so start from the `Login` scene.
+
 During a workout the partner is as far ahead of the user as the calculated gap, but at
 least 2 metres, also when the user is ahead. The clock starts at the first GPS fix.
 

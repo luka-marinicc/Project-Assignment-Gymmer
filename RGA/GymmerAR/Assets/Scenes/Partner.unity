@@ -204,6 +204,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::PartnerHud
   workout: {fileID: 2109526752}
   placement: {fileID: 1285468472}
+  apiConfig: {fileID: 11400000, guid: 1de5d77be3fee214388ff64cb8e2ebea, type: 2}
 --- !u!114 &464622122
 MonoBehaviour:
   m_ObjectHideFlags: 0

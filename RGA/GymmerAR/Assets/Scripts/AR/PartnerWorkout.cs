@@ -29,6 +29,9 @@ public class PartnerWorkout : MonoBehaviour
     /// <summary>Progress of the current or last workout. Null before the first one.</summary>
     public VirtualPartner Partner { get; private set; }
 
+    /// <summary>Saves the current or last workout to Gymmer. Null before the first one.</summary>
+    public WorkoutSave Save { get; private set; }
+
     /// <summary>Idle until the first GPS fix, after a stop and when the partner has finished.</summary>
     public PartnerMovement Movement
     {
@@ -58,6 +61,7 @@ public class PartnerWorkout : MonoBehaviour
     public void StartWorkout(double targetPace, double targetDistance)
     {
         Partner = new VirtualPartner(session, targetPace, targetDistance);
+        Save = new WorkoutSave(session);
         session.StartWorkout();
     }
 

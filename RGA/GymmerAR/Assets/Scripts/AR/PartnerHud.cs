@@ -14,6 +14,7 @@ public class PartnerHud : MonoBehaviour
 
     [SerializeField] private PartnerWorkout workout;
     [SerializeField] private PartnerPlacement placement;
+    [SerializeField] private ApiConfig apiConfig;
 
     private WorkoutSession session;
     private VisualElement hud;
@@ -29,12 +30,14 @@ public class PartnerHud : MonoBehaviour
     private Label comparisonLabel;
     private Label gpsLabel;
     private Label placementLabel;
+    private Label saveStatus;
     private Label formError;
     private TextField paceField;
     private TextField distanceField;
     private Button startButton;
     private Button finishButton;
     private Button retryButton;
+    private Button saveButton;
 
     private void OnEnable()
     {
@@ -59,15 +62,18 @@ public class PartnerHud : MonoBehaviour
         comparisonLabel = root.Q<Label>("comparison");
         gpsLabel = root.Q<Label>("gps");
         placementLabel = root.Q<Label>("placement");
+        saveStatus = root.Q<Label>("save-status");
         formError = root.Q<Label>("form-error");
         paceField = root.Q<TextField>("target-pace");
         distanceField = root.Q<TextField>("target-distance");
         startButton = root.Q<Button>("start");
         finishButton = root.Q<Button>("finish");
         retryButton = root.Q<Button>("retry");
+        saveButton = root.Q<Button>("save");
         startButton.clicked += OnStartClicked;
         finishButton.clicked += OnFinishClicked;
         retryButton.clicked += OnRetryClicked;
+        saveButton.clicked += OnSaveClicked;
     }
 
     private void OnDisable()
@@ -75,6 +81,7 @@ public class PartnerHud : MonoBehaviour
         startButton.clicked -= OnStartClicked;
         finishButton.clicked -= OnFinishClicked;
         retryButton.clicked -= OnRetryClicked;
+        saveButton.clicked -= OnSaveClicked;
     }
 
     private void OnStartClicked()
@@ -105,6 +112,12 @@ public class PartnerHud : MonoBehaviour
     // Restarts only GPS, so the workout keeps its time and distance.
     private static void OnRetryClicked() => GPS.Instance.StartTracking();
 
+    private void OnSaveClicked()
+    {
+        StartCoroutine(workout.Save.Save(apiConfig.BaseUrl));
+        Refresh();
+    }
+
     private void Refresh()
     {
         bool active = session.IsActive;
@@ -117,6 +130,7 @@ public class PartnerHud : MonoBehaviour
         if (workout.Partner != null)
         {
             ShowProgress(workout.Partner, active);
+            ShowSave(workout.Save);
         }
 
         if (active)
@@ -139,6 +153,18 @@ public class PartnerHud : MonoBehaviour
         bool started = session.ElapsedSeconds > 0;
         comparisonLabel.text = started ? Describe(partner) : active ? "Waiting for GPS" : "No GPS data was recorded";
         comparisonLabel.EnableInClassList("error", started ? partner.UserStatus == PartnerStatus.Behind : !active);
+    }
+
+    private void ShowSave(WorkoutSave save)
+    {
+        bool saving = save.State == WorkoutSaveState.Saving;
+        SetVisible(saveButton, save.HasData && save.State != WorkoutSaveState.Saved);
+        saveButton.SetEnabled(!saving);
+        startButton.SetEnabled(!saving); // a new workout would hide the result of the save
+
+        saveStatus.text = save.Message;
+        saveStatus.EnableInClassList("error", save.State == WorkoutSaveState.Failed);
+        SetVisible(saveStatus, save.Message.Length > 0);
     }
 
     private void ShowGps(GPS gps)
