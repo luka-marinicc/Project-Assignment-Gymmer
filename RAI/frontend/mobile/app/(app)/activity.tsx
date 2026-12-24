@@ -12,6 +12,8 @@ import { useGlobalData } from './_layout';
 import { useStepCounter } from 'lib/step-counter';
 import { useLocationTracker } from 'lib/location-tracker';
 import { syncActivityData, fetchActivityData } from 'lib/activity';
+import { importRoute } from 'lib/route-import';
+import type { ImportedRoute } from 'types/route';
 
 const GYMMER_AR_URL = 'gymmerar://workout';
 
@@ -40,6 +42,9 @@ export default function ActivityScreen() {
 
   const [sessionSteps, setSessionSteps] = useState(0);
   const [isReady, setIsReady] = useState(false);
+
+  const [importedRoute, setImportedRoute] = useState<ImportedRoute | null>(null);
+  const isImporting = useRef(false);
 
   const { isTracking, currentLocation, route, startTracking, stopTracking } =
     useLocationTracker(userId, deviceId);
@@ -144,6 +149,24 @@ export default function ActivityScreen() {
       await Linking.openURL(GYMMER_AR_URL);
     } catch {
       Alert.alert('GymmerAR is not installed', 'Install the GymmerAR app to start an AR workout.');
+    }
+  }
+
+  async function handleImportRoute() {
+    // A second tap must not open another picker.
+    if (isImporting.current) return;
+    isImporting.current = true;
+
+    try {
+      const imported = await importRoute();
+      if (imported) setImportedRoute(imported);
+    } catch (error) {
+      Alert.alert(
+        'Route not imported',
+        error instanceof Error ? error.message : 'Could not read the selected file.'
+      );
+    } finally {
+      isImporting.current = false;
     }
   }
 
@@ -277,6 +300,20 @@ export default function ActivityScreen() {
             title={isTracking ? 'Stop Activity' : 'Start Activity'}
             onPress={handleToggleActivity}
           />
+        </View>
+
+        {importedRoute && (
+          <View className="mb-6">
+            <DashboardSectionCard title="Imported Route" subtitle={importedRoute.name}>
+              <Text className="font-semibold text-text">
+                Total distance: {(importedRoute.distanceMeters / 1000).toFixed(2)} km
+              </Text>
+            </DashboardSectionCard>
+          </View>
+        )}
+
+        <View className="mb-8">
+          <PrimaryButton title="Import route" onPress={handleImportRoute} />
         </View>
 
         {Platform.OS === 'android' && (
