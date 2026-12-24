@@ -1,5 +1,10 @@
 using System;
+using System.Collections;
+using System.IO;
+using System.Net;
+using System.Net.Sockets;
 using System.Reflection;
+using System.Threading;
 using NUnit.Framework;
 using UnityEditor;
 using UnityEngine;
@@ -41,6 +46,7 @@ public class PartnerWorkoutTests
     [TearDown]
     public void TearDown()
     {
+        AuthSession.Clear();
         UnityEngine.Object.DestroyImmediate(workoutObject);
         UnityEngine.Object.DestroyImmediate(placementObject);
         UnityEngine.Object.DestroyImmediate(gpsObject);
@@ -183,6 +189,185 @@ public class PartnerWorkoutTests
         if (expected.HasValue)
         {
             Assert.That(pace, Is.EqualTo(expected.Value).Within(0.0001));
+        }
+    }
+
+    [Test]
+    public void SaveAddsTheWorkoutOnceAndKeepsTheSteps()
+    {
+        using var server = new ActivityServer { Json = ActivityJson(4321, 1000.5, 12) };
+        VisualElement root = CreateHud(out PartnerHud hud);
+        bool IsHidden(string name) => root.Q(name).ClassListContains("hidden");
+        AuthSession.Start("test-token");
+
+        workout.StartWorkout(6, 1000);
+        Progress(150, 200);
+        Invoke(hud, "Refresh");
+        Assert.That(IsHidden("save"), Is.True, "the workout is still running");
+
+        workout.StopWorkout();
+        Invoke(hud, "Refresh");
+        Assert.That(IsHidden("save"), Is.False);
+
+        IEnumerator save = workout.Save.Save(server.Url);
+        save.MoveNext();
+        Invoke(hud, "Refresh");
+        Assert.That(root.Q<Label>("save-status").text, Is.EqualTo("Saving workout..."));
+        Assert.That(root.Q("save").enabledSelf, Is.False);
+        Assert.That(root.Q("start").enabledSelf, Is.False);
+        Run(workout.Save.Save(server.Url)); // a second tap
+        Finish(save);
+
+        Invoke(hud, "Refresh");
+        Assert.That(root.Q<Label>("save-status").text, Is.EqualTo("Workout saved."));
+        Assert.That(IsHidden("save"), Is.True);
+        Assert.That(root.Q("start").enabledSelf, Is.True);
+
+        Run(workout.Save.Save(server.Url));
+        Assert.That(server.Posts, Is.EqualTo(1));
+        Assert.That(server.Authorization, Is.EqualTo("Bearer test-token"));
+        Assert.That(server.Saved.steps, Is.EqualTo(4321));
+        Assert.That(server.Saved.distance_meters, Is.EqualTo(1000.5 + session.DistanceMetres).Within(0.001));
+        Assert.That(server.Saved.active_minutes, Is.EqualTo(14)); // 2:30 is two completed minutes
+        Assert.That(server.Saved.date, Is.EqualTo("2026-12-24"));
+
+        workout.StartWorkout(6, 1000);
+        Assert.That(workout.Save.State, Is.EqualTo(WorkoutSaveState.Unsaved));
+    }
+
+    [TestCase(false, 2, TestName = "Save: retry after a rejected save")]
+    [TestCase(true, 1, TestName = "Save: retry after a stored save whose response was lost")]
+    public void RetryAddsTheWorkoutOnce(bool stored, int posts)
+    {
+        using var server = new ActivityServer { Json = ActivityJson(10, 500, 5), FailPost = true, StoreFailedPost = stored };
+        CompleteWorkout();
+
+        Run(workout.Save.Save(server.Url));
+        Assert.That(workout.Save.State, Is.EqualTo(WorkoutSaveState.Failed));
+
+        server.FailPost = false;
+        Run(workout.Save.Save(server.Url));
+        Assert.That(workout.Save.State, Is.EqualTo(WorkoutSaveState.Saved));
+        Assert.That(server.Posts, Is.EqualTo(posts));
+        Assert.That(server.Saved.active_minutes, Is.EqualTo(7));
+    }
+
+    [Test]
+    public void SaveNeverOverwritesFromAnUnreadableResponse()
+    {
+        using var server = new ActivityServer { Json = "{}" };
+        CompleteWorkout();
+
+        Run(workout.Save.Save(server.Url));
+        Assert.That(workout.Save.State, Is.EqualTo(WorkoutSaveState.Failed));
+        Assert.That(server.Posts, Is.Zero);
+    }
+
+    private void CompleteWorkout()
+    {
+        AuthSession.Start("test-token");
+        workout.StartWorkout(6, 1000);
+        Progress(150, 200);
+        workout.StopWorkout();
+    }
+
+    private static string ActivityJson(int steps, double metres, int minutes) => JsonUtility.ToJson(new Activity
+    {
+        id = "1", user_id = "u", date = "2026-12-24", steps = steps, distance_meters = metres, active_minutes = minutes
+    });
+
+    // Edit Mode does not run coroutines that wait for a web request.
+    private static void Run(IEnumerator coroutine)
+    {
+        while (coroutine.MoveNext())
+        {
+            Wait(coroutine.Current);
+        }
+    }
+
+    private static void Finish(IEnumerator startedCoroutine)
+    {
+        Wait(startedCoroutine.Current);
+        Run(startedCoroutine);
+    }
+
+    private static void Wait(object step)
+    {
+        if (step is IEnumerator nested)
+        {
+            Run(nested);
+        }
+        else if (step is AsyncOperation operation)
+        {
+            Assert.That(SpinWait.SpinUntil(() => operation.isDone, 15000), Is.True, "the request did not finish");
+        }
+    }
+
+    [Serializable]
+    private class Activity
+    {
+        public string id;
+        public string user_id;
+        public string date;
+        public int steps;
+        public double distance_meters;
+        public int active_minutes;
+    }
+
+    /// <summary>Stands in for GET and POST /users/me/activity/. A POST replaces the totals, as in the backend.</summary>
+    private sealed class ActivityServer : IDisposable
+    {
+        private readonly HttpListener listener = new();
+
+        public ActivityServer()
+        {
+            var probe = new TcpListener(IPAddress.Loopback, 0);
+            probe.Start();
+            Url = "http://127.0.0.1:" + ((IPEndPoint)probe.LocalEndpoint).Port;
+            probe.Stop();
+            listener.Prefixes.Add(Url + "/users/me/activity/");
+            listener.Start();
+            new Thread(Serve) { IsBackground = true }.Start();
+        }
+
+        public string Url { get; }
+        public string Json { get; set; }
+        public bool FailPost { get; set; }
+        public bool StoreFailedPost { get; set; }
+        public int Posts { get; private set; }
+        public string Authorization { get; private set; }
+        public Activity Saved => JsonUtility.FromJson<Activity>(Json);
+
+        public void Dispose() => listener.Close();
+
+        private void Serve()
+        {
+            try
+            {
+                while (true)
+                {
+                    HttpListenerContext context = listener.GetContext();
+                    Authorization = context.Request.Headers["Authorization"];
+                    if (context.Request.HttpMethod == "POST")
+                    {
+                        Posts++;
+                        string body = new StreamReader(context.Request.InputStream).ReadToEnd();
+                        if (!FailPost || StoreFailedPost)
+                        {
+                            Json = body;
+                        }
+
+                        context.Response.StatusCode = FailPost ? 500 : 200;
+                    }
+
+                    using var writer = new StreamWriter(context.Response.OutputStream);
+                    writer.Write(Json);
+                }
+            }
+            catch (Exception exception) when (exception is HttpListenerException or ObjectDisposedException or InvalidOperationException)
+            {
+                // The test has closed the server.
+            }
         }
     }
 

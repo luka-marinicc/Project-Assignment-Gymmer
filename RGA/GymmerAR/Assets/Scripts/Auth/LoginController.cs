@@ -8,8 +8,6 @@ using UnityEngine.UIElements;
 [RequireComponent(typeof(UIDocument))]
 public class LoginController : MonoBehaviour
 {
-    private const int TimeoutSeconds = 10;
-
     [SerializeField] private ApiConfig apiConfig;
 
     private TextField emailField;
@@ -71,7 +69,7 @@ public class LoginController : MonoBehaviour
         var json = JsonUtility.ToJson(new LoginRequest { email = email, password = password });
         using (var request = UnityWebRequest.Post(apiConfig.BaseUrl + "/auth/login", json, "application/json"))
         {
-            yield return Send(request);
+            yield return ApiClient.Send(request);
             HandleLoginResponse(request);
         }
 
@@ -89,35 +87,17 @@ public class LoginController : MonoBehaviour
 
         using (var request = UnityWebRequest.Get(apiConfig.BaseUrl + "/users/me/profile"))
         {
-            request.SetRequestHeader("Authorization", "Bearer " + AuthSession.AccessToken);
-            yield return Send(request);
+            ApiClient.Authorize(request);
+            yield return ApiClient.Send(request);
             HandleProfileResponse(request);
         }
-    }
-
-    private static IEnumerator Send(UnityWebRequest request)
-    {
-        request.timeout = TimeoutSeconds;
-
-        UnityWebRequestAsyncOperation operation;
-        try
-        {
-            operation = request.SendWebRequest();
-        }
-        catch (InvalidOperationException)
-        {
-            // Unity refuses http:// URLs in non-development builds. The result stays InProgress.
-            yield break;
-        }
-
-        yield return operation;
     }
 
     private void HandleLoginResponse(UnityWebRequest request)
     {
         if (request.result == UnityWebRequest.Result.Success)
         {
-            var token = Parse<TokenResponse>(request.downloadHandler.text)?.access_token;
+            var token = ApiClient.Parse<TokenResponse>(request.downloadHandler.text)?.access_token;
             if (string.IsNullOrEmpty(token))
             {
                 ShowError("Unexpected response from the server.");
@@ -133,7 +113,7 @@ public class LoginController : MonoBehaviour
         }
         else
         {
-            ShowRequestError(request);
+            ShowError(ApiClient.DescribeError(request));
         }
     }
 
@@ -141,7 +121,7 @@ public class LoginController : MonoBehaviour
     {
         if (request.result == UnityWebRequest.Result.Success)
         {
-            var profile = Parse<UserProfile>(request.downloadHandler.text);
+            var profile = ApiClient.Parse<UserProfile>(request.downloadHandler.text);
             if (string.IsNullOrEmpty(profile?.activity_level))
             {
                 ShowError("Unexpected response from the server.");
@@ -165,29 +145,7 @@ public class LoginController : MonoBehaviour
         }
         else
         {
-            ShowRequestError(request);
-        }
-    }
-
-    private void ShowRequestError(UnityWebRequest request)
-    {
-        ShowError(request.result switch
-        {
-            UnityWebRequest.Result.InProgress => "The backend URL must use HTTPS in release builds.",
-            UnityWebRequest.Result.ProtocolError => $"Server error ({request.responseCode}). Try again later.",
-            _ => "Cannot connect to the server. Check your connection."
-        });
-    }
-
-    private static T Parse<T>(string json) where T : class
-    {
-        try
-        {
-            return JsonUtility.FromJson<T>(json);
-        }
-        catch (ArgumentException)
-        {
-            return null;
+            ShowError(ApiClient.DescribeError(request));
         }
     }
 

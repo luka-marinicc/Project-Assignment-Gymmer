@@ -24,6 +24,8 @@
                     </ui:VisualElement>
                 </ui:VisualElement>
                 <ui:Label name="comparison" class="status comparison" />
+                <ui:Label name="save-status" class="status comparison hidden" />
+                <ui:Button name="save" text="Save workout" class="action-button hidden" />
             </ui:VisualElement>
             <ui:VisualElement name="gps-row" class="row hidden">
                 <ui:Label name="gps" class="info" />

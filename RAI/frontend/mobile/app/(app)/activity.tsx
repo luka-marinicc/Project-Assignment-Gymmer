@@ -1,5 +1,5 @@
 import { Activity, MapPinned, Radio, Smartphone, Footprints } from 'lucide-react-native';
-import { ScrollView, Text, View } from 'react-native';
+import { Alert, AppState, Linking, Platform, ScrollView, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import MapView, { Marker, Polyline } from 'react-native-maps';
 import { useState, useEffect, useRef } from 'react';
@@ -12,6 +12,8 @@ import { useGlobalData } from './_layout';
 import { useStepCounter } from 'lib/step-counter';
 import { useLocationTracker } from 'lib/location-tracker';
 import { syncActivityData, fetchActivityData } from 'lib/activity';
+
+const GYMMER_AR_URL = 'gymmerar://workout';
 
 function calculateDistance(points: { latitude: number; longitude: number }[]) {
   let distance = 0;
@@ -35,8 +37,6 @@ export default function ActivityScreen() {
   const sessionStartTimeRef = useRef<number | null>(null);
 
   const [serverSteps, setServerSteps] = useState(0);
-  const [serverDistance, setServerDistance] = useState(0);
-  const [serverActiveMinutes, setServerActiveMinutes] = useState(0);
 
   const [sessionSteps, setSessionSteps] = useState(0);
   const [isReady, setIsReady] = useState(false);
@@ -47,15 +47,18 @@ export default function ActivityScreen() {
   useEffect(() => {
     if (!userId) return;
 
-    async function loadInitialData() {
+    async function loadServerTotals() {
       const data = await fetchActivityData();
       if (data) {
         setServerSteps(data.steps || 0);
-        setServerDistance(data.distance_meters || 0);
-        setServerActiveMinutes(data.active_minutes || 0);
       }
     }
-    loadInitialData();
+    loadServerTotals();
+
+    // GymmerAR may have saved a workout while this app was in the background.
+    const appStateSubscription = AppState.addEventListener('change', (state) => {
+      if (state === 'active') loadServerTotals();
+    });
 
     setSessionSteps(0);
     lastRawSteps.current = rawLocalSteps;
@@ -67,7 +70,10 @@ export default function ActivityScreen() {
       setIsReady(true);
     }, 2000);
 
-    return () => clearTimeout(timer);
+    return () => {
+      clearTimeout(timer);
+      appStateSubscription.remove();
+    };
   }, [userId]);
 
   useEffect(() => {
@@ -101,25 +107,43 @@ export default function ActivityScreen() {
         sessionStartTimeRef.current = null;
       }
 
-      const totalDailyDistance = serverDistance + sessionDistance;
-      const totalDailyMinutes = serverActiveMinutes + sessionMinutes;
+      // The sync replaces the daily totals, so add to the latest ones, not to those on screen.
+      const latest = await fetchActivityData();
+      if (!latest) {
+        Alert.alert('Activity not saved', 'Could not load your latest totals from the server.');
+        return;
+      }
 
       const updatedData = await syncActivityData(
-        displaySteps,
-        totalDailyDistance,
-        totalDailyMinutes
+        latest.steps + sessionSteps,
+        latest.distance_meters + sessionDistance,
+        latest.active_minutes + sessionMinutes
       );
 
       if (updatedData) {
         setServerSteps(updatedData.steps);
-        setServerDistance(updatedData.distance_meters);
-        setServerActiveMinutes(updatedData.active_minutes);
         setSessionSteps(0);
       }
     } else {
       startTracking();
       sessionStartTimeRef.current = Date.now();
       console.log('Activity started');
+    }
+  }
+
+  async function handleOpenAr() {
+    if (isTracking) {
+      Alert.alert(
+        'Activity in progress',
+        'Stop the current activity before starting an AR workout.'
+      );
+      return;
+    }
+
+    try {
+      await Linking.openURL(GYMMER_AR_URL);
+    } catch {
+      Alert.alert('GymmerAR is not installed', 'Install the GymmerAR app to start an AR workout.');
     }
   }
 
@@ -254,6 +278,12 @@ export default function ActivityScreen() {
             onPress={handleToggleActivity}
           />
         </View>
+
+        {Platform.OS === 'android' && (
+          <View className="mb-8">
+            <PrimaryButton title="AR Workout" onPress={handleOpenAr} />
+          </View>
+        )}
       </ScrollView>
     </SafeAreaView>
   );
