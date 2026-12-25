@@ -11,7 +11,7 @@ public class WorkoutDistance : MonoBehaviour
     public bool HasFix => calculator.HasFix;
     public double TotalDistance => calculator.TotalDistance; // metres
 
-    /// <param name="route">Optional. Distance then starts at the route beginning, so the way there does not count.</param>
+    /// <param name="route">Optional. Distance then starts with RouteWorkout.Start, so the way there does not count.</param>
     public void StartWorkout(RouteWorkout route = null)
     {
         this.route = route;

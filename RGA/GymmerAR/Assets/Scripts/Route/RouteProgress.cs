@@ -63,7 +63,8 @@ public class RouteProgress
     }
 
     /// <summary>Adds a GPS fix in degrees. Call in time order. Repeated fixes do no harm.</summary>
-    public void AddFix(double latitude, double longitude)
+    /// <param name="canStart">False only updates the distance from the route beginning while waiting for the start.</param>
+    public void AddFix(double latitude, double longitude, bool canStart = true)
     {
         // Also rejects NaN.
         if (!(Math.Abs(latitude) <= 90 && Math.Abs(longitude) <= 180))
@@ -75,7 +76,7 @@ public class RouteProgress
         if (Status == RouteStatus.WaitingForStart)
         {
             DistanceFromRoute = Distance(route.GetPosition(0), fix);
-            if (DistanceFromRoute > StartRadius)
+            if (!canStart || DistanceFromRoute > StartRadius)
             {
                 return;
             }

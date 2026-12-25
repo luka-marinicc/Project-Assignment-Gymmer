@@ -8,6 +8,8 @@ using System.Linq;
 /// </summary>
 public class RouteGeometry
 {
+    private const double StartLength = 10; // metres
+
     private readonly (double Latitude, double Longitude)[] points;
     private readonly double[] cumulativeDistances;
 
@@ -36,6 +38,12 @@ public class RouteGeometry
     public IReadOnlyList<double> CumulativeDistances => Array.AsReadOnly(cumulativeDistances);
 
     public double TotalDistance { get; }
+
+    /// <summary>
+    /// Direction in which the route leaves the start, in degrees clockwise from north. Uses the first metres and not
+    /// the first segment, because recorded routes often start with GPS noise.
+    /// </summary>
+    public double StartBearing => CalculateBearing(points[0], GetPosition(Math.Min(StartLength, TotalDistance / 2)));
 
     /// <summary>Position in degrees at a distance along the route.</summary>
     public (double Latitude, double Longitude) GetPosition(double distance)
@@ -153,6 +161,18 @@ public class RouteGeometry
         double east = Math.Sin(dLon) * Math.Cos(lat2);
         double north = Math.Cos(lat1) * Math.Sin(lat2) - Math.Sin(lat1) * Math.Cos(lat2) * Math.Cos(dLon);
         return (RadiansToDegrees(Math.Atan2(east, north)) + 360) % 360;
+    }
+
+    /// <summary>
+    /// Metres east and north of a reference position. Keeps the distance and the bearing from the reference.
+    /// </summary>
+    public static (double East, double North) ToLocal(
+        (double Latitude, double Longitude) reference, (double Latitude, double Longitude) position)
+    {
+        double distance = GPSDistanceCalculator.CalculateDistance(
+            reference.Latitude, reference.Longitude, position.Latitude, position.Longitude);
+        double bearing = GPSDistanceCalculator.DegreesToRadians(CalculateBearing(reference, position));
+        return (distance * Math.Sin(bearing), distance * Math.Cos(bearing));
     }
 
     private static double RadiansToDegrees(double radians) => radians * 180 / Math.PI;

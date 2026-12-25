@@ -11,6 +11,8 @@ using UnityEngine.UIElements;
 public class PartnerHud : MonoBehaviour
 {
     private const int RefreshInterval = 200; // milliseconds
+    private static readonly string[] Directions =
+        { "north", "north-east", "east", "south-east", "south", "south-west", "west", "north-west" };
 
     [SerializeField] private PartnerWorkout workout;
     [SerializeField] private PartnerPlacement placement;
@@ -41,6 +43,7 @@ public class PartnerHud : MonoBehaviour
     private Button retryButton;
     private Button saveButton;
     private Button resetButton;
+    private Button calibrateButton;
 
     private void OnEnable()
     {
@@ -76,11 +79,13 @@ public class PartnerHud : MonoBehaviour
         retryButton = root.Q<Button>("retry");
         saveButton = root.Q<Button>("save");
         resetButton = root.Q<Button>("reset");
+        calibrateButton = root.Q<Button>("calibrate");
         startButton.clicked += OnStartClicked;
         finishButton.clicked += OnFinishClicked;
         retryButton.clicked += OnRetryClicked;
         saveButton.clicked += OnSaveClicked;
         resetButton.clicked += OnResetClicked;
+        calibrateButton.clicked += OnCalibrateClicked;
     }
 
     private void OnDisable()
@@ -90,6 +95,7 @@ public class PartnerHud : MonoBehaviour
         retryButton.clicked -= OnRetryClicked;
         saveButton.clicked -= OnSaveClicked;
         resetButton.clicked -= OnResetClicked;
+        calibrateButton.clicked -= OnCalibrateClicked;
     }
 
     private void OnStartClicked()
@@ -134,6 +140,12 @@ public class PartnerHud : MonoBehaviour
         Refresh();
     }
 
+    private void OnCalibrateClicked()
+    {
+        workout.Calibrate();
+        Refresh();
+    }
+
     private void OnResetClicked()
     {
         workout.ResetWorkout();
@@ -147,7 +159,8 @@ public class PartnerHud : MonoBehaviour
         SetVisible(finishButton, active);
         SetVisible(gpsRow, active);
         SetVisible(stats, workout.Partner != null);
-        placementLabel.text = Describe(placement.Mode);
+        SetVisible(calibrateButton, workout.CanCalibrate);
+        placementLabel.text = placement.CanAlign ? "AR: ground found" : Describe(placement.Mode);
         ShowSelectedRoute();
 
         if (workout.Partner != null)
@@ -205,9 +218,10 @@ public class PartnerHud : MonoBehaviour
         {
             if (route.DistanceFromRoute is double metres)
             {
-                comparisonLabel.text = active
-                    ? $"Go to the route start, {FormatMetres(metres)} away"
-                    : "The route start was not reached";
+                comparisonLabel.text = !active ? "The workout was not started"
+                    : !route.IsAtStart ? $"Go to the route start, {FormatMetres(metres)} away"
+                    : !placement.CanAlign ? "Point the phone at the ground in front of you"
+                    : $"Stand still, point the phone {DescribeDirection(route.StartBearing)}, where the route starts, and confirm";
             }
 
             return;
@@ -221,10 +235,6 @@ public class PartnerHud : MonoBehaviour
             : offRoute ? $"Off route, {FormatMetres(route.DistanceFromRoute.Value)} away"
             : "On route";
         routeStatus.EnableInClassList("error", offRoute);
-        if (active)
-        {
-            placementLabel.text += ". The partner shows the gap, not a place on the route";
-        }
     }
 
     private void ShowSave(WorkoutSave save)
@@ -282,9 +292,13 @@ public class PartnerHud : MonoBehaviour
         };
     }
 
+    private static string DescribeDirection(double bearing) => Directions[(int)Math.Round(bearing / 45) % Directions.Length];
+
     private static string Describe(PartnerPlacementMode mode) => mode switch
     {
         PartnerPlacementMode.GroundPlane => "AR: partner is on the ground",
+        PartnerPlacementMode.RouteAligned => "AR: partner is at its place on the route",
+        PartnerPlacementMode.RouteLost => "AR: tracking lost, partner is hidden. Move the phone slowly",
         PartnerPlacementMode.CameraRelative => "AR: no ground found, partner follows the camera",
         _ => "AR: looking for the ground, point the phone at the floor"
     };

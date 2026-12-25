@@ -39,6 +39,25 @@ public class RouteWorkoutTests
         }
     }
 
+    [Test]
+    public void OnlyStartBeginsTheWorkout()
+    {
+        var start = ToDegrees(0, 0);
+        workout.AddFix(start.Latitude, start.Longitude, clock);
+        workout.UpdateTime(clock + 60);
+        Assert.That(workout.IsAtStart, Is.True);
+        AssertState(RouteStatus.WaitingForStart, seconds: 0, userMetres: 0, partnerMetres: 0);
+
+        var (latitude, longitude) = ToDegrees(0, -30);
+        Assert.That(workout.Start(latitude, longitude, clock + 60), Is.False);
+        Assert.That(workout.IsAtStart, Is.False);
+
+        Assert.That(workout.Start(start.Latitude, start.Longitude, clock + 90), Is.True);
+        Assert.That(workout.Start(start.Latitude, start.Longitude, clock + 95), Is.False);
+        workout.UpdateTime(clock + 100);
+        Assert.That(workout.ElapsedSeconds, Is.EqualTo(10));
+    }
+
     [TestCase(15, false, TestName = "Completion: 15 m route")]
     [TestCase(35, false, TestName = "Completion: 35 m route")]
     [TestCase(15, true, TestName = "Completion: 60 m loop")]
@@ -164,7 +183,10 @@ public class RouteWorkoutTests
     {
         user = (east, north);
         var (latitude, longitude) = ToDegrees(east, north);
-        workout.AddFix(latitude, longitude, clock);
+        if (!workout.Start(latitude, longitude, clock)) // starts as soon as the user is near the beginning
+        {
+            workout.AddFix(latitude, longitude, clock);
+        }
     }
 
     private void AssertState(RouteStatus status, double seconds, double userMetres, double partnerMetres)

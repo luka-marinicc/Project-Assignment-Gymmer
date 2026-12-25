@@ -19,7 +19,7 @@ public class RouteWorkout : IWorkoutProgress
     private readonly RouteGeometry route;
     private readonly RouteProgress progress;
     private readonly GPSDistanceCalculator travelled = new GPSDistanceCalculator(); // from the route start
-    private double? startTime; // null until the user reaches the start
+    private double? startTime; // null until Start
 
     /// <param name="gpx">GPX file. The caller closes the stream.</param>
     /// <param name="targetPace">Partner pace in decimal minutes per kilometre.</param>
@@ -43,7 +43,10 @@ public class RouteWorkout : IWorkoutProgress
 
     public double RouteLengthMetres => route.TotalDistance;
 
-    /// <summary>Time since the user reached the start. Runs while off the route and stops at completion.</summary>
+    /// <summary>See <see cref="RouteGeometry.StartBearing"/>.</summary>
+    public double StartBearing => route.StartBearing;
+
+    /// <summary>Time since Start. Runs while off the route and stops at completion.</summary>
     public double ElapsedSeconds { get; private set; }
 
     /// <summary>User progress along the route, not the GPS distance travelled.</summary>
@@ -54,10 +57,37 @@ public class RouteWorkout : IWorkoutProgress
     /// <summary>See <see cref="RouteProgress.DistanceFromRoute"/>.</summary>
     public double? DistanceFromRoute => progress.DistanceFromRoute;
 
+    /// <summary>True when the last fix is close enough to the route beginning for <see cref="Start"/>.</summary>
+    public bool IsAtStart => RouteStatus == RouteStatus.WaitingForStart && DistanceFromRoute <= RouteProgress.StartRadius;
+
     /// <summary>True when the user has finished the route. The workout then stays unchanged until Reset.</summary>
     public bool IsCompleted { get; private set; }
 
-    /// <summary>Adds a new GPS fix in degrees. Call in time order, without fixes from before the workout.</summary>
+    /// <summary>Starts the time and the partner. The user must be near the route beginning.</summary>
+    /// <returns>False when the position is too far away or the workout has already started.</returns>
+    public bool Start(double latitude, double longitude, double now)
+    {
+        if (RouteStatus != RouteStatus.WaitingForStart)
+        {
+            return false;
+        }
+
+        progress.AddFix(latitude, longitude);
+        if (RouteStatus == RouteStatus.WaitingForStart)
+        {
+            return false;
+        }
+
+        travelled.Reset(now);
+        travelled.AddFix(latitude, longitude, now);
+        UpdateTime(now);
+        return true;
+    }
+
+    /// <summary>
+    /// Adds a new GPS fix in degrees. Call in time order, without fixes from before the workout. Before Start it
+    /// only updates the distance from the route beginning.
+    /// </summary>
     public void AddFix(double latitude, double longitude, double now)
     {
         if (IsCompleted)
@@ -65,15 +95,11 @@ public class RouteWorkout : IWorkoutProgress
             return;
         }
 
-        progress.AddFix(latitude, longitude);
-        if (RouteStatus == RouteStatus.WaitingForStart)
+        bool started = RouteStatus != RouteStatus.WaitingForStart;
+        progress.AddFix(latitude, longitude, canStart: started);
+        if (!started)
         {
             return;
-        }
-
-        if (startTime == null)
-        {
-            travelled.Reset(now);
         }
 
         travelled.AddFix(latitude, longitude, now);

@@ -46,7 +46,7 @@ The Vuforia SDK archive is not stored in Git. Install it once before opening the
 | `Scenes` | `Login`, `Trainer`, `Partner`, in build order. `Trainer` and `Partner` use a Vuforia `ARCamera` |
 | `Scripts/Auth` | Login, session, backend URL, and `ApiClient` for all requests. Shared by all scenes |
 | `Scripts/GPS` | GPS, distance, time, pace, partner calculation (`VirtualPartner`) and `WorkoutSave` |
-| `Scripts/AR` | Partner placement, movement and animation (`PartnerWorkout`), and its UI (`PartnerHud`) |
+| `Scripts/AR` | Partner placement (`PartnerPlacement`, on a route with `RouteAlignment`), movement and animation (`PartnerWorkout`), and its UI (`PartnerHud`) |
 | `Scripts/Route` | GPX route parsing (`GpxParser`), route distance, position and direction (`RouteGeometry`), user progress along the route (`RouteProgress`), and a route workout with a virtual partner (`RouteWorkout`). These need no Unity scene, GPS or AR. `RouteReceiver` receives a route from the mobile app and `SelectedRoute` keeps it |
 | `Scripts/*/Editor` | Edit Mode tests |
 | `UI` | UI Toolkit layouts and styles |
@@ -152,8 +152,9 @@ Use looping in-place clips and turn off `Apply Root Motion`: the code moves the 
 When a route is selected, the Partner scene shows its length instead of the distance field. The user
 enters a pace and starts the workout:
 
-- Time, distance and the partner start at the first fresh GPS fix within 20 m of the route beginning.
-  Until then, the HUD shows the distance to it. The way there does not count.
+- The HUD shows the distance to the route beginning until a fresh GPS fix is within 20 m of it.
+- The user then calibrates the direction, see below. Time, distance and the partner start with the
+  calibration. The way to the start does not count.
 - Progress is the place on the route. The distance is what the user travelled since the start,
   detours included. **Save workout** saves this distance and the elapsed time.
 - `Partner gap` = partner distance - user progress on the route: `+` means that the user is behind.
@@ -163,8 +164,39 @@ enters a pace and starts the workout:
   route does not end at its start.
 - **Finish** ends it earlier. **Reset** clears the summary and keeps the route.
 
-The AR partner shows only the gap in front of or behind the user. It is not at its real place on the
-route, and does not follow the turns.
+### Geographical placement
+
+The partner stands at its calculated place on the route and faces its direction of travel. It is not
+kept 2 m ahead of the user, so it can be far away or behind.
+
+**Calibration**, once per workout, near the route beginning:
+
+1. Point the phone at the ground until the HUD shows `AR: ground found`.
+2. Stand still and point the phone along the first 10 m of the route. The HUD names the direction,
+   for example north-east. The app does not use the compass.
+3. Tap **Confirm direction**.
+
+**Transformation** (`RouteAlignment`):
+
+1. The last GPS fix is the reference. The haversine distance and bearing from it give metres east and
+   north of the user (`RouteGeometry.ToLocal`).
+2. Unity's +Z is north and +X is east, turned by `phone yaw - route start bearing` at the calibration.
+3. The result is added to the position of the phone at the calibration, at the height of the ground.
+
+The reference and the direction are stored relative to the Vuforia ground anchor, so its corrections
+also move the route. Turning the camera does not move the partner. Turns and anchor corrections are
+smoothed over about 0.3 s.
+
+When AR tracking is lost, the partner is hidden and the workout continues. It returns when Vuforia finds
+the same anchor again. A route workout never uses the fallback that follows the camera.
+
+Limits:
+
+- An error in the GPS fix, up to 20 m, moves the whole route.
+- An error in the direction grows with the distance: 5 degrees are about 9 m at 100 m.
+- AR drift is not corrected from later GPS fixes.
+- Hills are ignored: the partner stays at the height of the ground at the calibration.
+- If Vuforia never finds the anchor again, the partner stays hidden until a new workout.
 
 ## Saving a workout
 
@@ -287,6 +319,8 @@ The mobile app ran in Expo Go for these tests.
 **Pending, not tested**
 
 - Route workout outdoors with real GPS: start, off route, a loop and automatic finish.
+- Route placement outdoors: calibration, partner on the real path and in corners, drift over a long route,
+  and tracking loss while running, with a covered camera and after switching apps.
 - Imported route from the mobile app on a phone: cold start, GymmerAR already running, before and after
   login, a second route, and during an active workout. Also after reopening GymmerAR from recent apps.
 - Unreadable route file and a file close to 5 MiB on a phone.

@@ -27,7 +27,7 @@ public class WorkoutSession : MonoBehaviour, IWorkoutProgress
 
     /// <summary>Resets all values and starts GPS. Time starts at the first fresh GPS fix.</summary>
     /// <param name="route">
-    /// Optional. Time and distance then start at the route beginning, and the workout stops at the route end.
+    /// Optional. Time and distance then start with RouteWorkout.Start, and the workout stops at the route end.
     /// </param>
     public void StartWorkout(RouteWorkout route = null)
     {

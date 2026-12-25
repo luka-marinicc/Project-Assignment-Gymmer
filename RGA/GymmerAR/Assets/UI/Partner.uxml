@@ -45,6 +45,7 @@
                 <ui:Label name="form-error" class="status error comparison hidden" />
                 <ui:Button name="start" text="Start workout" class="action-button" />
             </ui:VisualElement>
+            <ui:Button name="calibrate" text="Confirm direction" class="action-button hidden" />
             <ui:Button name="finish" text="Finish workout" class="action-button hidden" />
         </ui:VisualElement>
     </ui:VisualElement>
