@@ -31,6 +31,7 @@ function scheduleDaily(content: Notifications.NotificationContentInput, time: Da
 /** Android users can block one channel while the app keeps its permission. iOS has no channels. */
 async function isChannelBlocked() {
   const channel = await Notifications.getNotificationChannelAsync(CHANNEL_ID);
+  // eslint-disable-next-line import/namespace -- false positive, the linter cannot parse this SDK 58 export
   return channel?.importance === Notifications.AndroidImportance.NONE;
 }
 
@@ -38,6 +39,7 @@ async function requestNotificationAccess() {
   // Android 13 shows the permission dialog only after the app has a channel.
   await Notifications.setNotificationChannelAsync(CHANNEL_ID, {
     name: 'Reminders',
+    // eslint-disable-next-line import/namespace -- same false positive
     importance: Notifications.AndroidImportance.HIGH,
   });
   const { granted } = await Notifications.requestPermissionsAsync();

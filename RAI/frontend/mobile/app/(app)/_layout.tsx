@@ -59,7 +59,7 @@ export default function AppLayout() {
     const subscription = AppState.addEventListener(
       'change',
       async (nextAppState: AppStateStatus) => {
-        if (appState.current.match(/inactive|background/) && nextAppState === 'active') {
+        if (appState.current?.match(/inactive|background/) && nextAppState === 'active') {
           console.log('App is active - refreshing MQTT...');
           const token = await getAuthToken();
           const user = await getCurrentUser(token as string);
