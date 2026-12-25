@@ -147,6 +147,25 @@ optional. Its controller needs this parameter:
 
 Use looping in-place clips and turn off `Apply Root Motion`: the code moves the partner.
 
+## Route workout
+
+When a route is selected, the Partner scene shows its length instead of the distance field. The user
+enters a pace and starts the workout:
+
+- Time, distance and the partner start at the first fresh GPS fix within 20 m of the route beginning.
+  Until then, the HUD shows the distance to it. The way there does not count.
+- Progress is the place on the route. The distance is what the user travelled since the start,
+  detours included. **Save workout** saves this distance and the elapsed time.
+- `Partner gap` = partner distance - user progress on the route: `+` means that the user is behind.
+- More than 25 m from the route, the HUD shows `Off route`. Time and the partner continue.
+- The workout ends by itself in the last 20 m of the route, or the last 10 % of a route under 200 m.
+  The user must also have travelled at least half of the route length, so a loop or a very short
+  route does not end at its start.
+- **Finish** ends it earlier. **Reset** clears the summary and keeps the route.
+
+The AR partner shows only the gap in front of or behind the user. It is not at its real place on the
+route, and does not follow the turns.
+
 ## Saving a workout
 
 **Save workout** in the summary reads today's totals with `GET /users/me/activity/`, adds the
@@ -176,8 +195,8 @@ adb shell am start -W -a android.intent.action.VIEW -d gymmerar://workout
 
 ### Imported route handoff
 
-**Status:** GymmerAR receives, validates and keeps the route. The Partner scene does not use it yet,
-so a workout still runs without the route.
+**Status:** GymmerAR receives, validates and keeps the route, and the Partner scene uses it. See
+[Route workout](#route-workout).
 
 **Start as activity** on an imported route in the mobile app sends an explicit Android intent.
 `gymmerar://workout` stays the link for free workouts and still carries no data.
@@ -267,6 +286,7 @@ The mobile app ran in Expo Go for these tests.
 
 **Pending, not tested**
 
+- Route workout outdoors with real GPS: start, off route, a loop and automatic finish.
 - Imported route from the mobile app on a phone: cold start, GymmerAR already running, before and after
   login, a second route, and during an active workout. Also after reopening GymmerAR from recent apps.
 - Unreadable route file and a file close to 5 MiB on a phone.

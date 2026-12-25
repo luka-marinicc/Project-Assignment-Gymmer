@@ -144,8 +144,8 @@ On the **Activity** screen:
 4. **Start as activity** (Android) sends the file to GymmerAR. During a mobile activity it is
    blocked, the same as **AR Workout**.
 
-GymmerAR receives the route but does not use it in a workout yet. If GymmerAR is missing or too old,
-the app usually asks the user to install or update it.
+GymmerAR uses the route after login. If GymmerAR is missing or too old, the app usually asks the user
+to install or update it.
 The [handoff contract](../RGA/GymmerAR/README.md#imported-route-handoff) describes the intent.
 **AR Workout** still opens a free workout.
 

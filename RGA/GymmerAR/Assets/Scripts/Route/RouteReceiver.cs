@@ -32,8 +32,9 @@ public class RouteReceiver : MonoBehaviour
         try
         {
             // shortcut: reads and parses on the main thread, move to a worker if large files freeze the phone
-            double length = SelectedRoute.Select(readFile());
-            return string.Format(CultureInfo.InvariantCulture, "Route received: {0:0.00} km", length / 1000);
+            SelectedRoute.Select(readFile());
+            return string.Format(
+                CultureInfo.InvariantCulture, "Route received: {0:0.00} km", SelectedRoute.LengthMetres / 1000);
         }
         catch (Exception exception)
         {

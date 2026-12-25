@@ -21,9 +21,15 @@ public class RouteWorkoutTests
     public void SetUp()
     {
         // 600 m: 200 m north, 200 m east, 200 m south.
-        string points = string.Concat(new[] { (0, 0), (0, 200), (200, 200), (200, 0) }.Select(point =>
+        CreateWorkout((0, 0), (0, 200), (200, 200), (200, 0));
+        clock = 1000;
+    }
+
+    private void CreateWorkout(params (double East, double North)[] route)
+    {
+        string points = string.Concat(route.Select(point =>
         {
-            var (latitude, longitude) = ToDegrees(point.Item1, point.Item2);
+            var (latitude, longitude) = ToDegrees(point.East, point.North);
             return FormattableString.Invariant($"<trkpt lat='{latitude:R}' lon='{longitude:R}'/>");
         }));
         string gpx = "<gpx xmlns='http://www.topografix.com/GPX/1/1'><trk><trkseg>" + points + "</trkseg></trk></gpx>";
@@ -31,8 +37,45 @@ public class RouteWorkoutTests
         {
             workout = new RouteWorkout(stream, TargetPace);
         }
+    }
 
-        clock = 1000;
+    [TestCase(15, false, TestName = "Completion: 15 m route")]
+    [TestCase(35, false, TestName = "Completion: 35 m route")]
+    [TestCase(15, true, TestName = "Completion: 60 m loop")]
+    [TestCase(100, true, TestName = "Completion: 400 m loop")]
+    public void IsNotCompletedAtTheStart(double side, bool loop)
+    {
+        (double East, double North)[] route = loop
+            ? new[] { (0.0, 0.0), (0, side), (side, side), (side, 0), (0, 0) }
+            : new[] { (0.0, 0.0), (0, side) };
+        CreateWorkout(route);
+
+        // The first fix can be anywhere in the start radius, also beyond the end of a short route.
+        foreach (var (east, north) in new[] { (0, 19), (0, -19), (19, 0), (-19, 0) })
+        {
+            workout.Reset();
+            Fix(east, north);
+            Assert.That(workout.RouteStatus, Is.EqualTo(RouteStatus.OnRoute));
+            Assert.That(workout.IsCompleted, Is.False);
+        }
+
+        // Standing at the start with GPS error.
+        workout.Reset();
+        for (int i = 0; i < 120; i++)
+        {
+            clock++;
+            Fix(5 * Math.Sin(i * 2.4), 5 * Math.Cos(i * 2.4));
+            Assert.That(workout.IsCompleted, Is.False, $"fix {i}");
+        }
+
+        user = (0, 0);
+        foreach (var (east, north) in route.Skip(1))
+        {
+            Assert.That(workout.IsCompleted, Is.False);
+            WalkTo(east, north, 30);
+        }
+
+        Assert.That(workout.IsCompleted, Is.True);
     }
 
     [Test]

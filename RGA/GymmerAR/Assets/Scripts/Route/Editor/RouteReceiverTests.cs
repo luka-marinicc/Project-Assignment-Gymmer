@@ -101,6 +101,7 @@ public class RouteReceiverTests
         AssertSelected(Route);
         RouteReceiver.OnDeepLink("gymmerar://workout");
         Assert.That(SelectedRoute.Gpx, Is.Null);
+        Assert.That(SelectedRoute.LengthMetres, Is.Zero);
     }
 
     private static string Receive(string gpx) => RouteReceiver.Receive(() => Encoding.UTF8.GetBytes(gpx));

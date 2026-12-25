@@ -22,10 +22,13 @@ public class GPSDistanceCalculator
         TotalDistance = 0;
     }
 
+    /// <summary>False for a fix from before the start and for a repeated fix.</summary>
+    public bool IsNewFix(double timestamp) => timestamp >= startTime && (!HasFix || timestamp > lastTimestamp);
+
     /// <summary>Adds the distance from the previous fix. The first fix is the starting point.</summary>
     public void AddFix(double latitude, double longitude, double timestamp)
     {
-        if (timestamp < startTime || (HasFix && timestamp <= lastTimestamp))
+        if (!IsNewFix(timestamp))
         {
             return;
         }

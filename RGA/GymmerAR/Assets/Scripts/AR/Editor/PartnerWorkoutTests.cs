@@ -4,6 +4,7 @@ using System.IO;
 using System.Net;
 using System.Net.Sockets;
 using System.Reflection;
+using System.Text;
 using System.Threading;
 using NUnit.Framework;
 using UnityEditor;
@@ -47,6 +48,7 @@ public class PartnerWorkoutTests
     public void TearDown()
     {
         AuthSession.Clear();
+        SelectedRoute.Clear();
         UnityEngine.Object.DestroyImmediate(workoutObject);
         UnityEngine.Object.DestroyImmediate(placementObject);
         UnityEngine.Object.DestroyImmediate(gpsObject);
@@ -261,6 +263,120 @@ public class PartnerWorkoutTests
         Run(workout.Save.Save(server.Url));
         Assert.That(workout.Save.State, Is.EqualTo(WorkoutSaveState.Failed));
         Assert.That(server.Posts, Is.Zero);
+    }
+
+    [Test]
+    public void RouteWorkoutFromStartToSave()
+    {
+        // 300 m to the north, received before the login.
+        SelectedRoute.Select(Encoding.UTF8.GetBytes(FormattableString.Invariant(
+            $"<gpx><rte><rtept lat='46' lon='15'/><rtept lat='{46 + 300 * DegreesPerMetre}' lon='15'/></rte></gpx>")));
+        AuthSession.Start("test-token");
+        using var server = new ActivityServer { Json = ActivityJson(4321, 1000, 12) };
+        VisualElement root = CreateHud(out PartnerHud hud);
+        string Text(string name) => root.Q<Label>(name).text;
+        bool IsHidden(string name) => root.Q(name).ClassListContains("hidden");
+
+        Invoke(hud, "Refresh");
+        Assert.That(IsHidden("target-distance"), Is.True);
+        Assert.That(IsHidden("route"), Is.False);
+        Assert.That(Text("route"), Is.EqualTo("Imported route: 0.30 km"));
+
+        root.Q<TextField>("target-pace").value = "5:00"; // 100 m in 30 s
+        Invoke(hud, "OnStartClicked");
+        Assert.That(session.IsActive, Is.True);
+        Assert.That(Text("comparison"), Is.EqualTo("Waiting for GPS"));
+
+        // An old fix at the start does not count. The way to the start is not a part of the workout.
+        GpsFix(0, 0, -3600);
+        Assert.That(Text("comparison"), Is.EqualTo("Waiting for GPS"));
+        GpsFix(-120, 0, 1);
+        Assert.That(Text("comparison"), Is.EqualTo("Go to the route start, 120 m away"));
+        GpsFix(-50, 0, 40);
+        Assert.That(Text("time"), Is.EqualTo("0:00"));
+        Assert.That(workout.Movement, Is.EqualTo(PartnerMovement.Idle));
+
+        GpsFix(0, 0, 60);
+        Assert.That(IsHidden("route-status"), Is.False);
+        Assert.That(session.ElapsedSeconds, Is.Zero);
+        GpsFix(50, 0, 90);
+        Assert.That(Text("time"), Is.EqualTo("0:30"));
+        Assert.That(Text("progress"), Is.EqualTo("16%"));
+        Assert.That(Text("target"), Is.EqualTo("of 0.30 km"));
+        Assert.That(Text("comparison"), Is.EqualTo("Partner gap: +50 m, you are behind"));
+        Assert.That(Text("route-status"), Is.EqualTo("On route"));
+        Assert.That(Text("placement"), Does.Contain("not a place on the route"));
+
+        // A detour of 100 m and back counts as distance, but not as progress.
+        GpsFix(50, 100, 100);
+        Assert.That(Text("route-status"), Is.EqualTo("Off route, 100 m away"));
+        Assert.That(Text("progress"), Is.EqualTo("16%"));
+        Assert.That(Text("distance"), Is.EqualTo("0.15 km"));
+        GpsFix(50, 0, 110);
+        GpsFix(200, 0, 111);
+        Assert.That(Text("comparison"), Is.EqualTo("Partner gap: -30 m, you are ahead"));
+
+        GpsFix(300, 0, 210);
+        Assert.That(session.IsActive, Is.False, "the workout stops at the route end");
+        Assert.That(gps.Status, Is.EqualTo(GPSStatus.Stopped));
+        Assert.That(Text("title"), Is.EqualTo("Workout summary"));
+        Assert.That(Text("route-status"), Is.EqualTo("Route completed"));
+        Assert.That(Text("progress"), Is.EqualTo("100%"));
+        Assert.That(Text("time"), Is.EqualTo("2:30"));
+        Assert.That(Text("distance"), Is.EqualTo("0.50 km"));
+
+        Run(workout.Save.Save(server.Url));
+        Assert.That(workout.Save.State, Is.EqualTo(WorkoutSaveState.Saved));
+        Assert.That(server.Saved.distance_meters, Is.EqualTo(1500).Within(0.1));
+        Assert.That(server.Saved.active_minutes, Is.EqualTo(14));
+
+        Invoke(hud, "Refresh");
+        Assert.That(IsHidden("reset"), Is.False);
+        Invoke(hud, "OnResetClicked");
+        Assert.That(IsHidden("stats"), Is.True);
+        Assert.That(IsHidden("form"), Is.False);
+        Assert.That(IsHidden("route"), Is.False);
+
+        // Finished before the start: there is nothing to save.
+        Invoke(hud, "OnStartClicked");
+        GpsFix(-120, 0, 300);
+        Invoke(hud, "OnFinishClicked");
+        Assert.That(Text("comparison"), Is.EqualTo("The route start was not reached"));
+        Assert.That(IsHidden("save"), Is.True);
+
+        // Finished on the way: the workout can be saved.
+        Invoke(hud, "OnStartClicked");
+        GpsFix(0, 0, 400);
+        GpsFix(100, 0, 430);
+        Invoke(hud, "OnFinishClicked");
+        Assert.That(Text("route-status"), Is.EqualTo("Route not completed"));
+        Assert.That(IsHidden("save"), Is.False);
+
+        // Without a route the same controls start a free workout.
+        SelectedRoute.Clear();
+        Invoke(hud, "OnStartClicked");
+        Assert.That(workout.Route, Is.Null);
+        Assert.That(workout.Partner.TargetDistanceMetres, Is.EqualTo(5000));
+        GpsFix(-120, 0, 500);
+        GpsFix(-110, 0, 510);
+        Assert.That(Text("comparison"), Is.EqualTo("You are 23 m behind"));
+        Assert.That(IsHidden("route-status"), Is.True);
+        Assert.That(IsHidden("target-distance"), Is.False);
+        Invoke(hud, "OnFinishClicked");
+        Assert.That(IsHidden("reset"), Is.True);
+    }
+
+    // Metres from the route start. The time is in seconds after the test clock started.
+    private void GpsFix(double north, double east, double seconds)
+    {
+        Set(gps, "latitude", 46 + north * DegreesPerMetre);
+        Set(gps, "longitude", 15 + east * DegreesPerMetre / Math.Cos(46 * Math.PI / 180));
+        Set(gps, "timestamp", DateTimeOffset.UtcNow.ToUnixTimeSeconds() + 60 + seconds);
+        double now = 1000 + seconds;
+        Invoke(workoutObject.GetComponent<WorkoutDistance>(), "ReadGps", now);
+        Invoke(session, "UpdateTime", now);
+        Invoke(workout, "Update");
+        Invoke(placementObject.GetComponent<PartnerHud>(), "Refresh");
     }
 
     private void CompleteWorkout()

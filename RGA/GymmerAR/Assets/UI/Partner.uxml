@@ -24,8 +24,10 @@
                     </ui:VisualElement>
                 </ui:VisualElement>
                 <ui:Label name="comparison" class="status comparison" />
+                <ui:Label name="route-status" class="status comparison hidden" />
                 <ui:Label name="save-status" class="status comparison hidden" />
                 <ui:Button name="save" text="Save workout" class="action-button hidden" />
+                <ui:Button name="reset" text="Reset" class="action-button hidden" />
             </ui:VisualElement>
             <ui:VisualElement name="gps-row" class="row hidden">
                 <ui:Label name="gps" class="info" />
@@ -35,6 +37,7 @@
         </ui:VisualElement>
         <ui:VisualElement class="panel">
             <ui:VisualElement name="form">
+                <ui:Label name="route" class="info hidden" />
                 <ui:VisualElement class="row">
                     <ui:TextField name="target-pace" label="Pace (min/km)" value="6:00" keyboard-type="NumbersAndPunctuation" class="field target" />
                     <ui:TextField name="target-distance" label="Distance (km)" value="5" keyboard-type="DecimalPad" class="field target" />

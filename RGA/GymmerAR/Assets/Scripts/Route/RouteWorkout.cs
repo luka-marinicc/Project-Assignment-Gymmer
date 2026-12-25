@@ -1,3 +1,4 @@
+using System;
 using System.IO;
 
 /// <summary>
@@ -6,12 +7,18 @@ using System.IO;
 /// </summary>
 public class RouteWorkout : IWorkoutProgress
 {
-    /// <summary>The route is completed this close to its end, because GPS error can hide the last metres.</summary>
-    // shortcut: a route shorter than this completes at the start, scale it with the length if such routes must work
-    public const double FinishRadius = RouteProgress.StartRadius; // metres along the route
+    // The route is completed this close to its end, because GPS error can hide the last metres. A short route uses
+    // a part of its length, otherwise it would be completed near the start.
+    private const double MaxFinishRadius = RouteProgress.StartRadius; // metres along the route
+    private const double FinishRadiusShare = 0.1; // of the route length
+
+    // The user must also travel this part of the route length. The end of a loop or of a very short route is so
+    // close to the start that GPS error alone could complete it.
+    private const double MinTravelledShare = 0.5;
 
     private readonly RouteGeometry route;
     private readonly RouteProgress progress;
+    private readonly GPSDistanceCalculator travelled = new GPSDistanceCalculator(); // from the route start
     private double? startTime; // null until the user reaches the start
 
     /// <param name="gpx">GPX file. The caller closes the stream.</param>
@@ -59,8 +66,21 @@ public class RouteWorkout : IWorkoutProgress
         }
 
         progress.AddFix(latitude, longitude);
+        if (RouteStatus == RouteStatus.WaitingForStart)
+        {
+            return;
+        }
+
+        if (startTime == null)
+        {
+            travelled.Reset(now);
+        }
+
+        travelled.AddFix(latitude, longitude, now);
         UpdateTime(now);
-        IsCompleted = DistanceMetres >= RouteLengthMetres - FinishRadius;
+        double finishRadius = Math.Min(MaxFinishRadius, RouteLengthMetres * FinishRadiusShare);
+        IsCompleted = DistanceMetres >= RouteLengthMetres - finishRadius
+            && travelled.TotalDistance >= RouteLengthMetres * MinTravelledShare;
     }
 
     /// <summary>Moves the partner between GPS fixes. Does nothing before the start and after completion.</summary>
