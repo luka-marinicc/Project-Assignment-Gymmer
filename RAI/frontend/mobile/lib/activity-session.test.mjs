@@ -157,21 +157,28 @@ async function openScreen(t, savedRoute = [], overrides = {}) {
   });
 
   let screen;
-  async function launchApp() {
-    const { default: ActivityScreen } = await import(`../app/(app)/activity.tsx?${++launch}`);
+  async function mountScreen() {
+    const { default: ActivityScreen } = await import(`../app/(app)/activity.tsx?${launch}`);
     await act(async () => {
       screen = create(createElement(ActivityScreen));
     });
     await act(async () => t.mock.timers.tick(2000));
   }
-  await launchApp();
+  launch++;
+  await mountScreen();
   t.after(() => act(async () => screen.unmount()));
 
   return {
     watchers,
     restart: async () => {
       await act(async () => screen.unmount());
-      await launchApp();
+      launch++;
+      await mountScreen();
+    },
+    // The same app process shows a new screen, as after a logout and login.
+    reopen: async () => {
+      await act(async () => screen.unmount());
+      await mountScreen();
     },
     answer: (text) =>
       act(async () => {
@@ -567,4 +574,53 @@ test('stops GPS updates when the screen is closed', async (t) => {
   assert.equal(app.watchers.size, 1);
   await app.unmount();
   assert.equal(app.watchers.size, 0);
+});
+
+test('completes the whole lifecycle without losing or repeating a workout', async (t) => {
+  const app = await openScreen(t, [], { servicesEnabled: false });
+  await app.press('Start Activity');
+  assert.equal(app.card('Activity'), 'Idle');
+  await app.press('AR Workout'); // a failed start does not block AR
+  assert.deepEqual([openedUrls, alerts], [['gymmerar://workout'], []]);
+  servicesEnabled = true;
+  await app.resume();
+  assert.equal(app.watchers.size, 0); // coming back does not start tracking
+
+  // Switching tabs or apps keeps the screen mounted, so the workout goes on.
+  await app.press('Start Activity');
+  await app.moveTo(46, 46 + STEP);
+  await app.spend(4, 40);
+  await app.resume();
+  assert.equal(app.watchers.size, 1);
+  await app.moveTo(46 + 2 * STEP);
+  await app.spend(6, 60);
+  assert.match(app.text(), /1100 steps today/);
+  await app.press('AR Workout');
+  assert.deepEqual([openedUrls.length, alerts], [1, ['Activity in progress']]);
+  globalThis.http = offline;
+  await app.press('Stop Activity');
+  assert.match(app.text(), /Not saved: 2026-01-05, 222 m, 10 min/);
+
+  await app.restart();
+  assert.equal(app.card('Activity'), 'Idle');
+  assert.equal(app.watchers.size, 0);
+  globalThis.http = backend;
+  await app.press('Retry');
+  assertTotals(1100, 722, 20);
+
+  await app.press('Start Activity');
+  await app.moveTo(46.05, 46.05 + STEP);
+  await app.spend(5, 50);
+  await app.press('Stop Activity');
+  assertTotals(1150, 833, 25);
+  assert.equal(posts.length, 2);
+
+  await app.reopen();
+  assert.equal(app.card('Activity'), 'Idle');
+  assert.equal(app.watchers.size, 0);
+  assert.match(app.text(), /1150 steps today/);
+  assert.ok(!app.has('Retry'));
+  await app.press('AR Workout');
+  assert.equal(openedUrls.length, 2);
+  assert.equal(posts.length, 2);
 });
