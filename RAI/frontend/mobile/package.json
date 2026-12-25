@@ -10,6 +10,7 @@
     "format": "eslint \"**/*.{js,jsx,ts,tsx}\" --fix && prettier \"**/*.{js,jsx,ts,tsx,json}\" --write",
     "format:check": "prettier -c \"**/*.{js,jsx,ts,tsx,json}\"",
     "web": "expo start --web",
+    "test": "node --test",
     "prepare": "husky"
   },
   "lint-staged": {
@@ -23,7 +24,10 @@
     "axios": "^1.16.1",
     "expo": "^54.0.0",
     "expo-device": "~8.0.10",
+    "expo-document-picker": "~14.0.8",
+    "expo-file-system": "~19.0.22",
     "expo-image-picker": "~17.0.11",
+    "expo-intent-launcher": "~13.0.8",
     "expo-location": "~19.0.8",
     "expo-notifications": "~0.32.17",
     "expo-router": "~6.0.23",
@@ -41,7 +45,8 @@
     "react-native-reanimated": "~4.1.1",
     "react-native-safe-area-context": "~5.6.0",
     "react-native-screens": "~4.16.0",
-    "react-native-worklets": "0.5.1"
+    "react-native-worklets": "0.5.1",
+    "saxes": "^6.0.0"
   },
   "devDependencies": {
     "@babel/core": "^7.20.0",
@@ -53,6 +58,7 @@
     "lint-staged": "^16.4.0",
     "prettier": "^3.8.3",
     "prettier-plugin-tailwindcss": "^0.5.11",
+    "react-test-renderer": "19.1.0",
     "tailwindcss": "^3.4.0",
     "typescript": "~5.9.2"
   },

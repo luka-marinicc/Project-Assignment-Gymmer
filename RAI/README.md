@@ -132,6 +132,97 @@ If testing on a physical device from another network, you can use:
 npx expo start --tunnel
 ```
 
+### Import a GPX route
+
+On the **Activity** screen:
+
+1. **Import route** opens the document picker. The file can have any name or type, but it must be
+   GPX 1.0 or 1.1, at most 5 MiB, with one continuous track or route.
+2. The card shows the route name, the distance and a map with the start and finish.
+3. **Replace route** imports another file. If the user cancels or the file is invalid, the current
+   route stays. **Remove route** clears it. The route is also lost when the app restarts.
+4. **Start as activity** (Android) sends the file to GymmerAR. During a mobile activity it is
+   blocked, the same as **AR Workout**.
+
+GymmerAR uses the route after login. If GymmerAR is missing or too old, the app usually asks the user
+to install or update it.
+The [handoff contract](../RGA/GymmerAR/README.md#imported-route-handoff) describes the intent.
+**AR Workout** still opens a free workout.
+
+### Android build
+
+The app uses native modules. After they change, rebuild an installed app; a JavaScript reload is
+not enough. Expo Go already contains these modules.
+
+A local build needs JDK 17 and, from the Android SDK Manager with accepted licences:
+
+- Android SDK Platform 36
+- Build-Tools 36.0.0 and 35.0.0
+- NDK 27.1.12297006 and CMake 3.22.1
+
+Set `JAVA_HOME` and `ANDROID_HOME`, connect a phone with USB debugging and run in `frontend/mobile`:
+
+```bash
+npx expo run:android
+```
+
+Git ignores the generated `android` folder.
+
+To build an APK that also works without the Expo server, run in `frontend/mobile` (PowerShell):
+
+```powershell
+npx expo prebuild --platform android --no-install
+New-Item -ItemType Directory -Force android/app/src/main/assets
+npx expo export:embed --platform android --dev false --entry-file node_modules/expo-router/entry.js `
+    --bundle-output android/app/src/main/assets/index.android.bundle --assets-dest android/app/src/main/res
+cd android
+./gradlew.bat :app:assembleDebug -PreactNativeArchitectures=arm64-v8a
+```
+
+The APK is `android/app/build/outputs/apk/debug/app-debug.apk`. Set `.env` first, because its values are
+stored in the APK. The `EXPO_PUBLIC_MQTT_PORT` must be `9001`, the port of the broker in `NPO`.
+
+**Windows path limit:** the native build stops with `ninja: error: Stat(...): Filename longer than 260
+characters` when the path of `frontend/mobile` is too long. 69 characters failed and 36 worked. Build from a
+clone in a short folder, such as `C:\gymmer`.
+
+### Google Maps key
+
+Expo Go has its own key. Every other Android build needs one for the Live Route map and the route
+preview. **The project does not configure a key yet**, so maps will not work in such a build.
+
+1. In Google Cloud, enable **Maps SDK for Android** and create an API key.
+2. Restrict the key to that API and to the Android package `com.anonymous.mobile` with the SHA-1
+   of the signing certificate. The key can be read from the APK, so the restriction protects it.
+3. Add `GOOGLE_MAPS_API_KEY=...` to `frontend/mobile/.env`, which Git ignores. Do not put the key
+   in `app.json` and do not use the `EXPO_PUBLIC_` prefix.
+4. Create `frontend/mobile/app.config.js`, which extends `app.json`:
+
+   ```js
+   module.exports = ({ config }) => ({
+     ...config,
+     android: {
+       ...config.android,
+       config: { googleMaps: { apiKey: process.env.GOOGLE_MAPS_API_KEY } },
+     },
+   });
+   ```
+
+5. Run `npx expo prebuild --platform android` and build again.
+
+### Mobile tests
+
+```bash
+npm test
+```
+
+The tests need Node 22.18 or later, but no phone or backend. `tests/route-workflow.test.mjs` runs
+the real Activity screen with one GPX route, from import to the Android intent. It replaces the
+native modules, the network and the login. CI does not run these tests yet.
+
+Installation on a phone and the open physical checks are in the
+[GymmerAR README](../RGA/GymmerAR/README.md#test-the-gpx-workflow-on-a-phone).
+
 ---
 
 # Tunneling

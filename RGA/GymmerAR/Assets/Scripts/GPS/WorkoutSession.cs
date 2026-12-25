@@ -2,9 +2,10 @@ using UnityEngine;
 
 /// <summary>Runs one workout: controls GPS and measures time, distance and average pace.</summary>
 [RequireComponent(typeof(WorkoutDistance))]
-public class WorkoutSession : MonoBehaviour
+public class WorkoutSession : MonoBehaviour, IWorkoutProgress
 {
     private WorkoutDistance workoutDistance;
+    private RouteWorkout route; // null in a free workout
     private double? startTime; // null until the first GPS fix
 
     public bool IsActive { get; private set; }
@@ -25,7 +26,10 @@ public class WorkoutSession : MonoBehaviour
     }
 
     /// <summary>Resets all values and starts GPS. Time starts at the first fresh GPS fix.</summary>
-    public void StartWorkout()
+    /// <param name="route">
+    /// Optional. Time and distance then start with RouteWorkout.Start, and the workout stops at the route end.
+    /// </param>
+    public void StartWorkout(RouteWorkout route = null)
     {
         var gps = GPS.Instance;
         if (gps == null)
@@ -36,9 +40,10 @@ public class WorkoutSession : MonoBehaviour
 
         // A stationary phone sends no new fix, so restart GPS in case it is already running.
         gps.StopTracking();
+        this.route = route;
         startTime = null;
         ElapsedSeconds = 0;
-        workoutDistance.StartWorkout();
+        workoutDistance.StartWorkout(route);
         gps.StartTracking();
         IsActive = true;
     }
@@ -74,6 +79,18 @@ public class WorkoutSession : MonoBehaviour
     {
         if (!IsActive || !workoutDistance.HasFix)
         {
+            return;
+        }
+
+        if (route != null)
+        {
+            route.UpdateTime(now);
+            ElapsedSeconds = route.ElapsedSeconds;
+            if (route.IsCompleted)
+            {
+                StopWorkout();
+            }
+
             return;
         }
 

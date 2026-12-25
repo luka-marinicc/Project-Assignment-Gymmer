@@ -2,16 +2,20 @@ import { Activity, MapPinned, Radio, Smartphone, Footprints } from 'lucide-react
 import { Alert, AppState, Linking, Platform, ScrollView, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import MapView, { Marker, Polyline } from 'react-native-maps';
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef, useCallback } from 'react';
 
 import DashboardSectionCard from 'components/cards/DashboardSectionCard';
 import DashboardStatCard from 'components/cards/DashboardStatCard';
+import RoutePreviewCard from 'components/cards/RoutePreviewCard';
 import PrimaryButton from 'components/ui/PrimaryButton';
 import { layout } from 'constants/theme';
 import { useGlobalData } from './_layout';
 import { useStepCounter } from 'lib/step-counter';
 import { useLocationTracker } from 'lib/location-tracker';
 import { syncActivityData, fetchActivityData } from 'lib/activity';
+import { openRouteInAr } from 'lib/ar-route';
+import { importRoute } from 'lib/route-import';
+import type { ImportedRoute } from 'types/route';
 
 const GYMMER_AR_URL = 'gymmerar://workout';
 
@@ -27,6 +31,10 @@ function calculateDistance(points: { latitude: number; longitude: number }[]) {
   return distance;
 }
 
+function alertActivityInProgress() {
+  Alert.alert('Activity in progress', 'Stop the current activity before starting an AR workout.');
+}
+
 export default function ActivityScreen() {
   const { mqttConnected, activeDevicesCount, userId, deviceId } = useGlobalData();
 
@@ -40,6 +48,9 @@ export default function ActivityScreen() {
 
   const [sessionSteps, setSessionSteps] = useState(0);
   const [isReady, setIsReady] = useState(false);
+
+  const [importedRoute, setImportedRoute] = useState<ImportedRoute | null>(null);
+  const isImporting = useRef(false);
 
   const { isTracking, currentLocation, route, startTracking, stopTracking } =
     useLocationTracker(userId, deviceId);
@@ -133,10 +144,7 @@ export default function ActivityScreen() {
 
   async function handleOpenAr() {
     if (isTracking) {
-      Alert.alert(
-        'Activity in progress',
-        'Stop the current activity before starting an AR workout.'
-      );
+      alertActivityInProgress();
       return;
     }
 
@@ -144,6 +152,44 @@ export default function ActivityScreen() {
       await Linking.openURL(GYMMER_AR_URL);
     } catch {
       Alert.alert('GymmerAR is not installed', 'Install the GymmerAR app to start an AR workout.');
+    }
+  }
+
+  // Stable between renders, so that the memoized preview card does not redraw the map.
+  const handleStartRoute = useCallback(
+    async (selectedRoute: ImportedRoute) => {
+      if (isTracking) {
+        alertActivityInProgress();
+        return;
+      }
+
+      try {
+        await openRouteInAr(selectedRoute.fileUri);
+      } catch (error) {
+        Alert.alert(
+          'Route not started',
+          error instanceof Error ? error.message : 'Could not open GymmerAR.'
+        );
+      }
+    },
+    [isTracking]
+  );
+
+  async function handleImportRoute() {
+    // A second tap must not open another picker.
+    if (isImporting.current) return;
+    isImporting.current = true;
+
+    try {
+      const imported = await importRoute();
+      if (imported) setImportedRoute(imported);
+    } catch (error) {
+      Alert.alert(
+        'Route not imported',
+        error instanceof Error ? error.message : 'Could not read the selected file.'
+      );
+    } finally {
+      isImporting.current = false;
     }
   }
 
@@ -277,6 +323,29 @@ export default function ActivityScreen() {
             title={isTracking ? 'Stop Activity' : 'Start Activity'}
             onPress={handleToggleActivity}
           />
+        </View>
+
+        {importedRoute && (
+          <View className="mb-6">
+            <RoutePreviewCard
+              route={importedRoute}
+              onStart={Platform.OS === 'android' ? handleStartRoute : undefined}
+            />
+          </View>
+        )}
+
+        <View className="mb-8 gap-4">
+          <PrimaryButton
+            title={importedRoute ? 'Replace route' : 'Import route'}
+            onPress={handleImportRoute}
+          />
+          {importedRoute && (
+            <PrimaryButton
+              title="Remove route"
+              variant="danger"
+              onPress={() => setImportedRoute(null)}
+            />
+          )}
         </View>
 
         {Platform.OS === 'android' && (

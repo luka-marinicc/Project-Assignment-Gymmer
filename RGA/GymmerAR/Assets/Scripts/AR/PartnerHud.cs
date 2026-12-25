@@ -11,6 +11,8 @@ using UnityEngine.UIElements;
 public class PartnerHud : MonoBehaviour
 {
     private const int RefreshInterval = 200; // milliseconds
+    private static readonly string[] Directions =
+        { "north", "north-east", "east", "south-east", "south", "south-west", "west", "north-west" };
 
     [SerializeField] private PartnerWorkout workout;
     [SerializeField] private PartnerPlacement placement;
@@ -28,6 +30,8 @@ public class PartnerHud : MonoBehaviour
     private Label progressLabel;
     private Label targetLabel;
     private Label comparisonLabel;
+    private Label routeStatus;
+    private Label routeLabel;
     private Label gpsLabel;
     private Label placementLabel;
     private Label saveStatus;
@@ -38,6 +42,8 @@ public class PartnerHud : MonoBehaviour
     private Button finishButton;
     private Button retryButton;
     private Button saveButton;
+    private Button resetButton;
+    private Button calibrateButton;
 
     private void OnEnable()
     {
@@ -60,6 +66,8 @@ public class PartnerHud : MonoBehaviour
         progressLabel = root.Q<Label>("progress");
         targetLabel = root.Q<Label>("target");
         comparisonLabel = root.Q<Label>("comparison");
+        routeStatus = root.Q<Label>("route-status");
+        routeLabel = root.Q<Label>("route");
         gpsLabel = root.Q<Label>("gps");
         placementLabel = root.Q<Label>("placement");
         saveStatus = root.Q<Label>("save-status");
@@ -70,10 +78,14 @@ public class PartnerHud : MonoBehaviour
         finishButton = root.Q<Button>("finish");
         retryButton = root.Q<Button>("retry");
         saveButton = root.Q<Button>("save");
+        resetButton = root.Q<Button>("reset");
+        calibrateButton = root.Q<Button>("calibrate");
         startButton.clicked += OnStartClicked;
         finishButton.clicked += OnFinishClicked;
         retryButton.clicked += OnRetryClicked;
         saveButton.clicked += OnSaveClicked;
+        resetButton.clicked += OnResetClicked;
+        calibrateButton.clicked += OnCalibrateClicked;
     }
 
     private void OnDisable()
@@ -82,6 +94,8 @@ public class PartnerHud : MonoBehaviour
         finishButton.clicked -= OnFinishClicked;
         retryButton.clicked -= OnRetryClicked;
         saveButton.clicked -= OnSaveClicked;
+        resetButton.clicked -= OnResetClicked;
+        calibrateButton.clicked -= OnCalibrateClicked;
     }
 
     private void OnStartClicked()
@@ -89,6 +103,14 @@ public class PartnerHud : MonoBehaviour
         if (!TryParsePace(paceField.value, out double pace))
         {
             ShowFormError("Enter the pace as 5:30 or 5.5.");
+            return;
+        }
+
+        if (SelectedRoute.Gpx != null)
+        {
+            ShowFormError(string.Empty);
+            workout.StartRouteWorkout(pace);
+            Refresh();
             return;
         }
 
@@ -118,6 +140,18 @@ public class PartnerHud : MonoBehaviour
         Refresh();
     }
 
+    private void OnCalibrateClicked()
+    {
+        workout.Calibrate();
+        Refresh();
+    }
+
+    private void OnResetClicked()
+    {
+        workout.ResetWorkout();
+        Refresh();
+    }
+
     private void Refresh()
     {
         bool active = session.IsActive;
@@ -125,11 +159,14 @@ public class PartnerHud : MonoBehaviour
         SetVisible(finishButton, active);
         SetVisible(gpsRow, active);
         SetVisible(stats, workout.Partner != null);
-        placementLabel.text = Describe(placement.Mode);
+        SetVisible(calibrateButton, workout.CanCalibrate);
+        placementLabel.text = placement.CanAlign ? "AR: ground found" : Describe(placement.Mode);
+        ShowSelectedRoute();
 
         if (workout.Partner != null)
         {
             ShowProgress(workout.Partner, active);
+            ShowRoute(workout.Route, active);
             ShowSave(workout.Save);
         }
 
@@ -155,12 +192,58 @@ public class PartnerHud : MonoBehaviour
         comparisonLabel.EnableInClassList("error", started ? partner.UserStatus == PartnerStatus.Behind : !active);
     }
 
+    // A route can arrive from the mobile app at any time.
+    private void ShowSelectedRoute()
+    {
+        bool hasRoute = SelectedRoute.Gpx != null;
+        SetVisible(distanceField, !hasRoute);
+        SetVisible(routeLabel, hasRoute);
+        routeLabel.text = "Imported route: " + FormatKilometres(SelectedRoute.LengthMetres);
+    }
+
+    // Replaces the texts of a free workout. The distance above stays the travelled distance, which is also saved.
+    private void ShowRoute(RouteWorkout route, bool active)
+    {
+        bool started = route != null && route.RouteStatus != RouteStatus.WaitingForStart;
+        SetVisible(routeStatus, started);
+        SetVisible(resetButton, route != null && !active);
+        if (route == null)
+        {
+            return;
+        }
+
+        double progress = route.IsCompleted ? 1 : route.DistanceMetres / route.RouteLengthMetres;
+        progressLabel.text = Math.Floor(progress * 100) + "%";
+        if (!started)
+        {
+            if (route.DistanceFromRoute is double metres)
+            {
+                comparisonLabel.text = !active ? "The workout was not started"
+                    : !route.IsAtStart ? $"Go to the route start, {FormatMetres(metres)} away"
+                    : !placement.CanAlign ? "Point the phone at the ground in front of you"
+                    : $"Stand still, point the phone {DescribeDirection(route.StartBearing)}, where the route starts, and confirm";
+            }
+
+            return;
+        }
+
+        comparisonLabel.text = DescribeGap(route.Partner);
+        comparisonLabel.EnableInClassList("error", route.Partner.UserStatus == PartnerStatus.Behind);
+        bool offRoute = active && route.RouteStatus == RouteStatus.OffRoute;
+        routeStatus.text = route.IsCompleted ? "Route completed"
+            : !active ? "Route not completed"
+            : offRoute ? $"Off route, {FormatMetres(route.DistanceFromRoute.Value)} away"
+            : "On route";
+        routeStatus.EnableInClassList("error", offRoute);
+    }
+
     private void ShowSave(WorkoutSave save)
     {
         bool saving = save.State == WorkoutSaveState.Saving;
         SetVisible(saveButton, save.HasData && save.State != WorkoutSaveState.Saved);
         saveButton.SetEnabled(!saving);
         startButton.SetEnabled(!saving); // a new workout would hide the result of the save
+        resetButton.SetEnabled(!saving);
 
         saveStatus.text = save.Message;
         saveStatus.EnableInClassList("error", save.State == WorkoutSaveState.Failed);
@@ -197,9 +280,25 @@ public class PartnerHud : MonoBehaviour
         };
     }
 
+    // Positive when the user is behind, as in VirtualPartner.DifferenceMetres.
+    private static string DescribeGap(VirtualPartner partner)
+    {
+        string metres = partner.DifferenceMetres.ToString("+0;-0;0", CultureInfo.InvariantCulture);
+        return $"Partner gap: {metres} m, " + partner.UserStatus switch
+        {
+            PartnerStatus.Ahead => "you are ahead",
+            PartnerStatus.Behind => "you are behind",
+            _ => "on target"
+        };
+    }
+
+    private static string DescribeDirection(double bearing) => Directions[(int)Math.Round(bearing / 45) % Directions.Length];
+
     private static string Describe(PartnerPlacementMode mode) => mode switch
     {
         PartnerPlacementMode.GroundPlane => "AR: partner is on the ground",
+        PartnerPlacementMode.RouteAligned => "AR: partner is at its place on the route",
+        PartnerPlacementMode.RouteLost => "AR: tracking lost, partner is hidden. Move the phone slowly",
         PartnerPlacementMode.CameraRelative => "AR: no ground found, partner follows the camera",
         _ => "AR: looking for the ground, point the phone at the floor"
     };
@@ -240,6 +339,8 @@ public class PartnerHud : MonoBehaviour
             ? $"{(int)time.TotalHours}:{time.Minutes:00}:{time.Seconds:00}"
             : $"{time.Minutes}:{time.Seconds:00}";
     }
+
+    private static string FormatMetres(double metres) => metres.ToString("0", CultureInfo.InvariantCulture) + " m";
 
     private static string FormatKilometres(double metres) =>
         (metres / 1000).ToString("0.00", CultureInfo.InvariantCulture) + " km";
