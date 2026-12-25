@@ -114,7 +114,7 @@ In the status report, `connectivity` means that a service responds. `health` mea
 * All checks are required, so one unreachable service stops the whole start.
 * Changes to the ORV Python code need a restart of the ORV container.
 * The web app does not reach the backend from other devices by host name, IPv6 or public address.
-* The backend image contains a copy of `RAI/backend/.env` from the time of the build. Do not publish the image.
+* Images built before the `.dockerignore` files were added can still contain credentials from `.env` files, also in older layers. Do not distribute them. Rebuild with `python start_project.py --build` first, and change any credentials in images that were already shared.
 
 ## ✅ Verification
 Acceptance test on 25 December 2026, Windows 11, Docker Desktop 29.8.0. It used a separate copy of the project, a local MongoDB database and no real credentials.
