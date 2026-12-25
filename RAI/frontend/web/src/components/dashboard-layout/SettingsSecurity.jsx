@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Lock, Key, Eye, EyeOff, AlertCircle, CheckCircle } from 'lucide-react';
 import { API_BASE_URL } from '../../config/api';
+import { NETWORK_ERROR } from '../../lib/apiErrors';
 
 export default function SettingsSecurity() {
   const [securityFormData, setSecurityFormData] = useState({ 
@@ -70,7 +71,7 @@ export default function SettingsSecurity() {
       setSecurityFormData({ currentPassword: '', newPassword: '', confirmPassword: '' }); 
       setTimeout(() => setSecuritySuccess(false), 3000);
     } catch {
-      setSecurityError("Network error.");
+      setSecurityError(NETWORK_ERROR);
     } finally {
       setSecurityLoading(false);
     }

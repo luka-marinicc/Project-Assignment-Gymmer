@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { AlertCircle, CheckCircle } from 'lucide-react';
 import { API_BASE_URL } from '../../config/api';
+import { NETWORK_ERROR } from '../../lib/apiErrors';
 
 export default function SettingsProfile({ userData, setUserData }) {
   const [editFormData, setEditFormData] = useState({
@@ -75,7 +76,7 @@ export default function SettingsProfile({ userData, setUserData }) {
       setSuccess(true);
       setTimeout(() => setSuccess(false), 3000);
     } catch {
-      setError("Network error. Is your backend running?");
+      setError(NETWORK_ERROR);
     } finally {
       setLoading(false);
     }

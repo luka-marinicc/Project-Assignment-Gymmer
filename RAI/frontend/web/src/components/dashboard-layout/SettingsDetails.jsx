@@ -2,6 +2,7 @@ import { useState, useEffect, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { UploadCloud, Mail, AlertCircle, CheckCircle, User } from 'lucide-react';
 import { API_BASE_URL } from '../../config/api';
+import { NETWORK_ERROR } from '../../lib/apiErrors';
 
 const buildImageUrl = (imageUrl) => {
   if (!imageUrl) return null;
@@ -98,7 +99,7 @@ export default function SettingsDetails({ userData, setUserData }) {
       setDetailsSuccess(true);
       setTimeout(() => setDetailsSuccess(false), 3000);
     } catch {
-      setDetailsError("Network error. Is your backend running?");
+      setDetailsError(NETWORK_ERROR);
     } finally {
       setDetailsLoading(false);
     }
@@ -151,7 +152,7 @@ export default function SettingsDetails({ userData, setUserData }) {
       setDetailsSuccess(true);
       setTimeout(() => setDetailsSuccess(false), 3000);
     } catch {
-      setDetailsError('Network error. Is your backend running?');
+      setDetailsError(NETWORK_ERROR);
     } finally {
       setImageUploading(false);
     }
@@ -192,7 +193,7 @@ export default function SettingsDetails({ userData, setUserData }) {
       setDetailsSuccess(true);
       setTimeout(() => setDetailsSuccess(false), 3000);
     } catch {
-      setDetailsError('Network error. Is your backend running?');
+      setDetailsError(NETWORK_ERROR);
     } finally {
       setCartoonLoading(false);
     }
@@ -228,7 +229,7 @@ export default function SettingsDetails({ userData, setUserData }) {
       setDetailsSuccess(true);
       setTimeout(() => setDetailsSuccess(false), 3000);
     } catch {
-      setDetailsError('Network error. Is your backend running?');
+      setDetailsError(NETWORK_ERROR);
     } finally {
       setCartoonLoading(false);
     }

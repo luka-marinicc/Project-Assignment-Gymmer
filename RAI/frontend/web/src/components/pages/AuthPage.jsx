@@ -1,4 +1,4 @@
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import { motion } from "framer-motion";
 import AuthLayout from "../layout/AuthLayout";
 import FormInput from "../ui/FormInput";
@@ -8,6 +8,7 @@ import { API_BASE_URL } from "../../config/api";
 
 export default function AuthPage() {
   const navigate = useNavigate();
+  const { state } = useLocation();
 
   const handleFormSubmit = async (event) => {
     event.preventDefault();
@@ -41,6 +42,9 @@ export default function AuthPage() {
       <AuthLayout>
         <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.4 }} className="w-full max-w-[450px] bg-[var(--surface-dark)] border border-[var(--border)] rounded-2xl p-8 sm:p-10 shadow-2xl relative z-10 mt-16">
           <h1 className="text-2xl font-semibold text-[var(--text-primary)] mb-6">Sign in</h1>
+          {state?.notice && (
+            <p role="status" className="mb-6 border border-[var(--border)] bg-[var(--surface)] text-[var(--text-primary)] p-3 rounded-lg text-sm">{state.notice}</p>
+          )}
           <form onSubmit={handleFormSubmit} className="space-y-5">
             <FormInput label="Email" id="email" type="email" placeholder="your@email.com" required />
             <PasswordInput label="Password" id="password" />

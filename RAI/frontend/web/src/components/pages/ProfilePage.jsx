@@ -1,9 +1,12 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Ruler, Weight, Target, Activity, User, Heart, Settings, AlertCircle } from 'lucide-react';
 import Navigation from "../ui/Navigation";
 import { API_BASE_URL } from "../../config/api";
+import { NETWORK_ERROR, getApiErrorMessage } from "../../lib/apiErrors";
+
+const FIELD_LABELS = { height_cm: "Height", weight_kg: "Weight", goal_weight_kg: "Goal weight", age: "Age" };
 
 export default function ProfilePage() {
   const navigate = useNavigate();
@@ -11,18 +14,13 @@ export default function ProfilePage() {
   const [error, setError] = useState(null);
   const [loading, setLoading] = useState(false);
 
-  const handleChange = (e) => setFormData({ ...formData, [e.target.name]: e.target.value });
-
-  const parseError = (data) => {
-    if (typeof data.detail === "string") return data.detail;
-    if (Array.isArray(data.detail)) {
-      const err = data.detail[0];
-      const field = err.loc[err.loc.length - 1];
-      const fieldNames = { height_cm: "Višina", weight_kg: "Teža", goal_weight_kg: "Ciljna teža", age: "Starost" };
-      return `${fieldNames[field] || field}: ${err.msg}`;
+  useEffect(() => {
+    if (!localStorage.getItem('access_token')) {
+      navigate('/profile', { replace: true, state: { notice: 'Sign in to complete your profile.' } });
     }
-    return "Prišlo je do nepredvidene napake.";
-  };
+  }, [navigate]);
+
+  const handleChange = (e) => setFormData({ ...formData, [e.target.name]: e.target.value });
 
   const validateInputs = () => {
     const h = parseFloat(formData.height); const w = parseFloat(formData.weight); const tw = parseFloat(formData.targetWeight); const a = parseInt(formData.age);
@@ -48,16 +46,19 @@ export default function ProfilePage() {
       const response = await fetch(`${API_BASE_URL}/users/me/profile`, {
         method: "PUT", headers: { "Content-Type": "application/json", "Authorization": `Bearer ${localStorage.getItem('access_token')}` }, body: JSON.stringify(payload),
       });
-      const responseData = await response.json();
-      if (!response.ok) {
-        setError(parseError(responseData));
-        setLoading(false);
+      if (response.status === 401) {
+        localStorage.removeItem('access_token');
+        navigate('/profile', { replace: true, state: { notice: 'Your session has expired. Sign in to continue.' } });
         return;
       }
-      navigate('/food'); 
+      if (!response.ok) {
+        setError(await getApiErrorMessage(response, FIELD_LABELS));
+        return;
+      }
+      navigate('/dashboard');
     } catch (err) {
       console.error("Network Fetch Error:", err);
-      setError("Network error: Make sure your backend (uvicorn) is running.");
+      setError(NETWORK_ERROR);
     } finally {
       setLoading(false);
     }
@@ -71,13 +72,13 @@ export default function ProfilePage() {
           
           <div className="mb-7 text-left">
             <h2 className="mb-2 font-['Chopsic'] text-3xl font-normal tracking-wide text-[var(--text-primary)] sm:text-4xl">Complete Profile</h2>
-            <p className="max-w-md text-sm leading-relaxed text-[var(--muted)]">Fill in all details to sync with Gymmer's backend.</p>
+            <p className="max-w-md text-sm leading-relaxed text-[var(--muted)]">Fill in all details to personalize your Gymmer dashboard.</p>
           </div>
 
           <AnimatePresence>
             {error && (
               <motion.div initial={{ opacity: 0, height: 0, marginBottom: 0 }} animate={{ opacity: 1, height: "auto", marginBottom: 20 }} exit={{ opacity: 0, height: 0, marginBottom: 0 }} className="overflow-hidden">
-                <div className="flex items-center gap-3 rounded-2xl border border-red-500/50 bg-red-500/10 p-3 text-sm text-red-400">
+                <div role="alert" className="flex items-center gap-3 rounded-2xl border border-red-500/50 bg-red-500/10 p-3 text-sm text-red-400">
                   <AlertCircle className="h-4 w-4 flex-shrink-0 text-red-400" />
                   <span>{error}</span>
                 </div>
