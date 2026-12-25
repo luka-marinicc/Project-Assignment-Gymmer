@@ -241,8 +241,8 @@ export default function RecipesPage() {
     selectedCategory === "my_collection" ? myCollectionRecipes : recipes;
 
   return (
-    <div className="flex flex-col w-full h-full bg-[#ffffff] font-sans text-[#2b2b2b] p-6 overflow-hidden">
-      <header className="flex-shrink-0 flex items-center justify-between mb-6">
+    <div className="flex flex-col w-full min-h-full flex-shrink-0 bg-[#ffffff] font-sans text-[#2b2b2b] p-4 sm:p-6">
+      <header className="flex-shrink-0 flex flex-wrap items-center justify-between gap-4 mb-6">
         <div>
           <h1 className="text-2xl font-bold mb-1">
             {selectedRecipe
@@ -274,7 +274,7 @@ export default function RecipesPage() {
         )}
       </header>
 
-      <div className="flex-1 overflow-y-auto pr-2 custom-scrollbar pb-10">
+      <div className="flex-1">
         <AnimatePresence mode="wait">
           {!selectedCategory && (
             <RecipeCategories

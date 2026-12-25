@@ -6,15 +6,15 @@ export default function MealDiary({ title, currentMealData, selectedMealType, se
 
   return (
     <div className="flex-1 flex flex-col min-h-[300px]">
-      <div className="flex items-center justify-between mb-4">
+      <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
         <h2 className="text-sm font-semibold">{title}</h2>
 
-        <div className="inline-flex rounded-md border border-gray-200 bg-white shadow-sm p-0.5">
+        <div className="flex max-w-full overflow-x-auto rounded-md border border-gray-200 bg-white shadow-sm p-0.5">
           {meals.map((m) => (
             <button
               key={m}
               onClick={() => setSelectedMealType(m)}
-              className={`px-4 py-1.5 text-xs font-medium rounded-md transition-colors capitalize ${
+              className={`flex-shrink-0 px-4 py-1.5 text-xs font-medium rounded-md transition-colors capitalize focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[#2b2b2b] ${
                 selectedMealType === m
                   ? 'bg-[#00a97f] text-white shadow-sm'
                   : 'text-gray-500 hover:text-[#2b2b2b] hover:bg-gray-50'
@@ -26,8 +26,8 @@ export default function MealDiary({ title, currentMealData, selectedMealType, se
         </div>
       </div>
 
-      <div className="flex-1 bg-white border border-gray-200 rounded-xl p-5 flex flex-col min-h-0 relative">
-        <div className="flex justify-between items-center mb-5 pb-4 border-b border-gray-100">
+      <div className="flex-1 bg-white border border-gray-200 rounded-xl p-4 sm:p-5 flex flex-col min-h-0 relative">
+        <div className="flex justify-between items-center gap-3 mb-5 pb-4 border-b border-gray-100">
           <div>
             <h4 className="text-lg font-bold capitalize text-[#2b2b2b] flex items-center gap-2">
               {selectedMealType}
@@ -39,7 +39,7 @@ export default function MealDiary({ title, currentMealData, selectedMealType, se
 
           <button
             onClick={onOpenModal}
-            className="flex items-center gap-2 bg-white border border-gray-200 text-gray-700 px-4 py-2 rounded-lg font-semibold text-xs hover:border-gray-300 hover:bg-gray-50 transition-all cursor-pointer shadow-sm"
+            className="flex-shrink-0 flex items-center gap-2 bg-white border border-gray-200 text-gray-700 px-4 py-2 rounded-lg font-semibold text-xs hover:border-gray-300 hover:bg-gray-50 transition-all cursor-pointer shadow-sm"
           >
             <Plus className="h-3.5 w-3.5" /> Add Item
           </button>
@@ -65,15 +65,15 @@ export default function MealDiary({ title, currentMealData, selectedMealType, se
                     initial={{ opacity: 0, y: 10 }}
                     animate={{ opacity: 1, y: 0 }}
                     key={entry.id || idx}
-                    className="flex justify-between items-center bg-white p-3.5 rounded-lg border border-gray-100 hover:border-gray-200 hover:shadow-sm transition-all group"
+                    className="flex justify-between items-center gap-3 bg-white p-3.5 rounded-lg border border-gray-100 hover:border-gray-200 hover:shadow-sm transition-all group"
                   >
-                    <div className="flex items-center gap-4">
+                    <div className="flex items-center gap-4 min-w-0">
                       <div className="w-10 h-10 rounded-lg bg-gray-50 flex items-center justify-center flex-shrink-0 group-hover:bg-[#e6f7f2] transition-colors">
                         <Utensils className="h-4 w-4 text-gray-400 group-hover:text-[#00a97f]" />
                       </div>
 
-                      <div>
-                        <p className="text-sm font-semibold text-[#2b2b2b] group-hover:text-[#00a97f] transition-colors">
+                      <div className="min-w-0">
+                        <p className="break-words text-sm font-semibold text-[#2b2b2b] group-hover:text-[#00a97f] transition-colors">
                           {foodName}
                         </p>
 
@@ -92,7 +92,7 @@ export default function MealDiary({ title, currentMealData, selectedMealType, se
                       </div>
                     </div>
 
-                    <span className="font-bold text-sm text-[#2b2b2b]">
+                    <span className="flex-shrink-0 font-bold text-sm text-[#2b2b2b]">
                       {Math.round(calories)}{' '}
                       <span className="text-xs font-normal text-gray-500">kcal</span>
                     </span>

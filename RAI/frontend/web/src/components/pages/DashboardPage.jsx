@@ -3,6 +3,7 @@ import { Navigate, useLocation, useNavigate, useOutlet } from 'react-router-dom'
 import { motion, AnimatePresence } from 'framer-motion';
 
 import DashboardSidebar from '../dashboard-layout/DashboardSidebar';
+import DashboardBottomNav from '../dashboard-layout/DashboardBottomNav';
 import { API_BASE_URL } from '../../config/api';
 import { NETWORK_ERROR, getApiErrorMessage } from '../../lib/apiErrors';
 import { clearToken, getToken } from '../../lib/session';
@@ -139,7 +140,7 @@ export default function DashboardPage() {
   }
 
   return (
-    <div className="flex h-screen w-full bg-[#2b2b2b] font-sans overflow-hidden">
+    <div className="flex flex-col lg:flex-row h-dvh w-full bg-[#2b2b2b] font-sans overflow-hidden">
       
       {/* SIDEBAR */}
       <DashboardSidebar 
@@ -148,7 +149,7 @@ export default function DashboardPage() {
       />
 
       {/* MAIN CONTENT AREA */}
-      <main className="flex-1 h-full bg-[#ffffff] overflow-hidden relative flex flex-col">
+      <main className="flex-1 min-h-0 min-w-0 bg-[#ffffff] overflow-hidden relative flex flex-col">
         <AnimatePresence mode="wait">
           <motion.div
             key={pathname}
@@ -162,6 +163,8 @@ export default function DashboardPage() {
           </motion.div>
         </AnimatePresence>
       </main>
+
+      <DashboardBottomNav />
 
     </div>
   );

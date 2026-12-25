@@ -80,7 +80,7 @@ export default function ActivitiesTab({ userData }) {
   const totalHoursDisplay = (totalMinutes / 60).toFixed(1);
 
   return (
-    <div className="flex flex-col w-full h-full bg-[#ffffff] font-sans text-[#2b2b2b] p-6 overflow-hidden relative">
+    <div className="flex flex-col w-full min-h-full flex-shrink-0 bg-[#ffffff] font-sans text-[#2b2b2b] p-4 sm:p-6 relative">
       
       <header className="flex-shrink-0 flex items-center justify-between mb-6">
         <div>
@@ -101,8 +101,8 @@ export default function ActivitiesTab({ userData }) {
         </div>
       )}
 
-      <div className="flex-1 flex gap-6 overflow-hidden min-h-0">
-        <div className="flex-[3] flex flex-col min-h-0 overflow-y-auto custom-scrollbar pr-2 space-y-6 pb-10">
+      <div className="flex flex-col lg:flex-row gap-6">
+        <div className="lg:flex-[3] min-w-0">
           <ActivityFeed 
             activities={activities} 
             userData={userData} 
@@ -110,7 +110,7 @@ export default function ActivitiesTab({ userData }) {
           />
         </div>
 
-        <div className="flex-[2] flex flex-col gap-6 min-h-0 overflow-y-auto custom-scrollbar pr-2 pb-10">
+        <div className="lg:flex-[2] min-w-0">
           <WeeklyStatsCard 
             weeklyData={weeklyData} 
             totalHoursDisplay={totalHoursDisplay} 

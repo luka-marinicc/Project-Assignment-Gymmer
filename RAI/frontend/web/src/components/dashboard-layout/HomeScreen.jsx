@@ -130,9 +130,9 @@ useEffect(() => {
   const hasActivityData = chartValues.some((value) => value > 0);
 
   return (
-    <div className="flex flex-col w-full h-full bg-[#ffffff] font-sans text-[#2b2b2b] p-6 overflow-hidden">
+    <div className="flex flex-col w-full min-h-full flex-shrink-0 bg-[#ffffff] font-sans text-[#2b2b2b] p-4 sm:p-6">
       {/* Header Section */}
-      <header className="flex-shrink-0 flex items-center justify-between mb-5 gap-4">
+      <header className="flex-shrink-0 flex flex-wrap items-center justify-between mb-5 gap-4">
         <div>
           <h1 className="text-xl font-semibold mb-3">Dashboard</h1>
 
@@ -176,9 +176,9 @@ useEffect(() => {
       )}
 
       {/* Activity Chart Section */}
-      <div className="flex-shrink-0 border border-gray-200 rounded-xl p-5 mb-5 flex relative">
+      <div className="flex-shrink-0 border border-gray-200 rounded-xl p-5 mb-5 flex flex-col sm:flex-row relative">
         {/* Left: Steps & Chart */}
-        <div className="flex-1 pr-6 flex flex-col">
+        <div className="flex-1 min-w-0 sm:pr-6 flex flex-col">
           <div className="mb-2">
             <p className="text-xs font-medium text-gray-500 mb-1">Total Steps</p>
 
@@ -235,7 +235,7 @@ useEffect(() => {
                 <div className="absolute bottom-2 left-4 right-4 flex justify-between text-[10px] text-gray-400">
                   {activityPoints.map((point, index) => (
                     <span key={`${point.label}-${index}`}>
-                      {selectedRange === "30d" && index % 3 !== 0 ? "" : point.label}
+                      {selectedRange === "30d" && index % 5 !== 0 ? "" : point.label}
                     </span>
                   ))}
                 </div>
@@ -249,7 +249,7 @@ useEffect(() => {
         </div>
 
         {/* Right: Sub-stats */}
-        <div className="w-[200px] flex flex-col justify-between pl-6 border-l border-gray-100">
+        <div className="mt-4 pt-4 border-t sm:mt-0 sm:pt-0 sm:border-t-0 sm:w-[200px] flex flex-col justify-between sm:pl-6 sm:border-l border-gray-100">
           <div>
             <p className="text-xs font-medium text-gray-500 mb-0.5 flex items-center gap-1">
               <Clock className="w-3 h-3" /> Active Time
@@ -271,7 +271,7 @@ useEffect(() => {
           <h3 className="text-xs font-semibold">Quick Actions</h3>
         </div>
 
-        <div className="grid grid-cols-2 gap-4">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <button
             onClick={() => navigate("/dashboard/activity")}
             className="flex items-center gap-3 p-3 border border-gray-200 rounded-xl hover:border-gray-300 hover:shadow-sm transition-all bg-white text-left group cursor-pointer"
@@ -311,9 +311,9 @@ useEffect(() => {
       </div>
 
       {/* Bottom Split Section */}
-      <div className="flex-1 min-h-0 flex gap-6 overflow-hidden">
+      <div className="flex-1 flex gap-6">
         {/* Trending Recipes */}
-        <div className="flex-1 flex flex-col min-w-0 min-h-0">
+        <div className="flex-1 flex flex-col min-w-0">
           <div className="flex items-center justify-between mb-2 flex-shrink-0">
             <h3 className="text-xs font-semibold">Trending Recipes</h3>
 
@@ -326,7 +326,7 @@ useEffect(() => {
             </button>
           </div>
 
-          <div className="flex-1 min-h-0 rounded-xl border border-gray-200 bg-white overflow-hidden">
+          <div className="flex-1 rounded-xl border border-gray-200 bg-white overflow-hidden">
             {trendingRecipes.length > 0 ? (
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4 p-4 h-full">
                 {trendingRecipes.map((recipe) => (

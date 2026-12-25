@@ -146,12 +146,12 @@ export default function AddFoodModal({ isOpen, onClose, mealType, selectedDate, 
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/40 backdrop-blur-sm p-4 w-screen h-screen">
+    <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/40 backdrop-blur-sm p-4">
       <motion.div 
         initial={{ opacity: 0, y: 20, scale: 0.95 }} 
         animate={{ opacity: 1, y: 0, scale: 1 }} 
         exit={{ opacity: 0, y: 20, scale: 0.95 }}
-        className="bg-white border border-gray-200 rounded-2xl w-full max-w-lg p-6 md:p-8 shadow-2xl relative font-sans text-[#2b2b2b]"
+        className="bg-white border border-gray-200 rounded-2xl w-full max-w-lg max-h-full overflow-y-auto p-6 md:p-8 shadow-2xl relative font-sans text-[#2b2b2b]"
       >
         <button onClick={handleClose} className="absolute top-6 right-6 text-gray-400 hover:text-gray-700 transition-colors cursor-pointer bg-gray-50 p-2 rounded-full">
           <X className="h-5 w-5" />

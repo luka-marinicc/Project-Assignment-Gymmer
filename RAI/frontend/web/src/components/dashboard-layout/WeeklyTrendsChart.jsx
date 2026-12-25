@@ -36,7 +36,7 @@ export default function WeeklyTrendsChart({ weeklyData }) {
         </span>
       </div>
 
-      <div className="flex-1 w-full relative">
+      <div className="flex-1 min-h-[160px] min-w-0 w-full relative">
         {hasChartData ? (
           <Bar
             data={{
@@ -47,7 +47,7 @@ export default function WeeklyTrendsChart({ weeklyData }) {
                   data: chartValues,
                   backgroundColor: '#00a97f',
                   borderRadius: 4,
-                  barThickness: 40,
+                  maxBarThickness: 40,
                 },
               ],
             }}

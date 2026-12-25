@@ -17,7 +17,7 @@ export default function Settings() {
   ];
 
   return (
-    <div className="w-full max-w-5xl mx-auto p-8 md:p-10 lg:p-12">
+    <div className="w-full max-w-5xl mx-auto p-4 sm:p-8 md:p-10 lg:p-12">
       {/* Header & Title */}
       <div className="mb-8">
         <h1 className="text-3xl font-bold text-[#2b2b2b] mb-6">Settings</h1>

@@ -9,7 +9,7 @@ export default function MacroOverview({ summary }) {
   ];
 
   return (
-    <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+    <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-2 xl:grid-cols-4 gap-4">
       {macros.map((macro, i) => (
         <div key={i} className="bg-white border border-gray-200 rounded-xl p-4 flex flex-col hover:shadow-sm transition-shadow">
           <div className="flex items-center gap-3 mb-3">

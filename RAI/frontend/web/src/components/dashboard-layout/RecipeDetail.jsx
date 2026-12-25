@@ -62,7 +62,7 @@ export default function RecipeDetail({ recipe, liked, onToggleLike }) {
         </motion.button>
       </div>
 
-      <div className="w-full bg-gray-50 rounded-[2rem] overflow-hidden shadow-sm border border-gray-100 mb-12 relative flex items-center justify-center" style={{ height: '400px' }}>
+      <div className="w-full bg-gray-50 rounded-[2rem] overflow-hidden shadow-sm border border-gray-100 mb-8 md:mb-12 relative flex items-center justify-center h-56 md:h-[400px]">
         <ChefHat className="w-20 h-20 text-gray-200 absolute" />
         {(recipe.image_url || recipe.image) && (
           <img
