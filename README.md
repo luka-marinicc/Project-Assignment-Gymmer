@@ -33,6 +33,8 @@ The project is fully containerized. To initialize the application and start all 
 2. Navigate into the directory: `cd Project-Assignment-Gymmer`
 3. Run the setup script: `python start_project.py`
 
+The script first checks that Docker, Docker Compose and Node.js are available and that the Docker daemon is running. It then asks for the values of any missing `.env` files (`NPO/.env`, `ORV/.env`, `RAI/backend/.env`, `RAI/frontend/mobile/.env`) and creates them. Existing `.env` files are never changed. Enter the MongoDB password as is, because the script URL-encodes it.
+
 This script will automatically execute and spin up all necessary Docker containers for the project.
 
 ### Docker Compose
