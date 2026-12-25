@@ -1,18 +1,14 @@
-import { useEffect, useState } from 'react';
-import {
-  View,
-  Text,
-  ScrollView,
-  ActivityIndicator,
-  TextInput,
-  TouchableOpacity,
-  Alert,
-} from 'react-native';
+import { useCallback, useEffect, useState } from 'react';
+import { View, Text, ScrollView, ActivityIndicator, TouchableOpacity, Alert } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
-import { ArrowLeft } from 'lucide-react-native';
 import { fetchNutritionTargets, updateNutritionTargets } from 'lib/nutrition';
+import AuthTextInput from 'components/forms/AuthTextInput';
 import PrimaryButton from 'components/ui/PrimaryButton';
+import ScreenHeader from 'components/ui/ScreenHeader';
+import ScreenMessage from 'components/ui/ScreenMessage';
+import { colors } from 'constants/theme';
+import { getErrorMessage, getErrorStatus } from 'utils/errors';
 
 export default function NutritionTargetsScreen() {
   const [targets, setTargets] = useState<any>({
@@ -22,27 +18,39 @@ export default function NutritionTargetsScreen() {
     fat_target_g: 0,
   });
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [isMissing, setIsMissing] = useState(false);
+
+  const loadTargets = useCallback(async () => {
+    try {
+      setError(null);
+
+      const data = await fetchNutritionTargets();
+      if (data) {
+        setTargets({
+          calorie_target: data.calorie_target || 0,
+          protein_target_g: data.protein_target_g || 0,
+          carbs_target_g: data.carbs_target_g || 0,
+          fat_target_g: data.fat_target_g || 0,
+        });
+      }
+    } catch (e) {
+      const status = getErrorStatus(e);
+      if (status === 401) {
+        router.replace('/(auth)/login');
+      } else if (status === 404) {
+        setIsMissing(true);
+      } else {
+        setError(getErrorMessage(e));
+      }
+    } finally {
+      setLoading(false);
+    }
+  }, []);
 
   useEffect(() => {
-    async function load() {
-      try {
-        const data = await fetchNutritionTargets();
-        if (data) {
-          setTargets({
-            calorie_target: data.calorie_target || 0,
-            protein_target_g: data.protein_target_g || 0,
-            carbs_target_g: data.carbs_target_g || 0,
-            fat_target_g: data.fat_target_g || 0,
-          });
-        }
-      } catch (e) {
-        console.error('Error loading targets:', e);
-      } finally {
-        setLoading(false);
-      }
-    }
-    load();
-  }, []);
+    loadTargets();
+  }, [loadTargets]);
 
   async function handleSave() {
     setLoading(true);
@@ -50,8 +58,12 @@ export default function NutritionTargetsScreen() {
       await updateNutritionTargets(targets);
       router.back();
     } catch (e) {
-      console.error('Error saving targets:', e);
-      Alert.alert('Save Failed', 'Could not update your nutrition targets.');
+      Alert.alert(
+        'Update failed',
+        getErrorMessage(e, {
+          422: 'Calories must be greater than 0.',
+        })
+      );
     } finally {
       setLoading(false);
     }
@@ -59,50 +71,56 @@ export default function NutritionTargetsScreen() {
 
   return (
     <SafeAreaView className="flex-1 bg-background">
-      <View className="flex-row items-center px-6 pb-2 pt-4">
-        <TouchableOpacity
-          onPress={() => router.back()}
-          className="-ml-2 mr-4 rounded-full bg-card p-2">
-          <ArrowLeft size={24} color="#00a97f" />
-        </TouchableOpacity>
-        <Text className="text-2xl font-bold text-text">Nutrition Targets</Text>
-      </View>
+      <ScreenHeader title="Nutrition Targets" />
 
       {loading ? (
         <View className="flex-1 items-center justify-center">
-          <ActivityIndicator size="large" color="#00a97f" />
+          <ActivityIndicator size="large" color={colors.accent} />
         </View>
+      ) : error ? (
+        <ScreenMessage
+          title="Could not load your nutrition targets."
+          message={error}
+          onAction={() => {
+            setLoading(true);
+            loadTargets();
+          }}
+        />
+      ) : isMissing ? (
+        <ScreenMessage
+          title="No nutrition targets yet."
+          message="Fill in your profile, and Gymmer will calculate them for you."
+          actionTitle="Edit Profile"
+          onAction={() => router.replace('/edit-profile')}
+        />
       ) : (
         <ScrollView className="flex-1 px-6 pt-4">
-          <Text className="mb-6 text-muted">Set your daily macro and calorie goals.</Text>
+          <Text className="mb-6 text-textMuted">Set your daily macro and calorie goals.</Text>
 
-          <View className="gap-4 rounded-3xl border border-muted bg-card p-6">
+          <View className="rounded-3xl bg-white p-6 shadow-sm">
             {[
               { key: 'calorie_target', label: 'Daily Calories' },
               { key: 'protein_target_g', label: 'Protein (g)' },
               { key: 'carbs_target_g', label: 'Carbs (g)' },
               { key: 'fat_target_g', label: 'Fats (g)' },
             ].map((field) => (
-              <View key={field.key}>
-                <Text className="mb-2 font-semibold text-textOnDark">{field.label}</Text>
-                <TextInput
-                  className="rounded-xl border border-muted bg-sidebar p-4 text-textOnDark"
-                  placeholderTextColor="#9ca3af"
-                  keyboardType="numeric"
-                  value={targets[field.key]?.toString()}
-                  onChangeText={(val) =>
-                    setTargets({ ...targets, [field.key]: parseInt(val) || 0 })
-                  }
-                />
-              </View>
+              <AuthTextInput
+                key={field.key}
+                label={field.label}
+                placeholder="0"
+                value={targets[field.key]?.toString()}
+                onChangeText={(val) => setTargets({ ...targets, [field.key]: parseInt(val) || 0 })}
+                keyboardType="numeric"
+              />
             ))}
           </View>
 
           <View className="mb-10 mt-8 gap-3">
-            <PrimaryButton title="Save Changes" onPress={handleSave} />
+            <PrimaryButton title="Save changes" onPress={handleSave} />
 
             <TouchableOpacity
               onPress={() => router.back()}
+              accessibilityRole="button"
               className="items-center rounded-2xl border border-muted bg-sidebar py-4">
               <Text className="font-bold text-textOnDark">Cancel without saving</Text>
             </TouchableOpacity>

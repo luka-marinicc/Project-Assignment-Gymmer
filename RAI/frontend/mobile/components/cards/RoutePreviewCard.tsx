@@ -57,7 +57,11 @@ function RoutePreviewCard({ route, onStart }: RoutePreviewCardProps) {
 
       {onStart && (
         <View className="mt-4">
-          <PrimaryButton title="Start as activity" onPress={() => onStart(route)} />
+          <PrimaryButton
+            title="Start as activity"
+            variant="secondary"
+            onPress={() => onStart(route)}
+          />
         </View>
       )}
     </DashboardSectionCard>

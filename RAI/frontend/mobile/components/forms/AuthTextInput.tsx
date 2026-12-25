@@ -1,12 +1,14 @@
 import { Text, TextInput, View } from 'react-native';
 
+import { colors } from 'constants/theme';
+
 type AuthTextInputProps = {
   label: string;
   placeholder: string;
   value: string;
   onChangeText: (text: string) => void;
   secureTextEntry?: boolean;
-  keyboardType?: 'default' | 'email-address';
+  keyboardType?: 'default' | 'email-address' | 'numeric';
   autoCapitalize?: 'none' | 'sentences' | 'words' | 'characters';
 };
 
@@ -21,12 +23,18 @@ export default function AuthTextInput({
 }: AuthTextInputProps) {
   return (
     <View className="mb-4">
-      <Text className="mb-2 text-sm font-medium text-text">{label}</Text>
+      <Text
+        accessible={false}
+        importantForAccessibility="no"
+        className="mb-2 text-sm font-medium text-text">
+        {label}
+      </Text>
 
       <TextInput
+        accessibilityLabel={label}
         className="rounded-xl border border-muted bg-white px-4 py-4 text-text"
         placeholder={placeholder}
-        placeholderTextColor="#c5c5c5"
+        placeholderTextColor={colors.textMuted}
         value={value}
         onChangeText={onChangeText}
         secureTextEntry={secureTextEntry}

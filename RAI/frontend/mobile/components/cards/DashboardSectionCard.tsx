@@ -17,7 +17,7 @@ export default function DashboardSectionCard({
       <View className="mb-4">
         <Text className="text-xl font-bold text-text">{title}</Text>
 
-        {subtitle ? <Text className="mt-1 text-sm text-muted">{subtitle}</Text> : null}
+        {subtitle ? <Text className="mt-1 text-sm text-textMuted">{subtitle}</Text> : null}
       </View>
 
       {children}

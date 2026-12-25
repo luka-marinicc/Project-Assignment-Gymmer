@@ -7,6 +7,8 @@ export type CreateFoodEntryRequest = {
   consumed_at: string;
 };
 
+export type UpdateFoodEntryRequest = Pick<CreateFoodEntryRequest, 'quantity_g'>;
+
 export type FoodEntry = {
   id: string;
   food_id: string;

@@ -1,18 +1,22 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { View, Text, ScrollView, TouchableOpacity, Alert, ActivityIndicator } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
-import { ArrowLeft } from 'lucide-react-native';
-import { isAxiosError } from 'axios';
 
 import AuthTextInput from 'components/forms/AuthTextInput';
+import OptionButton from 'components/forms/OptionButton';
 import PrimaryButton from 'components/ui/PrimaryButton';
+import ScreenHeader from 'components/ui/ScreenHeader';
+import ScreenMessage from 'components/ui/ScreenMessage';
+import { colors } from 'constants/theme';
 import { getAuthToken } from 'lib/auth';
 import { getProfile, updateProfile } from 'lib/profile';
 import { ActivityLevel, GoalType, Sex } from 'types/profile';
+import { getErrorMessage, getErrorStatus, PROFILE_ERRORS } from 'utils/errors';
 
 export default function EditProfileScreen() {
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
 
   const [heightCm, setHeightCm] = useState('');
   const [weightKg, setWeightKg] = useState('');
@@ -36,30 +40,41 @@ export default function EditProfileScreen() {
     { label: 'Gain weight', value: 'gain_weight' },
   ];
 
-  useEffect(() => {
-    async function fetchCurrentProfile() {
-      try {
-        const token = await getAuthToken();
-        if (!token) return;
+  const loadProfile = useCallback(async () => {
+    try {
+      setError(null);
 
-        const profileData = await getProfile(token);
-
-        setHeightCm(profileData.height_cm?.toString() || '');
-        setWeightKg(profileData.weight_kg?.toString() || '');
-        setGoalWeightKg(profileData.goal_weight_kg?.toString() || '');
-        setAge(profileData.age?.toString() || '');
-        setSex(profileData.sex || 'male');
-        setActivityLevel(profileData.activity_level || 'moderate');
-        setGoalType(profileData.goal_type || 'lose_weight');
-      } catch (error) {
-        console.error('Error loading profile data:', error);
-      } finally {
-        setLoading(false);
+      const token = await getAuthToken();
+      if (!token) {
+        router.replace('/(auth)/login');
+        return;
       }
-    }
 
-    fetchCurrentProfile();
+      const profileData = await getProfile(token);
+
+      setHeightCm(profileData.height_cm?.toString() || '');
+      setWeightKg(profileData.weight_kg?.toString() || '');
+      setGoalWeightKg(profileData.goal_weight_kg?.toString() || '');
+      setAge(profileData.age?.toString() || '');
+      setSex(profileData.sex || 'male');
+      setActivityLevel(profileData.activity_level || 'moderate');
+      setGoalType(profileData.goal_type || 'lose_weight');
+    } catch (error) {
+      const status = getErrorStatus(error);
+      if (status === 401) {
+        router.replace('/(auth)/login');
+        return;
+      }
+      // Without a profile the form starts empty, and saving creates the profile.
+      if (status !== 404) setError(getErrorMessage(error));
+    } finally {
+      setLoading(false);
+    }
   }, []);
+
+  useEffect(() => {
+    loadProfile();
+  }, [loadProfile]);
 
   async function handleSave() {
     if (!heightCm || !weightKg || !goalWeightKg || !age) {
@@ -68,7 +83,10 @@ export default function EditProfileScreen() {
     }
 
     const token = await getAuthToken();
-    if (!token) return;
+    if (!token) {
+      router.replace('/(auth)/login');
+      return;
+    }
 
     try {
       const data = {
@@ -81,43 +99,42 @@ export default function EditProfileScreen() {
         goal_type: goalType,
       };
 
-      console.log('Sending data:', data);
-
       await updateProfile(token, data);
       router.back();
-    } catch (error: any) {
-      console.error('DETAILED ERROR:', error);
-
-      if (isAxiosError(error)) {
-        Alert.alert('Update failed', JSON.stringify(error.response?.data ?? error.message));
-      } else {
-        Alert.alert('Update failed', error.message || 'Unknown error.');
-      }
+    } catch (error) {
+      Alert.alert('Update failed', getErrorMessage(error, PROFILE_ERRORS));
     }
   }
 
-  if (loading) {
+  if (loading || error) {
     return (
-      <SafeAreaView className="flex-1 items-center justify-center bg-background">
-        <ActivityIndicator size="large" color="#00a97f" />
+      <SafeAreaView className="flex-1 bg-background">
+        <ScreenHeader title="Edit Profile" />
+        {loading ? (
+          <View className="flex-1 items-center justify-center">
+            <ActivityIndicator size="large" color={colors.accent} />
+          </View>
+        ) : (
+          <ScreenMessage
+            title="Could not load your profile."
+            message={error}
+            onAction={() => {
+              setLoading(true);
+              loadProfile();
+            }}
+          />
+        )}
       </SafeAreaView>
     );
   }
 
   return (
     <SafeAreaView className="flex-1 bg-background">
-      <View className="flex-row items-center px-6 pb-2 pt-4">
-        <TouchableOpacity
-          onPress={() => router.back()}
-          className="-ml-2 mr-4 rounded-full bg-card p-2">
-          <ArrowLeft size={24} color="#00a97f" />
-        </TouchableOpacity>
-        <Text className="text-2xl font-bold text-text">Edit Profile</Text>
-      </View>
+      <ScreenHeader title="Edit Profile" />
 
       <ScrollView className="flex-1 px-6 pt-4" showsVerticalScrollIndicator={false}>
         <View className="mb-6">
-          <Text className="text-base text-muted">
+          <Text className="text-base text-textMuted">
             Update your body stats to recalculate your nutrition targets.
           </Text>
         </View>
@@ -157,61 +174,47 @@ export default function EditProfileScreen() {
 
           <View className="mb-5">
             <Text className="mb-2 text-sm font-medium text-text">Sex</Text>
-            <View className="flex-row gap-3">
-              <TouchableOpacity
+            <View accessibilityRole="radiogroup" className="flex-row gap-3">
+              <OptionButton
+                label="Male"
+                selected={sex === 'male'}
                 onPress={() => setSex('male')}
-                className={`flex-1 rounded-xl border px-4 py-4 ${sex === 'male' ? 'border-accent bg-card' : 'border-muted bg-white'}`}>
-                <Text
-                  className={`text-center font-semibold ${sex === 'male' ? 'text-textOnDark' : 'text-text'}`}>
-                  Male
-                </Text>
-              </TouchableOpacity>
+                inRow
+              />
 
-              <TouchableOpacity
+              <OptionButton
+                label="Female"
+                selected={sex === 'female'}
                 onPress={() => setSex('female')}
-                className={`flex-1 rounded-xl border px-4 py-4 ${sex === 'female' ? 'border-accent bg-card' : 'border-muted bg-white'}`}>
-                <Text
-                  className={`text-center font-semibold ${sex === 'female' ? 'text-textOnDark' : 'text-text'}`}>
-                  Female
-                </Text>
-              </TouchableOpacity>
+                inRow
+              />
             </View>
           </View>
 
           <View className="mb-5">
             <Text className="mb-2 text-sm font-medium text-text">Activity Level</Text>
-            <View className="gap-3">
+            <View accessibilityRole="radiogroup" className="gap-3">
               {activityOptions.map((option) => (
-                <TouchableOpacity
+                <OptionButton
                   key={option.value}
+                  label={option.label}
+                  selected={activityLevel === option.value}
                   onPress={() => setActivityLevel(option.value)}
-                  className={`rounded-xl border px-4 py-4 ${
-                    activityLevel === option.value
-                      ? 'border-accent bg-card'
-                      : 'border-muted bg-white'
-                  }`}>
-                  <Text
-                    className={`font-medium ${activityLevel === option.value ? 'text-textOnDark' : 'text-text'}`}>
-                    {option.label}
-                  </Text>
-                </TouchableOpacity>
+                />
               ))}
             </View>
           </View>
 
           <View className="mb-6">
             <Text className="mb-2 text-sm font-medium text-text">Goal</Text>
-            <View className="gap-3">
+            <View accessibilityRole="radiogroup" className="gap-3">
               {goalOptions.map((option) => (
-                <TouchableOpacity
+                <OptionButton
                   key={option.value}
+                  label={option.label}
+                  selected={goalType === option.value}
                   onPress={() => setGoalType(option.value)}
-                  className={`rounded-xl border px-4 py-4 ${goalType === option.value ? 'border-accent bg-card' : 'border-muted bg-white'}`}>
-                  <Text
-                    className={`font-medium ${goalType === option.value ? 'text-textOnDark' : 'text-text'}`}>
-                    {option.label}
-                  </Text>
-                </TouchableOpacity>
+                />
               ))}
             </View>
           </View>
@@ -222,6 +225,7 @@ export default function EditProfileScreen() {
 
           <TouchableOpacity
             onPress={() => router.back()}
+            accessibilityRole="button"
             className="items-center rounded-2xl border border-muted bg-sidebar py-4">
             <Text className="font-bold text-textOnDark">Cancel without saving</Text>
           </TouchableOpacity>

@@ -1,102 +1,107 @@
-import { useEffect, useState } from 'react';
-import { View, Text, ScrollView, Switch, TouchableOpacity, Alert, Platform } from 'react-native';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import {
+  View,
+  Text,
+  ScrollView,
+  Switch,
+  TouchableOpacity,
+  Alert,
+  Linking,
+  Platform,
+} from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
-import { ArrowLeft, Clock } from 'lucide-react-native';
-import * as Notifications from 'expo-notifications';
-import AsyncStorage from '@react-native-async-storage/async-storage';
+import { Clock } from 'lucide-react-native';
 import DateTimePicker from '@react-native-community/datetimepicker';
 import PrimaryButton from 'components/ui/PrimaryButton';
+import ScreenHeader from 'components/ui/ScreenHeader';
+import { loadReminders, saveReminders } from 'lib/reminders';
+
+const formatTime = (time: Date) =>
+  time.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
 
 export default function NotificationsScreen() {
-  const [isEnabled, setIsEnabled] = useState({ nutrition: true, activity: false });
+  const [isEnabled, setIsEnabled] = useState({ nutrition: false, activity: false });
   const [nutritionTime, setNutritionTime] = useState(new Date());
   const [activityTime, setActivityTime] = useState(new Date());
   const [show, setShow] = useState<{ type: 'nutrition' | 'activity' | null }>({ type: null });
 
-  useEffect(() => {
-    loadSettings();
+  const [isBusy, setIsBusy] = useState(true); // while the settings load or save
+  const isSaving = useRef(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const showActiveReminders = useCallback(async () => {
+    try {
+      const saved = await loadReminders();
+      setIsEnabled(saved.isEnabled);
+      if (saved.nutritionTime) setNutritionTime(saved.nutritionTime);
+      if (saved.activityTime) setActivityTime(saved.activityTime);
+      setError(
+        saved.isInactive
+          ? 'Some reminders you turned on are not active. Turn them on and save again.'
+          : null
+      );
+    } catch (e) {
+      console.error('Error loading reminders:', e);
+      setIsEnabled({ nutrition: false, activity: false });
+      setError('Your reminders could not be loaded. Set them again and save.');
+    }
   }, []);
 
-  async function loadSettings() {
-    try {
-      const saved = await AsyncStorage.getItem('notif_settings');
-      if (saved) {
-        const parsed = JSON.parse(saved);
-        if (parsed.isEnabled) setIsEnabled(parsed.isEnabled);
-        if (parsed.nutritionTime) setNutritionTime(new Date(parsed.nutritionTime));
-        if (parsed.activityTime) setActivityTime(new Date(parsed.activityTime));
-      }
-    } catch (e) {
-      console.error('Error loading settings:', e);
-    }
-  }
+  useEffect(() => {
+    showActiveReminders().finally(() => setIsBusy(false));
+  }, [showActiveReminders]);
 
   const handleSave = async () => {
-    console.log('Saving state:', { isEnabled, nutritionTime, activityTime });
+    if (isSaving.current) return;
+    isSaving.current = true;
+    setIsBusy(true);
 
-    await AsyncStorage.setItem(
-      'notif_settings',
-      JSON.stringify({ isEnabled, nutritionTime, activityTime })
-    );
-
-    await Notifications.cancelAllScheduledNotificationsAsync();
-
-    if (isEnabled.nutrition) {
-      await Notifications.scheduleNotificationAsync({
-        content: {
-          title: 'Gymmer: Time to Eat!',
-          body: "Don't forget to log your meal.",
-        },
-        trigger: {
-          type: 'calendar',
-          hour: nutritionTime.getHours(),
-          minute: nutritionTime.getMinutes(),
-          repeats: true,
-          channelId: 'default',
-        },
-      });
+    try {
+      if (await saveReminders({ isEnabled, nutritionTime, activityTime })) {
+        Alert.alert('Saved', 'Your settings have been updated!');
+        router.back();
+        return;
+      }
+      await showActiveReminders();
+      setError('Your changes were not saved, because notifications are blocked for Gymmer.');
+      Alert.alert(
+        'Notifications Blocked',
+        'Allow notifications for Gymmer in your phone settings, then turn on the reminders again.',
+        [
+          { text: 'Cancel', style: 'cancel' },
+          { text: 'Open Settings', onPress: () => Linking.openSettings() },
+        ]
+      );
+    } catch (e) {
+      console.error('Error saving reminders:', e);
+      await showActiveReminders();
+      setError('Your reminders could not be updated. The switches show which ones are active.');
+    } finally {
+      isSaving.current = false;
+      setIsBusy(false);
     }
-
-    if (isEnabled.activity) {
-      await Notifications.scheduleNotificationAsync({
-        content: {
-          title: 'Gymmer: Time to Move!',
-          body: 'Time for some physical activity.',
-        },
-        trigger: {
-          type: 'calendar',
-          hour: activityTime.getHours(),
-          minute: activityTime.getMinutes(),
-          repeats: true,
-          channelId: 'default',
-        },
-      });
-    }
-
-    Alert.alert('Saved', 'Your settings have been updated!');
-    router.back();
   };
 
   return (
     <SafeAreaView className="flex-1 bg-background">
-      <View className="flex-row items-center px-6 pb-2 pt-4">
-        <TouchableOpacity
-          onPress={() => router.back()}
-          className="-ml-2 mr-4 rounded-full bg-card p-2">
-          <ArrowLeft size={24} color="#00a97f" />
-        </TouchableOpacity>
-        <Text className="text-2xl font-bold text-text">Notifications</Text>
-      </View>
+      <ScreenHeader title="Notifications" />
 
       <ScrollView className="flex-1 px-6 pt-6">
         <View className="gap-6 rounded-3xl border border-muted bg-card p-6">
           {/* NUTRITION */}
           <View>
             <View className="mb-4 flex-row items-center justify-between">
-              <Text className="text-base font-bold text-textOnDark">Nutrition Reminders</Text>
+              <Text
+                accessible={false}
+                importantForAccessibility="no"
+                className="text-base font-bold text-textOnDark">
+                Nutrition Reminders
+              </Text>
               <Switch
+                accessibilityLabel="Nutrition Reminders"
                 value={isEnabled.nutrition}
+                disabled={isBusy}
                 onValueChange={(val) => setIsEnabled((prev) => ({ ...prev, nutrition: val }))}
                 trackColor={{ true: '#00a97f' }}
               />
@@ -105,13 +110,12 @@ export default function NotificationsScreen() {
             {isEnabled.nutrition && (
               <TouchableOpacity
                 onPress={() => setShow({ type: 'nutrition' })}
+                accessibilityRole="button"
+                accessibilityLabel={`Nutrition reminder time, ${formatTime(nutritionTime)}`}
                 className="flex-row items-center rounded-xl border border-muted bg-sidebar p-4">
                 <Clock size={20} color="#00a97f" />
                 <Text className="ml-3 font-semibold text-textOnDark">
-                  {nutritionTime.toLocaleTimeString([], {
-                    hour: '2-digit',
-                    minute: '2-digit',
-                  })}
+                  {formatTime(nutritionTime)}
                 </Text>
               </TouchableOpacity>
             )}
@@ -120,9 +124,16 @@ export default function NotificationsScreen() {
           {/* ACTIVITY */}
           <View>
             <View className="mb-4 flex-row items-center justify-between">
-              <Text className="text-base font-bold text-textOnDark">Activity Reminders</Text>
+              <Text
+                accessible={false}
+                importantForAccessibility="no"
+                className="text-base font-bold text-textOnDark">
+                Activity Reminders
+              </Text>
               <Switch
+                accessibilityLabel="Activity Reminders"
                 value={isEnabled.activity}
+                disabled={isBusy}
                 onValueChange={(val) => setIsEnabled((prev) => ({ ...prev, activity: val }))}
                 trackColor={{ true: '#00a97f' }}
               />
@@ -131,13 +142,12 @@ export default function NotificationsScreen() {
             {isEnabled.activity && (
               <TouchableOpacity
                 onPress={() => setShow({ type: 'activity' })}
+                accessibilityRole="button"
+                accessibilityLabel={`Activity reminder time, ${formatTime(activityTime)}`}
                 className="flex-row items-center rounded-xl border border-muted bg-sidebar p-4">
                 <Clock size={20} color="#00a97f" />
                 <Text className="ml-3 font-semibold text-textOnDark">
-                  {activityTime.toLocaleTimeString([], {
-                    hour: '2-digit',
-                    minute: '2-digit',
-                  })}
+                  {formatTime(activityTime)}
                 </Text>
               </TouchableOpacity>
             )}
@@ -160,7 +170,17 @@ export default function NotificationsScreen() {
         )}
 
         <View className="mt-8">
-          <PrimaryButton title="Save Preferences" onPress={handleSave} />
+          {error && (
+            <Text accessibilityRole="alert" className="mb-4 text-sm text-dangerText">
+              {error}
+            </Text>
+          )}
+          <PrimaryButton
+            title={isSaving.current ? 'Saving...' : 'Save Preferences'}
+            onPress={handleSave}
+            disabled={isBusy}
+            busy={isBusy}
+          />
         </View>
       </ScrollView>
     </SafeAreaView>

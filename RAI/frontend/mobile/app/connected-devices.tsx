@@ -1,11 +1,21 @@
-import { useEffect, useState } from 'react';
-import { View, Text, ScrollView, ActivityIndicator, TouchableOpacity } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { useEffect, useState, useSyncExternalStore } from 'react';
+import { View, Text, ScrollView, ActivityIndicator } from 'react-native';
 import { router } from 'expo-router';
-import { ArrowLeft, Smartphone, Watch, Headphones, HelpCircle } from 'lucide-react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import { Smartphone, Watch, Headphones, HelpCircle, Radio } from 'lucide-react-native';
 
+import DashboardStatCard from 'components/cards/DashboardStatCard';
+import ScreenHeader from 'components/ui/ScreenHeader';
+import ScreenMessage from 'components/ui/ScreenMessage';
+import { getErrorMessage, getErrorStatus } from 'utils/errors';
 import { getAuthToken } from 'lib/auth';
-import { getConnectedDevices, heartbeatCurrentPhone, registerCurrentPhone } from 'lib/devices';
+import {
+  getActiveDeviceCount,
+  getConnectedDevices,
+  heartbeatCurrentPhone,
+  registerCurrentPhone,
+} from 'lib/devices';
+import { isMqttConnected, subscribeToMqttStatus } from 'lib/mqtt';
 
 const HEARTBEAT_INTERVAL_MS = 30000;
 
@@ -39,7 +49,7 @@ function DeviceCard({ device }: { device: any }) {
         <Text className="mt-1 text-sm text-muted">Type: {device.device_type}</Text>
 
         {device.is_active ? (
-          <Text className="mt-1 text-xs font-semibold text-accent">Active</Text>
+          <Text className="mt-1 text-xs font-semibold text-accentLight">Active</Text>
         ) : (
           <Text className="mt-1 text-xs text-muted">Registered</Text>
         )}
@@ -68,15 +78,24 @@ function DeviceCard({ device }: { device: any }) {
 
 export default function ConnectedDevicesScreen() {
   const [devices, setDevices] = useState<any[]>([]);
+  const [liveCount, setLiveCount] = useState<number | null>(null);
+  const mqttConnected = useSyncExternalStore(subscribeToMqttStatus, isMqttConnected);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
     let heartbeatInterval: ReturnType<typeof setInterval> | null = null;
     let isMounted = true;
 
     async function refreshDevices(token: string) {
-      const data = await getConnectedDevices(token);
+      const [data, count] = await Promise.all([
+        getConnectedDevices(token),
+        // The device list is still useful without the count.
+        getActiveDeviceCount(token).catch(() => null),
+      ]);
       if (isMounted) {
+        setLiveCount(count);
         setDevices(Array.isArray(data) ? data : []);
       }
     }
@@ -84,7 +103,10 @@ export default function ConnectedDevicesScreen() {
     async function loadDevices() {
       try {
         const token = await getAuthToken();
-        if (!token) return;
+        if (!token) {
+          router.replace('/(auth)/login');
+          return;
+        }
 
         await registerCurrentPhone(token);
         await refreshDevices(token);
@@ -98,8 +120,12 @@ export default function ConnectedDevicesScreen() {
           }
         }, HEARTBEAT_INTERVAL_MS);
       } catch (e: any) {
-        console.error('Error loading devices:', e?.response?.status);
-        if (isMounted) setDevices([]);
+        if (!isMounted) return;
+        if (getErrorStatus(e) === 401) {
+          router.replace('/(auth)/login');
+          return;
+        }
+        setError(getErrorMessage(e));
       } finally {
         if (isMounted) setLoading(false);
       }
@@ -111,40 +137,58 @@ export default function ConnectedDevicesScreen() {
       isMounted = false;
       if (heartbeatInterval) clearInterval(heartbeatInterval);
     };
-  }, []);
+  }, [attempt]);
 
   const activeDevices = devices.filter((device) => device.is_active);
   const registeredDevices = devices.filter((device) => !device.is_active);
 
   return (
     <SafeAreaView className="flex-1 bg-background">
-      <View className="flex-row items-center px-6 pb-2 pt-4">
-        <TouchableOpacity
-          onPress={() => router.back()}
-          className="-ml-2 mr-4 rounded-full bg-card p-2">
-          <ArrowLeft size={24} color="#00a97f" />
-        </TouchableOpacity>
-        <Text className="text-2xl font-bold text-text">Devices</Text>
+      <ScreenHeader title="Connected Devices" />
+
+      <View className="flex-row gap-4 px-6 pb-2 pt-4">
+        <DashboardStatCard
+          title="MQTT"
+          value={mqttConnected ? 'Online' : 'Offline'}
+          description="Live connection"
+          icon={<Radio size={20} color={mqttConnected ? '#00a97f' : '#ef4444'} />}
+        />
+        <DashboardStatCard
+          title="Live devices"
+          value={liveCount === null ? '--' : `${liveCount}`}
+          description="Sending heartbeats"
+          icon={<Smartphone size={20} color="#00a97f" />}
+        />
       </View>
 
       {loading ? (
         <View className="flex-1 items-center justify-center">
           <ActivityIndicator size="large" color="#00a97f" />
         </View>
+      ) : error ? (
+        <ScreenMessage
+          title="Could not load your devices."
+          message={error}
+          onAction={() => {
+            setLoading(true);
+            setError(null);
+            setAttempt((prev) => prev + 1);
+          }}
+        />
       ) : (
         <ScrollView className="flex-1 px-6 pt-4">
-          <Text className="mb-6 text-muted">Manage your connected devices and status.</Text>
+          <Text className="mb-6 text-textMuted">Manage your connected devices and status.</Text>
 
           <Text className="mb-3 text-lg font-bold text-text">Currently Active Devices</Text>
           {activeDevices.length === 0 ? (
-            <Text className="mb-6 text-muted">There are currently no active devices.</Text>
+            <Text className="mb-6 text-textMuted">There are currently no active devices.</Text>
           ) : (
             activeDevices.map((device: any) => <DeviceCard key={device.id} device={device} />)
           )}
 
           <Text className="mb-3 mt-4 text-lg font-bold text-text">Registered Devices</Text>
           {registeredDevices.length === 0 ? (
-            <Text className="mt-2 text-muted">No other registered devices.</Text>
+            <Text className="mt-2 text-textMuted">No other registered devices.</Text>
           ) : (
             registeredDevices.map((device: any) => <DeviceCard key={device.id} device={device} />)
           )}

@@ -1,23 +1,59 @@
-import { Activity, MapPinned, Radio, Smartphone, Footprints } from 'lucide-react-native';
-import { Alert, AppState, Linking, Platform, ScrollView, Text, View } from 'react-native';
+import { ChevronRight, Footprints, MapPinned, Smartphone } from 'lucide-react-native';
+import {
+  Alert,
+  AppState,
+  Linking,
+  Platform,
+  ScrollView,
+  Text,
+  TouchableOpacity,
+  View,
+} from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import MapView, { Marker, Polyline } from 'react-native-maps';
-import { useState, useEffect, useRef, useCallback } from 'react';
+import { router } from 'expo-router';
+import { useState, useEffect, useRef, useCallback, type RefObject } from 'react';
 
 import DashboardSectionCard from 'components/cards/DashboardSectionCard';
-import DashboardStatCard from 'components/cards/DashboardStatCard';
 import RoutePreviewCard from 'components/cards/RoutePreviewCard';
 import PrimaryButton from 'components/ui/PrimaryButton';
-import { layout } from 'constants/theme';
+import { colors, layout } from 'constants/theme';
 import { useGlobalData } from './_layout';
 import { useStepCounter } from 'lib/step-counter';
 import { useLocationTracker } from 'lib/location-tracker';
-import { syncActivityData, fetchActivityData } from 'lib/activity';
+import { fetchActivityData, type DailyTotals } from 'lib/activity';
+import {
+  DISTANCE_TOLERANCE,
+  loadPendingWorkout,
+  removePendingWorkout,
+  savePendingWorkout,
+  storePendingWorkout,
+  toLocalDate,
+  type PendingWorkout,
+} from 'lib/pending-workout';
 import { openRouteInAr } from 'lib/ar-route';
 import { importRoute } from 'lib/route-import';
 import type { ImportedRoute } from 'types/route';
 
 const GYMMER_AR_URL = 'gymmerar://workout';
+const LOCATION_PROBLEMS = {
+  denied: {
+    label: 'No access',
+    title: 'Location access denied',
+    message: 'Gymmer needs location access to track your route. Allow it in Location Permissions.',
+  },
+  disabled: {
+    label: 'Turned off',
+    title: 'Location services are off',
+    message: 'Turn on location in your phone settings, then start the activity.',
+  },
+  failed: {
+    label: 'Unavailable',
+    title: 'GPS is not available',
+    message: 'Could not get your location. Start the activity to try again.',
+  },
+};
+const SAVE_LABELS = { saving: 'Saving', saved: 'Saved', failed: 'Not saved' };
 
 function calculateDistance(points: { latitude: number; longitude: number }[]) {
   let distance = 0;
@@ -31,12 +67,70 @@ function calculateDistance(points: { latitude: number; longitude: number }[]) {
   return distance;
 }
 
+function formatMinutes(totalSeconds: number) {
+  return `${Math.floor(totalSeconds / 60)}:${String(totalSeconds % 60).padStart(2, '0')}`;
+}
+
+function formatElapsed(totalSeconds: number) {
+  const hours = Math.floor(totalSeconds / 3600);
+  if (!hours) return formatMinutes(totalSeconds);
+  return `${hours}:${formatMinutes(totalSeconds % 3600).padStart(5, '0')}`;
+}
+
+type WorkoutStatsProps = { startTimeRef: RefObject<number | null>; distanceMeters: number };
+
+/** Mounted only while tracking, so every workout starts from zero and the timer stops with it. */
+function WorkoutStats({ startTimeRef, distanceMeters }: WorkoutStatsProps) {
+  const [elapsedMs, setElapsedMs] = useState(0);
+
+  useEffect(() => {
+    const timer = setInterval(() => {
+      // Read from the clock, because timers pause while the app is in the background.
+      if (startTimeRef.current) setElapsedMs(Date.now() - startTimeRef.current);
+    }, 1000);
+    return () => clearInterval(timer);
+  }, [startTimeRef]);
+
+  const elapsed = formatElapsed(Math.floor(elapsedMs / 1000));
+  const kilometres = (distanceMeters / 1000).toFixed(2);
+  // A distance shown as 0.00 has no meaningful pace. Milliseconds per metre equal seconds per kilometre.
+  const pace =
+    Number(kilometres) > 0 ? formatMinutes(Math.round(elapsedMs / distanceMeters)) : null;
+
+  const stats = [
+    { label: 'Time', value: elapsed, spoken: `Elapsed time ${elapsed}` },
+    { label: 'Kilometres', value: kilometres, spoken: `Distance ${kilometres} kilometres` },
+    {
+      label: 'Avg min/km',
+      value: pace ?? '--',
+      spoken: pace ? `Average pace ${pace} minutes per kilometre` : 'Average pace unavailable',
+    },
+  ];
+
+  return (
+    <View className="flex-row rounded-2xl bg-sidebar p-4">
+      {stats.map(({ label, value, spoken }) => (
+        <View key={label} accessible accessibilityLabel={spoken} className="flex-1 items-center">
+          <Text
+            className="text-2xl font-bold text-textOnDark"
+            style={{ fontVariant: ['tabular-nums'] }}
+            numberOfLines={1}
+            adjustsFontSizeToFit>
+            {value}
+          </Text>
+          <Text className="mt-1 text-center text-sm text-muted">{label}</Text>
+        </View>
+      ))}
+    </View>
+  );
+}
+
 function alertActivityInProgress() {
-  Alert.alert('Activity in progress', 'Stop the current activity before starting an AR workout.');
+  Alert.alert('Activity in progress', 'Finish the current activity before starting an AR workout.');
 }
 
 export default function ActivityScreen() {
-  const { mqttConnected, activeDevicesCount, userId, deviceId } = useGlobalData();
+  const { userId, deviceId } = useGlobalData();
 
   const rawLocalSteps = useStepCounter();
 
@@ -44,16 +138,32 @@ export default function ActivityScreen() {
   const isInitialized = useRef(false);
   const sessionStartTimeRef = useRef<number | null>(null);
 
-  const [serverSteps, setServerSteps] = useState(0);
+  const [serverTotals, setServerTotals] = useState<DailyTotals>({
+    steps: 0,
+    distanceMeters: 0,
+    activeMinutes: 0,
+  });
 
   const [sessionSteps, setSessionSteps] = useState(0);
   const [isReady, setIsReady] = useState(false);
 
+  // The last completed workout. It is pending until its status is 'saved'.
+  const [workout, setWorkout] = useState<PendingWorkout | null>(null);
+  const [saveStatus, setSaveStatus] = useState<'saving' | 'saved' | 'failed'>('failed');
+
   const [importedRoute, setImportedRoute] = useState<ImportedRoute | null>(null);
   const isImporting = useRef(false);
 
-  const { isTracking, currentLocation, route, startTracking, stopTracking } =
+  const { isStarting, isTracking, problem, currentLocation, route, startTracking, stopTracking } =
     useLocationTracker(userId, deviceId);
+  const isActivityInProgress = isStarting || isTracking;
+  const locationProblem = problem && LOCATION_PROBLEMS[problem];
+  const hasGpsSignal = !problem && (isTracking ? route.length > 0 : !!currentLocation);
+  const gpsStatus = locationProblem
+    ? locationProblem.label
+    : hasGpsSignal
+      ? 'Signal OK'
+      : 'Searching';
 
   useEffect(() => {
     if (!userId) return;
@@ -61,10 +171,22 @@ export default function ActivityScreen() {
     async function loadServerTotals() {
       const data = await fetchActivityData();
       if (data) {
-        setServerSteps(data.steps || 0);
+        setServerTotals({
+          steps: data.steps || 0,
+          distanceMeters: data.distance_meters || 0,
+          activeMinutes: data.active_minutes || 0,
+        });
       }
     }
     loadServerTotals();
+
+    let isCurrentUser = true;
+    setWorkout(null);
+    loadPendingWorkout(userId).then((pending) => {
+      if (!isCurrentUser || !pending) return;
+      setWorkout(pending);
+      setSaveStatus('failed');
+    });
 
     // GymmerAR may have saved a workout while this app was in the background.
     const appStateSubscription = AppState.addEventListener('change', (state) => {
@@ -82,6 +204,7 @@ export default function ActivityScreen() {
     }, 2000);
 
     return () => {
+      isCurrentUser = false;
       clearTimeout(timer);
       appStateSubscription.remove();
     };
@@ -102,48 +225,117 @@ export default function ActivityScreen() {
     lastRawSteps.current = rawLocalSteps;
   }, [rawLocalSteps]);
 
-  const displaySteps = serverSteps + sessionSteps;
+  function getTodayTotal(key: keyof DailyTotals) {
+    const saved = serverTotals[key];
+    if (!workout || saveStatus === 'saved' || workout.date !== toLocalDate(new Date())) {
+      return saved;
+    }
+    // An unanswered save may already be part of the server totals.
+    const isIncluded = workout.attempted && saved >= workout.attempted[key] - DISTANCE_TOLERANCE;
+    return isIncluded ? saved : saved + workout[key];
+  }
+
+  async function saveWorkout(completed: PendingWorkout, addAnyway = false) {
+    if (!userId) return;
+    setSaveStatus('saving');
+    const result = await savePendingWorkout(userId, addAnyway);
+
+    if (result.status === 'saved') {
+      setSaveStatus('saved');
+      if (completed.date === toLocalDate(new Date())) setServerTotals(result.totals);
+      return;
+    }
+
+    setWorkout((await loadPendingWorkout(userId)) ?? completed);
+    setSaveStatus('failed');
+    if (result.status === 'unclear') {
+      const { distanceMeters, activeMinutes } = result.totals;
+      Alert.alert(
+        'Was this workout saved?',
+        `The server did not confirm the last attempt and its totals do not match it. For ${completed.date} it now has ${Math.round(distanceMeters)} m and ${activeMinutes} min. Is this workout included?`,
+        [
+          { text: 'Decide later', style: 'cancel' },
+          {
+            text: 'Yes, included',
+            onPress: async () => {
+              await removePendingWorkout(userId);
+              setSaveStatus('saved');
+              if (completed.date === toLocalDate(new Date())) setServerTotals(result.totals);
+            },
+          },
+          { text: 'No, add it', onPress: () => saveWorkout(completed, true) },
+        ]
+      );
+    }
+  }
+
+  async function startActivity() {
+    if (!userId || !(await startTracking())) return;
+    sessionStartTimeRef.current = Date.now();
+    setWorkout(null);
+    console.log('Activity started');
+    // Only now, so that a failed start does not cost the workout the user agreed to discard.
+    await removePendingWorkout(userId);
+  }
 
   async function handleToggleActivity() {
+    if (!userId) return;
+
+    if (isStarting) {
+      stopTracking();
+      return;
+    }
+
     if (isTracking) {
+      // A second tap before the next render: the workout is already completed.
+      if (!sessionStartTimeRef.current) return;
+
       stopTracking();
       console.log('Activity stopped. Route length:', route.length);
 
-      const sessionDistance = calculateDistance(route);
-      let sessionMinutes = 0;
+      const completed: PendingWorkout = {
+        date: toLocalDate(new Date()),
+        steps: sessionSteps,
+        distanceMeters: calculateDistance(route),
+        activeMinutes: Math.round((Date.now() - sessionStartTimeRef.current) / 60000),
+      };
+      sessionStartTimeRef.current = null;
+      setWorkout(completed);
+      setSaveStatus('saving');
+      // Steps taken from now on belong to the next save.
+      setSessionSteps((prev) => prev - completed.steps);
 
-      if (sessionStartTimeRef.current) {
-        const elapsedMs = Date.now() - sessionStartTimeRef.current;
-        sessionMinutes = Math.round(elapsedMs / 60000);
-        sessionStartTimeRef.current = null;
+      try {
+        await storePendingWorkout(userId, completed);
+      } catch (error) {
+        console.error('Could not store the completed workout:', error);
       }
+      await saveWorkout(completed);
+      return;
+    }
 
-      // The sync replaces the daily totals, so add to the latest ones, not to those on screen.
-      const latest = await fetchActivityData();
-      if (!latest) {
-        Alert.alert('Activity not saved', 'Could not load your latest totals from the server.');
-        return;
-      }
-
-      const updatedData = await syncActivityData(
-        latest.steps + sessionSteps,
-        latest.distance_meters + sessionDistance,
-        latest.active_minutes + sessionMinutes
-      );
-
-      if (updatedData) {
-        setServerSteps(updatedData.steps);
-        setSessionSteps(0);
-      }
+    if (!(await loadPendingWorkout(userId))) {
+      startActivity();
+    } else if (saveStatus === 'saving') {
+      Alert.alert('Saving workout', 'Wait until your last workout is saved.');
     } else {
-      startTracking();
-      sessionStartTimeRef.current = Date.now();
-      console.log('Activity started');
+      Alert.alert(
+        'Last workout not saved',
+        'Retry saving it before you start a new activity, or discard it.',
+        [
+          { text: 'Keep it', style: 'cancel' },
+          {
+            text: 'Discard and start',
+            style: 'destructive',
+            onPress: startActivity,
+          },
+        ]
+      );
     }
   }
 
   async function handleOpenAr() {
-    if (isTracking) {
+    if (isActivityInProgress) {
       alertActivityInProgress();
       return;
     }
@@ -158,7 +350,7 @@ export default function ActivityScreen() {
   // Stable between renders, so that the memoized preview card does not redraw the map.
   const handleStartRoute = useCallback(
     async (selectedRoute: ImportedRoute) => {
-      if (isTracking) {
+      if (isActivityInProgress) {
         alertActivityInProgress();
         return;
       }
@@ -172,7 +364,7 @@ export default function ActivityScreen() {
         );
       }
     },
-    [isTracking]
+    [isActivityInProgress]
   );
 
   async function handleImportRoute() {
@@ -196,7 +388,7 @@ export default function ActivityScreen() {
   if (!userId || !isReady) {
     return (
       <SafeAreaView className="flex-1 items-center justify-center bg-background">
-        <Text className="text-lg text-muted">Syncing device sensors...</Text>
+        <Text className="text-lg text-textMuted">Syncing device sensors...</Text>
       </SafeAreaView>
     );
   }
@@ -211,49 +403,92 @@ export default function ActivityScreen() {
           paddingBottom: layout.floatingTabBarSafePadding + 140,
         }}
         showsVerticalScrollIndicator={false}>
-        <View className="mb-8">
-          <Text className="text-4xl font-bold text-text">Live Activity</Text>
-          <Text className="mt-3 text-base text-muted">
-            Track real-time movement, GPS location, and connected devices.
+        <View className="mb-6">
+          <Text className="text-4xl font-bold text-text">Activity</Text>
+          <Text className="mt-3 text-base text-textMuted">
+            Start a workout and follow your route.
           </Text>
         </View>
 
-        {/* Step Counter Pill */}
-        <View className="mb-6 flex-row">
-          <View className="flex-row items-center gap-3 rounded-full border border-accent bg-accent/10 px-4 py-2">
-            <Footprints size={20} color="#00a97f" />
-            <Text className="font-semibold text-text">{displaySteps} steps today</Text>
+        <View className="mb-4 rounded-3xl bg-white px-5 py-4 shadow-sm">
+          <View className="flex-row items-center gap-3">
+            <Footprints size={20} color={colors.accent} />
+            <Text className="flex-1 text-xl font-bold text-text">
+              {getTodayTotal('steps') + sessionSteps} steps today
+            </Text>
+          </View>
+          <View className="mt-2 flex-row flex-wrap gap-x-6 gap-y-1">
+            <Text className="text-base text-textMuted">
+              {(getTodayTotal('distanceMeters') / 1000).toFixed(2)} km
+            </Text>
+            <Text className="text-base text-textMuted">
+              {getTodayTotal('activeMinutes')} active min
+            </Text>
           </View>
         </View>
 
-        <View className="mb-4 flex-row gap-4">
-          <DashboardStatCard
-            title="Activity"
-            value={isTracking ? 'Active' : 'Idle'}
-            description={isTracking ? 'Tracking route' : 'No session'}
-            icon={<Activity size={20} color={isTracking ? '#00a97f' : '#64748b'} />}
-          />
-          <DashboardStatCard
-            title="MQTT"
-            value={mqttConnected ? 'Online' : 'Offline'}
-            description="Broker"
-            icon={<Radio size={20} color={mqttConnected ? '#00a97f' : '#ef4444'} />}
-          />
-        </View>
+        <View className="mb-6 gap-4 rounded-3xl bg-card p-5 shadow-sm">
+          <View className="flex-row flex-wrap items-center justify-between gap-2">
+            <Text className="text-xl font-bold text-textOnDark">
+              {isTracking
+                ? 'Workout in progress'
+                : isStarting
+                  ? 'Starting workout'
+                  : 'Ready to start'}
+            </Text>
+            <View className="flex-row items-center gap-2 rounded-full bg-sidebar px-3 py-1.5">
+              <View
+                className={`h-2 w-2 rounded-full ${hasGpsSignal ? 'bg-accentLight' : 'bg-warning'}`}
+              />
+              <Text className="text-sm font-semibold text-textOnDark">GPS: {gpsStatus}</Text>
+            </View>
+          </View>
 
-        <View className="mb-8 flex-row gap-4">
-          <DashboardStatCard
-            title="GPS"
-            value={currentLocation ? 'Signal OK' : 'Waiting'}
-            description={currentLocation ? 'Locked' : 'No signal'}
-            icon={<MapPinned size={20} color={currentLocation ? '#00a97f' : '#f59e0b'} />}
+          {isTracking && (
+            <WorkoutStats
+              startTimeRef={sessionStartTimeRef}
+              distanceMeters={calculateDistance(route)}
+            />
+          )}
+
+          <PrimaryButton
+            title={isTracking ? 'Finish Activity' : isStarting ? 'Cancel Start' : 'Start Activity'}
+            variant={isTracking ? 'danger' : 'primary'}
+            onPress={handleToggleActivity}
           />
-          <DashboardStatCard
-            title="Devices"
-            value={`${activeDevicesCount}`}
-            description="Active"
-            icon={<Smartphone size={20} color="#00a97f" />}
-          />
+
+          {locationProblem && (
+            <View className="gap-3 rounded-2xl bg-warningSoft p-4">
+              <Text className="text-center text-text" accessibilityLiveRegion="polite">
+                {locationProblem.title}. {locationProblem.message}
+              </Text>
+              {problem === 'denied' && (
+                <PrimaryButton
+                  title="Location Permissions"
+                  onPress={() => router.push('/permissions')}
+                />
+              )}
+            </View>
+          )}
+
+          {workout && (
+            <View
+              className={`gap-3 rounded-2xl p-4 ${saveStatus === 'failed' ? 'bg-warningSoft' : 'bg-successSoft'}`}>
+              <Text
+                className="text-center font-semibold text-text"
+                accessibilityLiveRegion="polite">
+                {SAVE_LABELS[saveStatus]}: {workout.date}, {Math.round(workout.distanceMeters)} m,{' '}
+                {workout.activeMinutes} min
+              </Text>
+              {saveStatus === 'failed' && !isStarting && (
+                <PrimaryButton title="Retry" onPress={() => saveWorkout(workout)} />
+              )}
+            </View>
+          )}
+
+          {Platform.OS === 'android' && (
+            <PrimaryButton title="AR Workout" variant="secondary" onPress={handleOpenAr} />
+          )}
         </View>
 
         <View className="mb-6">
@@ -297,32 +532,12 @@ export default function ActivityScreen() {
                 <View className="flex-1 items-center justify-center">
                   <MapPinned size={42} color="#00a97f" />
                   <Text className="mt-4 text-lg font-semibold text-textOnDark">
-                    Searching for GPS signal...
+                    {locationProblem ? locationProblem.title : 'Searching for GPS signal...'}
                   </Text>
                 </View>
               )}
             </View>
           </DashboardSectionCard>
-        </View>
-
-        <View className="mb-8">
-          <DashboardSectionCard
-            title="Connected Devices"
-            subtitle="Heartbeat and device status are displayed here.">
-            <View className="rounded-2xl border border-muted bg-background p-4">
-              <Text className="mb-3 font-semibold text-text">
-                Currently active devices: {activeDevicesCount}
-              </Text>
-              <Text className="mt-3 text-xs text-muted/60">User ID: {userId}</Text>
-            </View>
-          </DashboardSectionCard>
-        </View>
-
-        <View className="mb-8">
-          <PrimaryButton
-            title={isTracking ? 'Stop Activity' : 'Start Activity'}
-            onPress={handleToggleActivity}
-          />
         </View>
 
         {importedRoute && (
@@ -337,6 +552,7 @@ export default function ActivityScreen() {
         <View className="mb-8 gap-4">
           <PrimaryButton
             title={importedRoute ? 'Replace route' : 'Import route'}
+            variant="secondary"
             onPress={handleImportRoute}
           />
           {importedRoute && (
@@ -348,11 +564,15 @@ export default function ActivityScreen() {
           )}
         </View>
 
-        {Platform.OS === 'android' && (
-          <View className="mb-8">
-            <PrimaryButton title="AR Workout" onPress={handleOpenAr} />
-          </View>
-        )}
+        <TouchableOpacity
+          activeOpacity={0.7}
+          onPress={() => router.push('/connected-devices')}
+          accessibilityRole="link"
+          className="flex-row items-center gap-3 rounded-2xl border border-muted bg-white p-4">
+          <Smartphone size={20} color={colors.accent} />
+          <Text className="flex-1 font-semibold text-text">Connected Devices</Text>
+          <ChevronRight size={20} color={colors.textMuted} />
+        </TouchableOpacity>
       </ScrollView>
     </SafeAreaView>
   );

@@ -1,6 +1,9 @@
 import { Platform } from 'react-native';
-import type { HealthValue, HealthKitPermissions } from 'react-native-health';
-import type { TimeRangeFilter } from 'react-native-health-connect/lib/typescript/types/base.types';
+
+// The health packages are optional and loaded at runtime, so their types are not available.
+type HealthValue = { value: number };
+type HealthKitPermissions = { permissions: { read: string[]; write: string[] } };
+type TimeRangeFilter = { operator: 'between'; startTime: string; endTime: string };
 
 type DailyMetrics = {
   dailySteps: number;

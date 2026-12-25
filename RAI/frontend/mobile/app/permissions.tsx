@@ -1,12 +1,12 @@
 import { useEffect, useState } from 'react';
-import { View, Text, Alert, Linking, TouchableOpacity } from 'react-native';
+import { View, Text, Alert, Linking } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import * as Location from 'expo-location';
-import { MapPin, ArrowLeft, Settings } from 'lucide-react-native';
-import { router } from 'expo-router';
+import { MapPin, Settings } from 'lucide-react-native';
 
 import DashboardSectionCard from 'components/cards/DashboardSectionCard';
 import PrimaryButton from 'components/ui/PrimaryButton';
+import ScreenHeader from 'components/ui/ScreenHeader';
 
 export default function PermissionsScreen() {
   const [status, setStatus] = useState<Location.PermissionStatus | null>(null);
@@ -51,14 +51,7 @@ export default function PermissionsScreen() {
 
   return (
     <SafeAreaView className="flex-1 bg-background">
-      <View className="flex-row items-center px-6 pb-2 pt-4">
-        <TouchableOpacity
-          onPress={() => router.back()}
-          className="-ml-2 mr-4 rounded-full bg-card p-2">
-          <ArrowLeft size={24} color="#00a97f" />
-        </TouchableOpacity>
-        <Text className="text-2xl font-bold text-text">Permissions</Text>
-      </View>
+      <ScreenHeader title="Permissions" />
 
       <View className="flex-1 px-6 pt-6">
         <View className="mb-6">
@@ -86,7 +79,6 @@ export default function PermissionsScreen() {
                 onPress={
                   status === 'granted' ? () => Linking.openSettings() : handleRequestPermission
                 }
-                variant={status === 'granted' ? 'secondary' : 'default'}
               />
             </View>
           </DashboardSectionCard>

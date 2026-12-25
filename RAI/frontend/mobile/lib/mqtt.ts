@@ -6,6 +6,19 @@ const MQTT_PORT = parseInt(process.env.EXPO_PUBLIC_MQTT_PORT || '8083');
 
 let client: any = null;
 
+const statusListeners = new Set<() => void>();
+const notifyStatusListeners = () => statusListeners.forEach((listener) => listener());
+
+export const isMqttConnected = (): boolean => client?.isConnected() ?? false;
+
+/** Reports changes of the existing connection. It neither opens nor closes one. */
+export const subscribeToMqttStatus = (listener: () => void) => {
+  statusListeners.add(listener);
+  return () => {
+    statusListeners.delete(listener);
+  };
+};
+
 const getHeartbeatTopic = (userId: string, deviceId: string) =>
   `gymmer/live/${userId}/${deviceId}/heartbeat`;
 
@@ -60,10 +73,7 @@ const buildLocationPayload = (
   timestamp: new Date().toISOString(),
 });
 
-const buildHeartbeatPayload = (
-  userId: string,
-  deviceId: string
-): HeartbeatPayload => ({
+const buildHeartbeatPayload = (userId: string, deviceId: string): HeartbeatPayload => ({
   userId,
   deviceId,
   status: 'online',
@@ -81,12 +91,7 @@ const buildStatusPayload = (
   timestamp: new Date().toISOString(),
 });
 
-export const connectMqtt = (
-  userId: string,
-  deviceId: string,
-  onConnectCallback: () => void,
-  onMessageCallback: (message: any) => void
-) => {
+export const connectMqtt = (userId: string, deviceId: string, onConnectCallback: () => void) => {
   if (!MQTT_BROKER_URL) {
     console.error('NAPAKA: EXPO_PUBLIC_MQTT_BROKER_URL ni nastavljen v .env!');
     return;
@@ -108,16 +113,14 @@ export const connectMqtt = (
     if (responseObject.errorCode !== 0) {
       console.error('MQTT Connection Lost:', responseObject.errorMessage);
     }
-  };
-
-  client.onMessageArrived = (message: any) => {
-    onMessageCallback(message);
+    notifyStatusListeners();
   };
 
   client.connect({
     onSuccess: () => {
       console.log(`Povezan na lokalni broker: ${MQTT_BROKER_URL}:${MQTT_PORT}`);
       onConnectCallback();
+      notifyStatusListeners();
     },
     onFailure: (e: any) => {
       console.error('MQTT Connection failed:', e.errorMessage);
@@ -136,33 +139,20 @@ export const sendHeartbeat = (userId: string, deviceId: string) => {
     message.destinationName = topic;
     message.qos = 1; // Poskusi dodati QoS 1 za zanesljivost
     client.send(message);
-
-    // TOLE DODAJ:
-    console.log('Heartbeat poslan na:', topic);
-    console.log('Vsebina:', payload);
   } else {
     console.warn('Cannot send heartbeat, MQTT client not connected');
   }
 };
 
-export const sendLocationUpdate = (
-  userId: string,
-  deviceId: string,
-  coords: LocationCoords
-) => {
+export const sendLocationUpdate = (userId: string, deviceId: string, coords: LocationCoords) => {
   if (client && client.isConnected()) {
     const topic = getLocationTopic(userId, deviceId);
-    const payload = JSON.stringify(
-      buildLocationPayload(userId, deviceId, coords)
-    );
+    const payload = JSON.stringify(buildLocationPayload(userId, deviceId, coords));
 
     const message = new Paho.Message(payload);
     message.destinationName = topic;
     message.qos = 0;
     client.send(message);
-
-    console.log('Location update sent to:', topic);
-    console.log('Location payload:', payload);
   } else {
     console.warn('Cannot send location update, MQTT client not connected');
   }
@@ -172,5 +162,6 @@ export const disconnectMqtt = () => {
   if (client && client.isConnected()) {
     client.disconnect();
     client = null;
+    notifyStatusListeners();
   }
 };
