@@ -4,6 +4,7 @@ import { useCallback, useState } from 'react';
 import { ActivityIndicator, ScrollView, Text, TouchableOpacity, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import PrimaryButton from 'components/ui/PrimaryButton';
 import { getAuthToken } from 'lib/auth';
 import { getDashboard } from 'lib/dashboard';
 import { getFoodById } from 'lib/food';
@@ -43,7 +44,13 @@ export default function MealDetailsScreen() {
       if (selectedMeal) {
         const uniqueFoodIds = [...new Set(selectedMeal.entries.map((entry) => entry.food_id))];
 
-        const foods = await Promise.all(uniqueFoodIds.map((foodId) => getFoodById(foodId)));
+        // An entry stays visible with its own totals when its food cannot be loaded.
+        const results = await Promise.allSettled(
+          uniqueFoodIds.map((foodId) => getFoodById(foodId))
+        );
+        const foods = results.flatMap((result) =>
+          result.status === 'fulfilled' ? [result.value] : []
+        );
 
         setFoodsById(
           foods.reduce<Record<string, Food>>((acc, food) => {
@@ -82,6 +89,18 @@ export default function MealDetailsScreen() {
         <Text className="text-center text-lg font-semibold text-text">
           {error ?? 'Meal not found.'}
         </Text>
+        <View className="mt-6 w-full gap-4">
+          <PrimaryButton
+            title="Try again"
+            onPress={() => {
+              setIsLoading(true);
+              loadMeal();
+            }}
+          />
+          <TouchableOpacity onPress={() => router.back()}>
+            <Text className="text-center text-sm font-semibold text-accent">Back</Text>
+          </TouchableOpacity>
+        </View>
       </SafeAreaView>
     );
   }
@@ -131,7 +150,7 @@ export default function MealDetailsScreen() {
                   <View
                     key={entry.id}
                     className="rounded-2xl border border-muted bg-background p-4">
-                    <Text className="font-semibold text-text">{food.name}</Text>
+                    <Text className="font-semibold text-text">{food?.name ?? 'Unknown food'}</Text>
 
                     <Text className="mt-1 text-sm text-muted">
                       {food?.brand ?? 'Unknown brand'} · {entry.quantity_g}g

@@ -17,6 +17,7 @@ type ManualFoodFormProps = {
   values: ManualFoodFormValues;
   errors: ManualFoodErrors;
   isSubmitting: boolean;
+  submitError: string | null;
   onChange: (values: ManualFoodFormValues) => void;
   onBack: () => void;
   onCreate: () => void;
@@ -26,6 +27,7 @@ export default function ManualFoodForm({
   values,
   errors,
   isSubmitting,
+  submitError,
   onChange,
   onBack,
   onCreate,
@@ -124,6 +126,7 @@ export default function ManualFoodForm({
           onPress={onCreate}
           disabled={isSubmitting}
         />
+        <FormError message={submitError} />
 
         <TouchableOpacity onPress={onBack}>
           <Text className="text-center text-sm font-semibold text-accent">Back to search</Text>

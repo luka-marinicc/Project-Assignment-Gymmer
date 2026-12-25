@@ -15,6 +15,10 @@ type FoodEntrySearchFormProps = {
   foodError: string | null;
   quantityError: string | null;
   isSubmitting: boolean;
+  searchError: string | null;
+  photoError: string | null;
+  submitError: string | null;
+  onRetrySearch: () => void;
   isSearching: boolean;
   showFallbackActions: boolean;
   isRecognizingFood: boolean;
@@ -40,6 +44,10 @@ export default function FoodEntrySearchForm({
   foodError,
   quantityError,
   isSubmitting,
+  searchError,
+  photoError,
+  submitError,
+  onRetrySearch,
   isSearching,
   isRecognizingFood,
   showFallbackActions,
@@ -65,6 +73,7 @@ export default function FoodEntrySearchForm({
         <TextInput
           value={query}
           onChangeText={onQueryChange}
+          editable={!isRecognizingFood}
           placeholder="Chicken breast..."
           placeholderTextColor="#c5c5c5"
           className="rounded-xl border border-muted bg-background px-4 py-4 text-text"
@@ -114,6 +123,13 @@ export default function FoodEntrySearchForm({
           {showFallbackActions ? <Text className="text-sm text-muted">No foods found.</Text> : null}
         </View>
 
+        <FormError message={photoError} />
+        <FormError message={searchError} />
+        {searchError ? (
+          <TouchableOpacity onPress={onRetrySearch} className="mt-2">
+            <Text className="text-sm font-semibold text-accent">Try again</Text>
+          </TouchableOpacity>
+        ) : null}
         <FormError message={foodError} />
       </View>
 
@@ -155,6 +171,7 @@ export default function FoodEntrySearchForm({
         onPress={onCreateEntry}
         disabled={isSubmitting}
       />
+      <FormError message={submitError} />
     </View>
   );
 }
