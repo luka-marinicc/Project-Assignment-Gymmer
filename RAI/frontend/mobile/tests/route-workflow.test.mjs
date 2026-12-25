@@ -244,7 +244,7 @@ test('keeps activity tracking and free AR workouts separate from the imported ro
   assert.deepEqual(device.alerts, ['Activity in progress', 'Activity in progress']);
   assert.deepEqual([device.intents, device.links], [[], []]);
 
-  await press('Stop Activity');
+  await press('Finish Activity');
   assert.equal(device.onLocation, null);
   assert.equal(device.saved.length, 1);
   const { distance_meters: distance, ...totals } = device.saved[0];

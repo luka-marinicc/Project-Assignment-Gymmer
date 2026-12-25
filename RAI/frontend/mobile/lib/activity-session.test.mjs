@@ -31,7 +31,7 @@ const stubs = {
   'components/cards/DashboardStatCard': component('StatCard'),
   'components/cards/RoutePreviewCard': component('RoutePreviewCard'),
   'components/ui/PrimaryButton': component('PrimaryButton'),
-  'constants/theme': `export const layout = {};`,
+  'constants/theme': `export const colors = {}, layout = {};`,
   './_layout': `export const useGlobalData = () => ({ userId: 'u1', deviceId: 'd1' });`,
   './mqtt': `export const sendLocationUpdate = () => {};`,
   'lib/ar-route': `export const openRouteInAr = async () => {};`,
@@ -235,7 +235,7 @@ test('adds only its own distance, minutes and steps for each of two consecutive 
   await app.press('Start Activity');
   await app.moveTo(46, 46 + STEP, 46 + 2 * STEP);
   await app.spend(10, 100);
-  await app.press('Stop Activity');
+  await app.press('Finish Activity');
   assertTotals(1100, 500 + 222, 20);
 
   // The second workout starts 5.5 km away. Neither the first route nor the gap may count.
@@ -245,7 +245,7 @@ test('adds only its own distance, minutes and steps for each of two consecutive 
   assert.deepEqual(app.drawnRoute(), [46.05, 46.05 + STEP]);
   assert.equal(JSON.parse(storage[ROUTE_KEY]).length, 2);
   await app.spend(5, 50);
-  await app.press('Stop Activity');
+  await app.press('Finish Activity');
   assertTotals(1150, 500 + 222 + 111, 25);
   assert.equal(app.watchers.size, 0);
 });
@@ -259,7 +259,7 @@ test('does not count a route restored after an app restart', async (t) => {
 
   await app.press('Start Activity');
   await app.moveTo(46.05, 46.05 + STEP);
-  await app.press('Stop Activity');
+  await app.press('Finish Activity');
   assertTotals(1000, 500 + 111, 10);
 });
 
@@ -285,7 +285,7 @@ test('cancels a start, and removes its GPS watcher when that becomes ready later
   globalThis.watchPosition = watchPosition;
   await app.press('Start Activity');
   await app.moveTo(46, 46 + STEP);
-  await app.press('Stop Activity');
+  await app.press('Finish Activity');
   assertTotals(1000, 500 + 111, 10);
 });
 
@@ -295,7 +295,7 @@ test('opens GymmerAR only when no activity is in progress', async (t) => {
   await app.press('Start Activity');
   await app.press(arButton);
   assert.deepEqual([alerts, openedUrls], [['Activity in progress'], []]);
-  await app.press('Stop Activity');
+  await app.press('Finish Activity');
   await app.press(arButton);
   assert.deepEqual(openedUrls, ['gymmerar://workout']);
 });
@@ -304,7 +304,7 @@ async function completeWorkout(app) {
   await app.press('Start Activity');
   await app.moveTo(46, 46 + STEP, 46 + 2 * STEP);
   await app.spend(10, 100);
-  await app.press('Stop Activity');
+  await app.press('Finish Activity');
 }
 
 test('shows Saving, then Saved, and posts once for repeated taps', async (t) => {
@@ -320,11 +320,12 @@ test('shows Saving, then Saved, and posts once for repeated taps', async (t) => 
   await app.spend(10, 100);
   let stops;
   await act(async () => {
-    const stop = app.button('Stop Activity');
+    const stop = app.button('Finish Activity');
     stops = [stop(), stop()];
   });
   assert.match(app.text(), /Saving: 2026-01-05, 222 m, 10 min/);
   assert.match(app.text(), /1100 steps today/);
+  assert.match(app.text(), /0\.72 km\n20 active min/);
   assert.ok(storage[PENDING_KEY]);
 
   await app.press('Start Activity');
@@ -349,7 +350,7 @@ test('keeps a workout that failed offline and saves it after an app restart', as
   await app.moveTo(46, 46 + 2 * STEP);
   await app.spend(10, 100);
   globalThis.http = offline;
-  await app.press('Stop Activity');
+  await app.press('Finish Activity');
   assert.match(app.text(), /Not saved: /);
   await app.press('Retry');
   assert.match(app.text(), /Not saved: /);
@@ -358,6 +359,7 @@ test('keeps a workout that failed offline and saves it after an app restart', as
   await app.restart();
   assert.match(app.text(), /Not saved: 2026-01-05, 222 m, 10 min/);
   assert.match(app.text(), /1100 steps today/);
+  assert.match(app.text(), /0\.72 km\n20 active min/);
   assert.equal(posts.length, 0);
 
   // Another client added a workout in the meantime.
@@ -390,6 +392,7 @@ test('does not add a workout again when only the response was lost', async (t) =
   globalThis.http = backend;
   await app.restart();
   assert.match(app.text(), /1100 steps today/);
+  assert.match(app.text(), /0\.72 km\n20 active min/);
   await app.press('Retry');
   assert.match(app.text(), /Saved: /);
   assert.equal(posts.length, 1);
@@ -546,7 +549,7 @@ test('recovers from a watcher that fails to start, and times only the successful
   await app.moveTo(46, 46 + STEP);
   assert.equal(app.card('GPS'), 'Signal OK');
   await app.spend(10, 0);
-  await app.press('Stop Activity');
+  await app.press('Finish Activity');
   assertTotals(1000, 611, 20);
 });
 
@@ -595,10 +598,11 @@ test('completes the whole lifecycle without losing or repeating a workout', asyn
   await app.moveTo(46 + 2 * STEP);
   await app.spend(6, 60);
   assert.match(app.text(), /1100 steps today/);
+  assert.match(app.text(), /0\.50 km\n10 active min/); // a running workout is not counted yet
   await app.press('AR Workout');
   assert.deepEqual([openedUrls.length, alerts], [1, ['Activity in progress']]);
   globalThis.http = offline;
-  await app.press('Stop Activity');
+  await app.press('Finish Activity');
   assert.match(app.text(), /Not saved: 2026-01-05, 222 m, 10 min/);
 
   await app.restart();
@@ -611,7 +615,7 @@ test('completes the whole lifecycle without losing or repeating a workout', asyn
   await app.press('Start Activity');
   await app.moveTo(46.05, 46.05 + STEP);
   await app.spend(5, 50);
-  await app.press('Stop Activity');
+  await app.press('Finish Activity');
   assertTotals(1150, 833, 25);
   assert.equal(posts.length, 2);
 

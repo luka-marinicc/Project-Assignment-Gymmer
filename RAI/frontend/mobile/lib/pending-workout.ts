@@ -20,7 +20,7 @@ export type SaveResult =
   | { status: 'unclear'; totals: DailyTotals };
 
 // GymmerAR sends the totals through JSON again, which can round the distance.
-const DISTANCE_TOLERANCE = 0.01;
+export const DISTANCE_TOLERANCE = 0.01;
 
 const storageKey = (userId: string) => `@gymmer_pending_workout_${userId}`;
 

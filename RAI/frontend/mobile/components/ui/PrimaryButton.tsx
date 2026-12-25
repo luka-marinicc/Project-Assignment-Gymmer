@@ -3,13 +3,17 @@ import { Pressable, Text } from 'react-native';
 type PrimaryButtonProps = {
   title: string;
   onPress: () => void;
-  variant?: 'primary' | 'danger';
+  variant?: 'primary' | 'secondary' | 'danger';
   disabled?: boolean;
   busy?: boolean;
 };
 
 const variants = {
   primary: { button: 'bg-accent active:bg-accentLight', label: 'text-text' },
+  secondary: {
+    button: 'border border-muted bg-sidebar active:bg-card',
+    label: 'text-textOnDark',
+  },
   danger: { button: 'bg-dangerHover active:bg-dangerText', label: 'text-white' },
 };
 
