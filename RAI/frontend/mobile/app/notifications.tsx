@@ -3,10 +3,10 @@ import { View, Text, ScrollView, Switch, TouchableOpacity, Alert, Platform } fro
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
 import { ArrowLeft, Clock } from 'lucide-react-native';
-import * as Notifications from 'expo-notifications';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import DateTimePicker from '@react-native-community/datetimepicker';
 import PrimaryButton from 'components/ui/PrimaryButton';
+import { scheduleReminders } from 'lib/reminders';
 
 export default function NotificationsScreen() {
   const [isEnabled, setIsEnabled] = useState({ nutrition: true, activity: false });
@@ -40,39 +40,7 @@ export default function NotificationsScreen() {
       JSON.stringify({ isEnabled, nutritionTime, activityTime })
     );
 
-    await Notifications.cancelAllScheduledNotificationsAsync();
-
-    if (isEnabled.nutrition) {
-      await Notifications.scheduleNotificationAsync({
-        content: {
-          title: 'Gymmer: Time to Eat!',
-          body: "Don't forget to log your meal.",
-        },
-        trigger: {
-          type: 'calendar',
-          hour: nutritionTime.getHours(),
-          minute: nutritionTime.getMinutes(),
-          repeats: true,
-          channelId: 'default',
-        },
-      });
-    }
-
-    if (isEnabled.activity) {
-      await Notifications.scheduleNotificationAsync({
-        content: {
-          title: 'Gymmer: Time to Move!',
-          body: 'Time for some physical activity.',
-        },
-        trigger: {
-          type: 'calendar',
-          hour: activityTime.getHours(),
-          minute: activityTime.getMinutes(),
-          repeats: true,
-          channelId: 'default',
-        },
-      });
-    }
+    await scheduleReminders({ isEnabled, nutritionTime, activityTime });
 
     Alert.alert('Saved', 'Your settings have been updated!');
     router.back();
