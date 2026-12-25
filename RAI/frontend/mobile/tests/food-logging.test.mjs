@@ -311,3 +311,40 @@ test('loads the meal again after an error', async () => {
   await press('Try again');
   assert.ok(shows('310 kcal'));
 });
+
+test('edits a logged quantity once and refreshes the totals', async () => {
+  await open(MealDetailsScreen);
+  await press('Edit');
+  assert.equal(input('Quantity (g)').props.value, '200');
+  await type('Quantity (g)', '0');
+  await press('Save Quantity');
+  assert.ok(shows('Enter a quantity greater than 0.'));
+
+  await type('Quantity (g)', '100,5');
+  const { onPress } = buttons('Save Quantity')[0].props;
+  await act(async () => Promise.all([onPress(), onPress()]));
+
+  const requests = sent('patch', '/');
+  assert.equal(requests.length, 1);
+  assert.equal(requests[0].url, '/users/me/food-entries/e1');
+  assert.deepEqual(requests[0].data, { quantity_g: 100.5 });
+  assert.equal(requests[0].headers.Authorization, 'Bearer secret-token');
+  assert.ok(shows('100.5g'));
+  assert.ok(shows('180.65 kcal')); // 130.65 for the rice and 50 for the soup
+  assert.equal(input('Quantity (g)'), undefined);
+});
+
+test('keeps the typed quantity when the update fails', async () => {
+  await open(MealDetailsScreen);
+  await press('Edit');
+  await type('Quantity (g)', '50');
+  device.fails = (method) => method === 'patch';
+  await press('Save Quantity');
+  assert.ok(shows('Could not update the entry.'));
+  assert.equal(input('Quantity (g)').props.value, '50');
+  assert.ok(shows('310 kcal'));
+
+  await press('Cancel');
+  assert.ok(shows('200g'));
+  assert.ok(!shows('Could not update the entry.'));
+});
