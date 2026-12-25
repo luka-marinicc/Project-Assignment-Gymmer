@@ -348,3 +348,51 @@ test('keeps the typed quantity when the update fails', async () => {
   assert.ok(shows('200g'));
   assert.ok(!shows('Could not update the entry.'));
 });
+
+const answer = (title) =>
+  act(async () =>
+    device.alerts
+      .at(-1)
+      .buttons.find(({ text }) => text === title)
+      .onPress?.()
+  );
+
+test('deletes an entry only after a confirmation and refreshes the totals', async () => {
+  await open(MealDetailsScreen);
+  await press('Delete');
+  assert.match(device.alerts[0].text, /Rice \(200g\)/);
+  await answer('Cancel');
+  assert.equal(sent('delete', '/').length, 0);
+
+  await press('Delete');
+  await answer('Delete');
+  assert.deepEqual(
+    sent('delete', '/').map(({ url }) => url),
+    ['/users/me/food-entries/e1']
+  );
+  assert.ok(!shows('Rice'));
+  assert.ok(shows('50 kcal'));
+  assert.ok(shows('Entries: 1'));
+
+  await press('Delete');
+  await answer('Delete');
+  assert.ok(shows('No entries logged for this meal.'));
+});
+
+test('keeps an entry when the deletion fails', async () => {
+  await open(MealDetailsScreen);
+  device.fails = (method) => method === 'delete';
+  await press('Delete');
+  await answer('Delete');
+  assert.ok(shows('Could not delete the entry.'));
+  assert.ok(shows('Rice'));
+});
+
+test('refreshes when the entry was already deleted', async () => {
+  await open(MealDetailsScreen);
+  device.entries.shift();
+  await press('Delete');
+  await answer('Delete');
+  assert.ok(!shows('Rice'));
+  assert.ok(!shows('Could not delete the entry.'));
+});

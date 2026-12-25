@@ -1,9 +1,9 @@
 import { useRef, useState } from 'react';
-import { Text, TextInput, TouchableOpacity, View } from 'react-native';
+import { Alert, Text, TextInput, TouchableOpacity, View } from 'react-native';
 
 import FormError from 'components/ui/FormError';
 import PrimaryButton from 'components/ui/PrimaryButton';
-import { updateFoodEntry } from 'lib/food-entry';
+import { deleteFoodEntry, updateFoodEntry } from 'lib/food-entry';
 import { DashboardEntry } from 'types/dashboard';
 import { Food } from 'types/food';
 import { getQuantityError, parseDecimal } from 'utils/food-input';
@@ -23,7 +23,7 @@ export default function LoggedFoodEntry({ entry, food, onChanged }: LoggedFoodEn
 
   const name = food?.name ?? 'Unknown food';
 
-  async function run(action: () => Promise<void>, errorMessage: string) {
+  async function run(action: () => Promise<unknown>, errorMessage: string) {
     if (isBusyRef.current) return;
     isBusyRef.current = true;
     setIsBusy(true);
@@ -32,6 +32,7 @@ export default function LoggedFoodEntry({ entry, food, onChanged }: LoggedFoodEn
     try {
       await action();
       await onChanged();
+      setQuantityG(null);
     } catch {
       setError(errorMessage);
     } finally {
@@ -47,10 +48,22 @@ export default function LoggedFoodEntry({ entry, food, onChanged }: LoggedFoodEn
       return;
     }
 
-    run(async () => {
-      await updateFoodEntry(entry.id, { quantity_g: parseDecimal(value) });
-      setQuantityG(null);
-    }, 'Could not update the entry. Try again.');
+    run(
+      () => updateFoodEntry(entry.id, { quantity_g: parseDecimal(value) }),
+      'Could not update the entry. Try again.'
+    );
+  }
+
+  function handleDelete() {
+    Alert.alert('Delete entry?', `${name} (${entry.quantity_g}g) will be removed from this meal.`, [
+      { text: 'Cancel', style: 'cancel' },
+      {
+        text: 'Delete',
+        style: 'destructive',
+        onPress: () =>
+          run(() => deleteFoodEntry(entry.id), 'Could not delete the entry. Try again.'),
+      },
+    ]);
   }
 
   return (
@@ -80,6 +93,17 @@ export default function LoggedFoodEntry({ entry, food, onChanged }: LoggedFoodEn
             accessibilityRole="button"
             accessibilityLabel={`Edit ${name}`}>
             <Text className="text-sm font-semibold text-accent">Edit</Text>
+          </TouchableOpacity>
+
+          <TouchableOpacity
+            onPress={handleDelete}
+            disabled={isBusy}
+            hitSlop={12}
+            accessibilityRole="button"
+            accessibilityLabel={`Delete ${name}`}>
+            <Text className="text-sm font-semibold text-danger">
+              {isBusy ? 'Deleting...' : 'Delete'}
+            </Text>
           </TouchableOpacity>
         </View>
       ) : (
