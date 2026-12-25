@@ -35,6 +35,10 @@ export default function DashboardPage() {
     navigate('/profile', { replace: true, state: { notice } });
   }, [navigate]);
 
+  const handleSessionExpired = useCallback(() => {
+    returnToSignIn('Your session has expired. Sign in to continue.');
+  }, [returnToSignIn]);
+
   const resetLogoutTimer = useCallback(() => {
     if (logoutTimerRef.current) clearTimeout(logoutTimerRef.current);
     logoutTimerRef.current = setTimeout(() => {
@@ -54,7 +58,7 @@ export default function DashboardPage() {
       ]);
 
       if (userRes.status === 401 || profileRes.status === 401) {
-        returnToSignIn('Your session has expired. Sign in to continue.');
+        handleSessionExpired();
         return;
       }
 
@@ -85,7 +89,7 @@ export default function DashboardPage() {
     } finally {
       setLoading(false);
     }
-  }, [navigate, returnToSignIn]);
+  }, [navigate, handleSessionExpired]);
 
   useEffect(() => {
     const token = localStorage.getItem('access_token');
@@ -163,7 +167,7 @@ export default function DashboardPage() {
           >
             {activeTab === 'profile' && <HomeScreen userData={userData} setUserData={setUserData} setActiveTab={setActiveTab} />}
             {activeTab === 'settings' && <Settings userData={userData} setUserData={setUserData} />}
-            {activeTab === 'nutrition' && <NutritionMealsPage />}
+            {activeTab === 'nutrition' && <NutritionMealsPage onSessionExpired={handleSessionExpired} />}
             {activeTab === 'activities' && <ActivitiesTab />}
             {activeTab === 'meals' && <RecipesPage />}
           </motion.div>

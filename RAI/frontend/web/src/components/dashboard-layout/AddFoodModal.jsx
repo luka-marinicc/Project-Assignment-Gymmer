@@ -2,11 +2,15 @@ import { useState, useEffect } from 'react';
 import { motion } from 'framer-motion';
 import { Search, X, AlertCircle } from 'lucide-react';
 import { API_BASE_URL } from '../../config/api';
+import { NETWORK_ERROR, getApiErrorMessage } from '../../lib/apiErrors';
 
-export default function AddFoodModal({ isOpen, onClose, mealType, selectedDate, onFoodAdded }) {
+export default function AddFoodModal({ isOpen, onClose, mealType, selectedDate, onFoodAdded, onSessionExpired }) {
   const [mode, setMode] = useState('search');
   const [searchQuery, setSearchQuery] = useState('');
   const [searchResults, setSearchResults] = useState([]);
+  const [searchStatus, setSearchStatus] = useState('idle');
+  const [searchError, setSearchError] = useState(null);
+  const [searchAttempt, setSearchAttempt] = useState(0);
   const [selectedFood, setSelectedFood] = useState(null);
   const [quantity, setQuantity] = useState('');
   const [newFood, setNewFood] = useState({ name: '', calories: '', protein: '', carbs: '', fat: '' });
@@ -38,38 +42,54 @@ export default function AddFoodModal({ isOpen, onClose, mealType, selectedDate, 
   });
 
   useEffect(() => {
-    if (mode === 'search' && searchQuery.length > 2) {
-      const delay = setTimeout(async () => {
-        try {
-          const res = await fetch(
-            `${API_BASE_URL}/foods?query=${encodeURIComponent(searchQuery)}&limit=20`,
-            { headers: getHeaders() }
-          );
+    setSearchResults([]);
+    setSearchError(null);
 
-          if (res.ok) {
-            const data = await res.json();
-            setSearchResults(Array.isArray(data) ? data : (data.items || data.data || []));
-          } else {
-            console.error("Food search failed:", res.status, await res.text());
-            setSearchResults([]);
-          }
-        } catch (err) {
-          console.error("Search error:", err);
-          setSearchResults([]);
-        }
-      }, 500);
-
-      return () => clearTimeout(delay);
+    if (mode !== 'search' || searchQuery.length <= 2) {
+      setSearchStatus('idle');
+      return;
     }
 
-    setSearchResults([]);
-  }, [searchQuery, mode]);
+    let cancelled = false;
+    setSearchStatus('loading');
+
+    const delay = setTimeout(async () => {
+      try {
+        const res = await fetch(
+          `${API_BASE_URL}/foods?query=${encodeURIComponent(searchQuery)}&limit=20`,
+          { headers: getHeaders() }
+        );
+        const data = res.ok ? await res.json() : null;
+        const message = res.ok ? null : await getApiErrorMessage(res);
+        if (cancelled) return;
+
+        if (res.ok) {
+          setSearchResults(Array.isArray(data) ? data : (data.items || data.data || []));
+          setSearchStatus('done');
+        } else {
+          setSearchError(message);
+          setSearchStatus('error');
+        }
+      } catch (err) {
+        if (cancelled) return;
+        console.error("Search error:", err);
+        setSearchError(NETWORK_ERROR);
+        setSearchStatus('error');
+      }
+    }, 500);
+
+    return () => {
+      cancelled = true;
+      clearTimeout(delay);
+    };
+  }, [searchQuery, mode, searchAttempt]);
 
   const handleSubmitEntry = async () => {
     if (!quantity || quantity <= 0) {
       setError("Please enter a valid quantity in grams.");
       return;
     }
+    setError(null);
     setLoading(true);
     try {
       const res = await fetch(`${API_BASE_URL}/users/me/food-entries`, {
@@ -85,16 +105,19 @@ export default function AddFoodModal({ isOpen, onClose, mealType, selectedDate, 
       if (res.ok) {
         onFoodAdded();
         handleClose();
-      } else { setError("Failed to add food entry."); }
+      } else if (res.status === 401) {
+        onSessionExpired();
+      } else { setError(await getApiErrorMessage(res)); }
     } catch (err) { 
       console.error(err);
-      setError("Network error."); 
+      setError(NETWORK_ERROR); 
     }
     finally { setLoading(false); }
   };
 
   const handleCreateFood = async (e) => {
     e.preventDefault();
+    setError(null);
     setLoading(true);
     try {
       const res = await fetch(`${API_BASE_URL}/foods`, {
@@ -113,8 +136,10 @@ export default function AddFoodModal({ isOpen, onClose, mealType, selectedDate, 
         setSelectedFood(createdFood);
         setMode('search');
         setNewFood({ name: '', calories: '', protein: '', carbs: '', fat: '' });
-      } else { setError("Failed to create food."); }
-    } catch { setError("Network error."); }
+      } else if (res.status === 401) {
+        onSessionExpired();
+      } else { setError(await getApiErrorMessage(res)); }
+    } catch { setError(NETWORK_ERROR); }
     finally { setLoading(false); }
   };
 
@@ -135,7 +160,7 @@ export default function AddFoodModal({ isOpen, onClose, mealType, selectedDate, 
         <h2 className="text-xl font-bold mb-6 capitalize">Add to {mealType}</h2>
 
         {error && (
-          <div className="mb-4 text-red-600 bg-red-50 border border-red-100 p-3 rounded-xl text-sm flex items-center gap-2">
+          <div role="alert" className="mb-4 text-red-600 bg-red-50 border border-red-100 p-3 rounded-xl text-sm flex items-center gap-2">
             <AlertCircle className="h-4 w-4"/>{error}
           </div>
         )}
@@ -165,7 +190,16 @@ export default function AddFoodModal({ isOpen, onClose, mealType, selectedDate, 
                       <span className="text-gray-500 text-xs bg-gray-50 px-2 py-1 rounded-md">{food.calories_100g} kcal / 100g</span>
                     </button>
                   ))}
-                  {searchQuery.length > 2 && searchResults.length === 0 && (
+                  {searchStatus === 'loading' && (
+                    <div role="status" className="text-center py-6 text-gray-500 text-sm">Searching...</div>
+                  )}
+                  {searchStatus === 'error' && (
+                    <div role="alert" className="text-center py-6 text-sm text-red-700">
+                      <p>{searchError}</p>
+                      <button type="button" onClick={() => setSearchAttempt((attempt) => attempt + 1)} className="mt-2 font-semibold text-[#2b2b2b] underline cursor-pointer">Try again</button>
+                    </div>
+                  )}
+                  {searchStatus === 'done' && searchResults.length === 0 && (
                     <div className="text-center py-6 text-gray-500 text-sm">No foods found.</div>
                   )}
                 </div>

@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, useRef } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import AddFoodModal from "./AddFoodModal";
 import MacroOverview from "./MacroOverview";
@@ -6,6 +6,39 @@ import WeeklyTrendsChart from "./WeeklyTrendsChart";
 import MacroDonutChart from "./MacroDonutChart";
 import MealDiary from "./MealDiary";
 import { API_BASE_URL } from "../../config/api";
+import { NETWORK_ERROR, getApiErrorMessage } from "../../lib/apiErrors";
+
+// Resolves to { data } or { error, status } so each section can fail on its own.
+const requestJson = async (path) => {
+  try {
+    const response = await fetch(`${API_BASE_URL}${path}`, {
+      headers: { "Authorization": `Bearer ${localStorage.getItem('access_token')}` },
+    });
+    if (!response.ok) {
+      return { status: response.status, error: await getApiErrorMessage(response) };
+    }
+    return { data: await response.json() };
+  } catch (err) {
+    console.error("Nutrition request failed:", err);
+    return { error: NETWORK_ERROR };
+  }
+};
+
+function LoadError({ title, message, onRetry }) {
+  return (
+    <div role="alert" className="h-full min-h-[220px] flex flex-col items-center justify-center rounded-xl border border-red-200 bg-red-50 p-6 text-center">
+      <p className="text-sm font-semibold text-[#2b2b2b]">{title}</p>
+      <p className="mt-1 text-sm text-red-700">{message}</p>
+      <button
+        type="button"
+        onClick={onRetry}
+        className="mt-4 rounded-lg border border-gray-200 bg-white px-4 py-2 text-sm font-medium text-[#2b2b2b] hover:bg-gray-50 transition-colors cursor-pointer"
+      >
+        Try again
+      </button>
+    </div>
+  );
+}
 
 // Local calendar date; toISOString() would give the UTC date.
 const toDateString = (date) =>
@@ -26,61 +59,40 @@ const shiftDate = (dateString, days) => {
   return toDateString(date);
 };
 
-export default function NutritionMealsPage() {
-  const [dashboardData, setDashboardData] = useState(null);
-  const [weeklyData, setWeeklyData] = useState(null);
+export default function NutritionMealsPage({ onSessionExpired }) {
+  const [daily, setDaily] = useState({});
+  const [weekly, setWeekly] = useState({});
+  const latestRequest = useRef(0);
   const [loading, setLoading] = useState(true);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [selectedMealType, setSelectedMealType] = useState('breakfast');
   const [selectedDate, setSelectedDate] = useState(() => toDateString(new Date()));
 
-  const getHeaders = useCallback(() => ({
-    "Authorization": `Bearer ${localStorage.getItem('access_token')}`,
-    "Content-Type": "application/json"
-  }), []);
-
   const fetchData = useCallback(async () => {
+    const requestId = ++latestRequest.current;
     setLoading(true);
 
-    try {
-      const [dashRes, weeklyRes] = await Promise.all([
-        fetch(`${API_BASE_URL}/users/me/dashboard?date=${selectedDate}`, {
-          headers: getHeaders(),
-        }),
-        fetch(`${API_BASE_URL}/users/me/dashboard/weekly?date=${selectedDate}`, {
-          headers: getHeaders(),
-        }),
-      ]);
+    const [dailyResult, weeklyResult] = await Promise.all([
+      requestJson(`/users/me/dashboard?date=${selectedDate}`),
+      requestJson(`/users/me/dashboard/weekly?date=${selectedDate}`),
+    ]);
 
-      if (dashRes.ok) {
-        setDashboardData(await dashRes.json());
-      } else {
-        console.error("Dashboard request failed:", dashRes.status, await dashRes.text());
-      }
+    // A newer date was selected while this request was running.
+    if (requestId !== latestRequest.current) return;
 
-      if (weeklyRes.ok) {
-        setWeeklyData(await weeklyRes.json());
-      } else {
-        console.error("Weekly dashboard request failed:", weeklyRes.status, await weeklyRes.text());
-      }
-    } catch (err) {
-      console.error("Error fetching data:", err);
-    } finally {
-      setLoading(false);
+    if (dailyResult.status === 401 || weeklyResult.status === 401) {
+      onSessionExpired();
+      return;
     }
-  }, [getHeaders, selectedDate]);
+
+    setDaily(dailyResult);
+    setWeekly(weeklyResult);
+    setLoading(false);
+  }, [onSessionExpired, selectedDate]);
 
   useEffect(() => {
     fetchData();
   }, [fetchData]);
-
-  if (loading) {
-    return (
-      <div className="h-full w-full flex items-center justify-center">
-        <div className="w-8 h-8 border-2 border-gray-200 border-t-[#00a97f] rounded-full animate-spin" />
-      </div>
-    );
-  }
 
   const today = toDateString(new Date());
   const diaryTitle =
@@ -93,7 +105,7 @@ export default function NutritionMealsPage() {
           year: "numeric",
         })}`;
 
-  const rawSummary = dashboardData?.summary;
+  const rawSummary = daily.data?.summary;
 
   const summary = {
     calories: rawSummary?.total_calories ?? 0,
@@ -102,7 +114,7 @@ export default function NutritionMealsPage() {
     fat: rawSummary?.total_fat_g ?? 0,
   };
 
-  const mealsArray = dashboardData?.meals || [];
+  const mealsArray = daily.data?.meals || [];
 
   const currentMealData =
     mealsArray.find((meal) => meal.meal_type === selectedMealType) || {
@@ -164,27 +176,42 @@ export default function NutritionMealsPage() {
         </div>
       </header>
 
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-8">
-        <div className="lg:col-span-2 flex flex-col gap-6">
-          <MacroOverview summary={summary} />
-          <WeeklyTrendsChart weeklyData={weeklyData} />
+      {loading ? (
+        <div role="status" aria-label="Loading nutrition data" className="flex-1 flex items-center justify-center">
+          <div className="w-8 h-8 border-2 border-gray-200 border-t-[#00a97f] rounded-full animate-spin" />
         </div>
-        <MacroDonutChart summary={summary} />
-      </div>
+      ) : daily.error ? (
+        <LoadError title="We couldn't load this day" message={daily.error} onRetry={fetchData} />
+      ) : (
+        <>
+          <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-8">
+            <div className="lg:col-span-2 flex flex-col gap-6">
+              <MacroOverview summary={summary} />
+              {weekly.error ? (
+                <LoadError title="We couldn't load the weekly chart" message={weekly.error} onRetry={fetchData} />
+              ) : (
+                <WeeklyTrendsChart weeklyData={weekly.data} />
+              )}
+            </div>
+            <MacroDonutChart summary={summary} />
+          </div>
 
-      <MealDiary 
-        title={diaryTitle}
-        currentMealData={currentMealData}
-        selectedMealType={selectedMealType}
-        setSelectedMealType={setSelectedMealType}
-        onOpenModal={() => setIsModalOpen(true)}
-      />
+          <MealDiary 
+            title={diaryTitle}
+            currentMealData={currentMealData}
+            selectedMealType={selectedMealType}
+            setSelectedMealType={setSelectedMealType}
+            onOpenModal={() => setIsModalOpen(true)}
+          />
+        </>
+      )}
 
       <AddFoodModal
         isOpen={isModalOpen}
         onClose={() => setIsModalOpen(false)}
         mealType={selectedMealType}
         selectedDate={selectedDate}
+        onSessionExpired={onSessionExpired}
         onFoodAdded={fetchData}
       />
     </div>
