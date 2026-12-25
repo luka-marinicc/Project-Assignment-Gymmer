@@ -1,5 +1,5 @@
 import { router, useLocalSearchParams } from 'expo-router';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   Keyboard,
   KeyboardAvoidingView,
@@ -17,6 +17,7 @@ import { Food } from 'types/food';
 import { MealType } from 'types/food-entry';
 import { createFoodEntry } from 'lib/food-entry';
 import { recognizeFoodImage } from 'lib/food-recognition';
+import { getManualFoodErrors, getQuantityError, parseDecimal } from 'utils/food-input';
 
 export default function FoodEntryModal() {
   const [query, setQuery] = useState('');
@@ -36,18 +37,45 @@ export default function FoodEntryModal() {
     fat_g_per_100g: '',
   });
 
+  const [showEntryErrors, setShowEntryErrors] = useState(false);
+  const [showManualFoodErrors, setShowManualFoodErrors] = useState(false);
+  const isSubmittingRef = useRef(false); // blocks a second tap before the button is disabled
+  const [isSubmitting, setIsSubmitting] = useState(false);
+
+  const foodError = selectedFood ? null : 'Select a food first.';
+  const quantityError = getQuantityError(quantityG);
+  const manualFoodErrors = getManualFoodErrors(manualFood);
+
   const { mealType } = useLocalSearchParams<{
     mealType: MealType;
   }>();
 
+  async function submit(action: () => Promise<void>) {
+    if (isSubmittingRef.current) return;
+    isSubmittingRef.current = true;
+    setIsSubmitting(true);
+
+    try {
+      await action();
+    } finally {
+      isSubmittingRef.current = false;
+      setIsSubmitting(false);
+    }
+  }
+
   async function handleCreateManualFood() {
+    if (Object.keys(manualFoodErrors).length > 0) {
+      setShowManualFoodErrors(true);
+      return;
+    }
+
     const createdFood = await createFood({
-      name: manualFood.name,
-      brand: manualFood.brand || undefined,
-      calories_per_100g: Number(manualFood.calories_per_100g),
-      protein_g_per_100g: Number(manualFood.protein_g_per_100g),
-      carbs_g_per_100g: Number(manualFood.carbs_g_per_100g),
-      fat_g_per_100g: Number(manualFood.fat_g_per_100g),
+      name: manualFood.name.trim(),
+      brand: manualFood.brand.trim() || undefined,
+      calories_per_100g: parseDecimal(manualFood.calories_per_100g),
+      protein_g_per_100g: parseDecimal(manualFood.protein_g_per_100g),
+      carbs_g_per_100g: parseDecimal(manualFood.carbs_g_per_100g),
+      fat_g_per_100g: parseDecimal(manualFood.fat_g_per_100g),
     });
 
     setSelectedFood(createdFood);
@@ -86,13 +114,14 @@ export default function FoodEntryModal() {
   }
 
   async function handleCreateEntry() {
-    if (!selectedFood || !quantityG) {
+    if (!selectedFood || quantityError) {
+      setShowEntryErrors(true);
       return;
     }
 
     await createFoodEntry({
       food_id: selectedFood.id,
-      quantity_g: Number(quantityG),
+      quantity_g: parseDecimal(quantityG),
       meal_type: mealType ?? 'unspecified',
       consumed_at: new Date().toISOString(),
     });
@@ -167,7 +196,9 @@ export default function FoodEntryModal() {
                 values={manualFood}
                 onChange={setManualFood}
                 onBack={() => setIsCreatingFood(false)}
-                onCreate={handleCreateManualFood}
+                errors={showManualFoodErrors ? manualFoodErrors : {}}
+                isSubmitting={isSubmitting}
+                onCreate={() => submit(handleCreateManualFood)}
               />
             ) : (
               <FoodEntrySearchForm
@@ -176,6 +207,9 @@ export default function FoodEntryModal() {
                 foods={foods}
                 selectedFood={selectedFood}
                 quantityG={quantityG}
+                foodError={showEntryErrors ? foodError : null}
+                quantityError={showEntryErrors && selectedFood ? quantityError : null}
+                isSubmitting={isSubmitting}
                 isSearching={isSearching}
                 isRecognizingFood={isRecognizingFood}
                 showFallbackActions={showFallbackActions}
@@ -191,9 +225,8 @@ export default function FoodEntryModal() {
                   setFoods([]);
                 }}
                 onQuantityChange={setQuantityG}
-                onScanBarcode={() => {}}
                 onCreateFoodManually={() => setIsCreatingFood(true)}
-                onCreateEntry={handleCreateEntry}
+                onCreateEntry={() => submit(handleCreateEntry)}
                 onPickFoodImage={handlePickFoodImage}
                 onTakeFoodPhoto={handleTakeFoodPhoto}
               />
