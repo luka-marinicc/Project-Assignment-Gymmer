@@ -54,11 +54,11 @@ export default function RecipeCard({ recipe, liked, onToggleLike, onClick }) {
         <div className="mt-auto flex items-center gap-4 text-xs font-semibold flex-wrap">
           <span className="flex items-center gap-1.5 bg-warning-soft text-warning-text px-3 py-1.5 rounded-lg border border-warning/30">
             <Flame className="w-3.5 h-3.5 text-warning-text" />
-            {recipe.calories || "--"} kcal
+            {recipe.calories ?? "--"} kcal
           </span>
           <span className="flex items-center gap-1.5 bg-success-soft text-accent-text px-3 py-1.5 rounded-lg border border-accent/20">
             <CheckCircle2 className="w-3.5 h-3.5" />
-            {recipe.protein || "--"}g Pro
+            {recipe.protein ?? "--"}g Pro
           </span>
         </div>
       </div>

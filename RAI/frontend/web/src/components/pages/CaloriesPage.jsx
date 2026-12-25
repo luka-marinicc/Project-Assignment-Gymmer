@@ -30,13 +30,13 @@ export default function CaloriesPage() {
 
           <ul className="mt-8 flex flex-col gap-4 w-full" style={{ fontFamily: "'Anonymous Pro', monospace" }}>
             <li className="flex items-start gap-3">
-              <p className="text-muted text-lg sm:text-xl"><span className="text-accent font-bold tracking-wide">Instant Logging :</span> Barcode scanning & quick add.</p>
+              <p className="text-muted text-lg sm:text-xl"><span className="text-accent font-bold tracking-wide">Instant Logging :</span> Search foods, add your own, or snap a photo in the mobile app.</p>
             </li>
             <li className="flex items-start gap-3">
               <p className="text-muted text-lg sm:text-xl"><span className="text-accent font-bold tracking-wide">Macro Tracking :</span> Protein, Carbs, Fats at a glance.</p>
             </li>
             <li className="flex items-start gap-3">
-              <p className="text-muted text-lg sm:text-xl"><span className="text-accent font-bold tracking-wide">Goal Setting :</span> Tailor targets to your specific journey.</p>
+              <p className="text-muted text-lg sm:text-xl"><span className="text-accent font-bold tracking-wide">Goal Setting :</span> Set calorie and macro targets in the mobile app.</p>
             </li>
           </ul>
           

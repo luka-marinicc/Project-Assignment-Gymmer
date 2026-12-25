@@ -33,7 +33,7 @@ export default function LandingPage() {
           </h1>
 
           <p className="text-lg md:text-xl text-muted max-w-2xl mb-12 font-medium tracking-wide">
-            Everything you need in one app. Plan your routines, track your runs, and monitor your nutrition seamlessly.
+            Record your walks and runs, log your meals, and find recipes. Your phone and the web share one account.
           </p>
 
           {/* Primary CTA */}

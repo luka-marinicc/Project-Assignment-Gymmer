@@ -20,12 +20,12 @@ export default function RecipeDetail({ recipe, liked, onToggleLike }) {
             <div className="flex items-center gap-4 bg-white px-5 py-3 rounded-2xl border border-line shadow-sm">
               <div className="flex items-center gap-2">
                 <Flame className="w-5 h-5 text-warning-text" />
-                <span className="text-lg font-bold text-text">{recipe.calories || "--"} <span className="text-sm font-medium text-text-muted">kcal</span></span>
+                <span className="text-lg font-bold text-text">{recipe.calories ?? "--"} <span className="text-sm font-medium text-text-muted">kcal</span></span>
               </div>
               <div className="w-px h-6 bg-line"></div>
               <div className="flex items-center gap-2">
                 <CheckCircle2 className="w-5 h-5 text-accent-text" />
-                <span className="text-lg font-bold text-text">{recipe.protein || "--"} <span className="text-sm font-medium text-text-muted">g protein</span></span>
+                <span className="text-lg font-bold text-text">{recipe.protein ?? "--"} <span className="text-sm font-medium text-text-muted">g protein</span></span>
               </div>
             </div>
 

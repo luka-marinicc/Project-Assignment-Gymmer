@@ -20,7 +20,7 @@ const categoryConfig = {
     bg: "bg-success-soft",
   },
   most_popular: {
-    label: "Most Popular",
+    label: "Featured",
     icon: Star,
     color: "text-warning-text",
     bg: "bg-warning-soft",

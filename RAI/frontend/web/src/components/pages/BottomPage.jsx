@@ -13,7 +13,7 @@ export default function BottomPage() {
               BROWSE RECIPES
             </h1>
             <p className="text-muted text-lg sm:text-xl leading-relaxed max-w-md" style={{ fontFamily: "'Anonymous Pro', monospace" }}>
-              Discover a library of healthy, easy to follow recipes that don't sacrifice flavor. From quick breakfasts to meal prep staples, find the inspiration you need to stay on track in the kitchen.
+              Browse high protein and featured recipes with ingredients, step by step instructions, calories, and protein. Save the ones you like to your collection.
             </p>
           </motion.div>
 
@@ -22,7 +22,7 @@ export default function BottomPage() {
               TRACK YOUR WORKOUT
             </h1>
             <p className="text-muted text-lg sm:text-xl leading-relaxed max-w-md" style={{ fontFamily: "'Anonymous Pro', monospace" }}>
-              Log every set, rep, and personal best with our intuitive tracker. Visualize your strength gains over time and stay consistent with structured routines tailored to your level.
+              Record outdoor workouts with GPS in the mobile app. Follow your steps and active time over 7 days, 30 days, or 12 months on the web dashboard.
             </p>
           </motion.div>
         </div>

@@ -1,12 +1,18 @@
 import { motion, AnimatePresence } from 'framer-motion';
-import { Calendar, Dumbbell, Clock, Flame, Share2, User, Footprints, Route } from 'lucide-react';
+import { Calendar, Clock, Share2, User, Footprints, Route } from 'lucide-react';
 
 export default function ActivityFeed({ activities, userData, onViewDetails }) {
   return (
     <div className="space-y-4">
       <h3 className="text-xs font-semibold text-text uppercase tracking-wider mb-2">
-        Recent Activities
+        Today's Activity
       </h3>
+
+      {activities.length === 0 && (
+        <p className="rounded-lg border border-dashed border-line bg-background p-6 text-center text-sm text-text-muted">
+          No activity synced today.
+        </p>
+      )}
 
       <AnimatePresence>
         {activities.map(activity => (
@@ -57,18 +63,14 @@ export default function ActivityFeed({ activities, userData, onViewDetails }) {
               </h3>
 
               <div className="flex flex-wrap gap-2 mb-3">
-                <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-background border border-line text-xs font-medium text-text">
-                  <Dumbbell className="w-3.5 h-3.5 text-accent-text" /> {activity.type}
-                </span>
-
-                {activity.steps > 0 && (
+                {activity.steps != null && (
                   <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-background border border-line text-xs font-medium text-text">
                     <Footprints className="w-3.5 h-3.5 text-accent-text" />{" "}
                     {activity.steps.toLocaleString()} steps
                   </span>
                 )}
 
-                {activity.distance_meters > 0 && (
+                {activity.distance_meters != null && (
                   <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-background border border-line text-xs font-medium text-text">
                     <Route className="w-3.5 h-3.5 text-accent-text" />{" "}
                     {(activity.distance_meters / 1000).toFixed(2)} km
@@ -76,15 +78,9 @@ export default function ActivityFeed({ activities, userData, onViewDetails }) {
                 )}
 
                 <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-background border border-line text-xs font-medium text-text">
-                  <Clock className="w-3.5 h-3.5 text-accent-text" /> {activity.duration}
+                  <Clock className="w-3.5 h-3.5 text-accent-text" /> {activity.duration} active
                 </span>
 
-                {activity.calories > 0 && (
-                  <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-background border border-line text-xs font-medium text-text">
-                    <Flame className="w-3.5 h-3.5 text-danger-text" />{" "}
-                    {activity.calories} kcal
-                  </span>
-                )}
               </div>
 
               {activity.description && (

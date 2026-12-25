@@ -17,28 +17,28 @@ export default function AuthSidebar() {
           <Camera className="text-accent h-6 w-6 shrink-0 mt-1" />
           <div>
             <h3 className="text-text-on-dark font-medium mb-1">Snap & Track Nutrition</h3>
-            <p className="text-sm text-muted leading-relaxed">Instantly log your meals with real-time AI food recognition. Just take a picture, and we'll calculate the calories for you.</p>
+            <p className="text-sm text-muted leading-relaxed">Take a photo of your meal in the mobile app to get food suggestions. Choose a match and enter the amount to log its calories and macros.</p>
           </div>
         </div>
         <div className="flex gap-4">
           <Activity className="text-accent h-6 w-6 shrink-0 mt-1" />
           <div>
-            <h3 className="text-text-on-dark font-medium mb-1">Universal Activity Sync</h3>
-            <p className="text-sm text-muted leading-relaxed">Manage your workouts seamlessly by connecting to your smartwatches and wearable devices, keeping all your data in one place.</p>
+            <h3 className="text-text-on-dark font-medium mb-1">Activity Sync</h3>
+            <p className="text-sm text-muted leading-relaxed">Steps, distance, and active time recorded on your phone appear on your web dashboard.</p>
           </div>
         </div>
         <div className="flex gap-4">
           <ChefHat className="text-accent h-6 w-6 shrink-0 mt-1" />
           <div>
-            <h3 className="text-text-on-dark font-medium mb-1">Endless Recipe Inspiration</h3>
-            <p className="text-sm text-muted leading-relaxed">Browse a diverse library of delicious, goal-oriented recipes tailored to fit your macros and dietary preferences.</p>
+            <h3 className="text-text-on-dark font-medium mb-1">Recipe Inspiration</h3>
+            <p className="text-sm text-muted leading-relaxed">Browse high protein and featured recipes with calories and protein, and save the ones you like.</p>
           </div>
         </div>
         <div className="flex gap-4">
           <Route className="text-accent h-6 w-6 shrink-0 mt-1" />
           <div>
-            <h3 className="text-text-on-dark font-medium mb-1">Map, Run, and Connect</h3>
-            <p className="text-sm text-muted leading-relaxed">Track your outdoor routes with precision mapping, analyze your pace, and share your fitness journey with an active community.</p>
+            <h3 className="text-text-on-dark font-medium mb-1">Map Your Runs</h3>
+            <p className="text-sm text-muted leading-relaxed">Follow your outdoor route on a map and see your distance and average pace in the mobile app.</p>
           </div>
         </div>
       </div>

@@ -1,5 +1,5 @@
 import { motion, AnimatePresence } from 'framer-motion';
-import { X, Calendar, Dumbbell, Clock, Flame, Footprints, Route } from 'lucide-react';
+import { X, Calendar, Clock, Footprints, Route } from 'lucide-react';
 import Dialog from '../ui/Dialog';
 
 export default function ActivityDetailsModal({ activity, onClose }) {
@@ -58,13 +58,7 @@ export default function ActivityDetailsModal({ activity, onClose }) {
                   <Calendar className="w-3.5 h-3.5" /> {activity.date}
                 </p>
   
-                <div className="grid grid-cols-2 md:grid-cols-5 gap-4 mb-6">
-                  <div className="bg-background p-3 rounded-lg border border-line flex flex-col items-center justify-center">
-                    <Dumbbell className="w-5 h-5 text-accent-text mb-1" />
-                    <span className="text-xs text-text-muted">Type</span>
-                    <span className="text-sm font-semibold">{activity.type}</span>
-                  </div>
-  
+                <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
                   <div className="bg-background p-3 rounded-lg border border-line flex flex-col items-center justify-center">
                     <Footprints className="w-5 h-5 text-accent-text mb-1" />
                     <span className="text-xs text-text-muted">Steps</span>
@@ -77,34 +71,15 @@ export default function ActivityDetailsModal({ activity, onClose }) {
                     <Route className="w-5 h-5 text-accent-text mb-1" />
                     <span className="text-xs text-text-muted">Distance</span>
                     <span className="text-sm font-semibold">
-                      {activity.distance_meters
-                        ? `${(activity.distance_meters / 1000).toFixed(2)} km`
-                        : "0 km"}
+                      {(activity.distance_meters / 1000).toFixed(2)} km
                     </span>
                   </div>
   
                   <div className="bg-background p-3 rounded-lg border border-line flex flex-col items-center justify-center">
                     <Clock className="w-5 h-5 text-accent-text mb-1" />
-                    <span className="text-xs text-text-muted">Duration</span>
+                    <span className="text-xs text-text-muted">Active time</span>
                     <span className="text-sm font-semibold">{activity.duration}</span>
                   </div>
-  
-                  <div className="bg-background p-3 rounded-lg border border-line flex flex-col items-center justify-center">
-                    <Flame className="w-5 h-5 text-danger-text mb-1" />
-                    <span className="text-xs text-text-muted">Calories</span>
-                    <span className="text-sm font-semibold">
-                      {activity.calories || 0}
-                    </span>
-                  </div>
-                </div>
-  
-                <div>
-                  <h4 className="text-xs font-semibold text-text uppercase tracking-wider mb-2">
-                    Workout Notes
-                  </h4>
-                  <p className="text-sm text-text-muted leading-relaxed bg-background p-4 rounded-lg border border-line">
-                    {activity.description || "No notes provided for this session."}
-                  </p>
                 </div>
               </div>
             </motion.div>

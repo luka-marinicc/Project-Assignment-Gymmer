@@ -6,53 +6,9 @@ import MacroOverview from "./MacroOverview";
 import WeeklyTrendsChart from "./WeeklyTrendsChart";
 import MacroDonutChart from "./MacroDonutChart";
 import MealDiary from "./MealDiary";
-import { API_BASE_URL } from "../../config/api";
-import { NETWORK_ERROR, getApiErrorMessage } from "../../lib/apiErrors";
-
-// Resolves to { data } or { error, status } so each section can fail on its own.
-const requestJson = async (path) => {
-  try {
-    const response = await fetch(`${API_BASE_URL}${path}`, {
-      headers: { "Authorization": `Bearer ${localStorage.getItem('access_token')}` },
-    });
-    if (!response.ok) {
-      return { status: response.status, error: await getApiErrorMessage(response) };
-    }
-    return { data: await response.json() };
-  } catch (err) {
-    console.error("Nutrition request failed:", err);
-    return { error: NETWORK_ERROR };
-  }
-};
-
-function LoadError({ title, message, onRetry }) {
-  return (
-    <div role="alert" className="h-full min-h-[220px] flex flex-col items-center justify-center rounded-xl border border-danger/30 bg-danger-soft p-6 text-center">
-      <p className="text-sm font-semibold text-text">{title}</p>
-      <p className="mt-1 text-sm text-danger-text">{message}</p>
-      <button
-        type="button"
-        onClick={onRetry}
-        className="mt-4 rounded-lg border border-line bg-white px-4 py-2 text-sm font-medium text-text hover:bg-background transition-colors cursor-pointer"
-      >
-        Try again
-      </button>
-    </div>
-  );
-}
-
-// Local calendar date; toISOString() would give the UTC date.
-const toDateString = (date) =>
-  [
-    String(date.getFullYear()).padStart(4, "0"),
-    String(date.getMonth() + 1).padStart(2, "0"),
-    String(date.getDate()).padStart(2, "0"),
-  ].join("-");
-
-const parseDate = (dateString) => {
-  const [year, month, day] = dateString.split("-").map(Number);
-  return new Date(year, month - 1, day);
-};
+import LoadError from "../ui/LoadError";
+import { parseDate, toDateString } from "../../lib/dates";
+import { requestJson } from "../../lib/requestJson";
 
 const shiftDate = (dateString, days) => {
   const date = parseDate(dateString);
@@ -115,15 +71,6 @@ export default function NutritionMealsPage() {
           day: "numeric",
           year: "numeric",
         })}`;
-
-  const rawSummary = daily.data?.summary;
-
-  const summary = {
-    calories: rawSummary?.total_calories ?? 0,
-    protein: rawSummary?.total_protein_g ?? 0,
-    carbs: rawSummary?.total_carbs_g ?? 0,
-    fat: rawSummary?.total_fat_g ?? 0,
-  };
 
   const mealsArray = daily.data?.meals || [];
 
@@ -197,14 +144,14 @@ export default function NutritionMealsPage() {
         <>
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-8">
             <div className="lg:col-span-2 min-w-0 flex flex-col gap-6">
-              <MacroOverview summary={summary} />
+              <MacroOverview dashboard={daily.data} isToday={selectedDate === today} />
               {weekly.error ? (
                 <LoadError title="We couldn't load the weekly chart" message={weekly.error} onRetry={fetchData} />
               ) : (
-                <WeeklyTrendsChart weeklyData={weekly.data} />
+                <WeeklyTrendsChart week={weekly.data} today={today} />
               )}
             </div>
-            <MacroDonutChart summary={summary} />
+            <MacroDonutChart summary={daily.data.summary} />
           </div>
 
           <MealDiary 
