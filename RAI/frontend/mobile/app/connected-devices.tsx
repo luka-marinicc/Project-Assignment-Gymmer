@@ -39,7 +39,7 @@ function DeviceCard({ device }: { device: any }) {
         <Text className="mt-1 text-sm text-muted">Type: {device.device_type}</Text>
 
         {device.is_active ? (
-          <Text className="mt-1 text-xs font-semibold text-accent">Active</Text>
+          <Text className="mt-1 text-xs font-semibold text-accentLight">Active</Text>
         ) : (
           <Text className="mt-1 text-xs text-muted">Registered</Text>
         )}
@@ -133,18 +133,18 @@ export default function ConnectedDevicesScreen() {
         </View>
       ) : (
         <ScrollView className="flex-1 px-6 pt-4">
-          <Text className="mb-6 text-muted">Manage your connected devices and status.</Text>
+          <Text className="mb-6 text-textMuted">Manage your connected devices and status.</Text>
 
           <Text className="mb-3 text-lg font-bold text-text">Currently Active Devices</Text>
           {activeDevices.length === 0 ? (
-            <Text className="mb-6 text-muted">There are currently no active devices.</Text>
+            <Text className="mb-6 text-textMuted">There are currently no active devices.</Text>
           ) : (
             activeDevices.map((device: any) => <DeviceCard key={device.id} device={device} />)
           )}
 
           <Text className="mb-3 mt-4 text-lg font-bold text-text">Registered Devices</Text>
           {registeredDevices.length === 0 ? (
-            <Text className="mt-2 text-muted">No other registered devices.</Text>
+            <Text className="mt-2 text-textMuted">No other registered devices.</Text>
           ) : (
             registeredDevices.map((device: any) => <DeviceCard key={device.id} device={device} />)
           )}

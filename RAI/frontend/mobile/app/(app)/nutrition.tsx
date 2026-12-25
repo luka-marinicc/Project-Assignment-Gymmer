@@ -67,7 +67,7 @@ export default function NutritionScreen() {
     return (
       <SafeAreaView className="flex-1 items-center justify-center bg-background">
         <ActivityIndicator />
-        <Text className="mt-4 text-muted">Loading dashboard...</Text>
+        <Text className="mt-4 text-textMuted">Loading dashboard...</Text>
       </SafeAreaView>
     );
   }
@@ -99,7 +99,7 @@ export default function NutritionScreen() {
         <View className="mb-8">
           <Text className="text-4xl font-bold text-text">Today&apos;s Nutrition</Text>
 
-          <Text className="mt-3 text-base text-muted">
+          <Text className="mt-3 text-base text-textMuted">
             Track your daily calorie and macro progress.
           </Text>
         </View>
@@ -156,18 +156,18 @@ export default function NutritionScreen() {
                 </Text>
 
                 <View className="mt-3 flex-row flex-wrap gap-4">
-                  <Text className="text-sm text-muted">{meal.total_calories} kcal</Text>
-                  <Text className="text-sm text-muted">P {meal.total_protein_g}g</Text>
-                  <Text className="text-sm text-muted">C {meal.total_carbs_g}g</Text>
-                  <Text className="text-sm text-muted">F {meal.total_fat_g}g</Text>
+                  <Text className="text-sm text-textMuted">{meal.total_calories} kcal</Text>
+                  <Text className="text-sm text-textMuted">P {meal.total_protein_g}g</Text>
+                  <Text className="text-sm text-textMuted">C {meal.total_carbs_g}g</Text>
+                  <Text className="text-sm text-textMuted">F {meal.total_fat_g}g</Text>
                 </View>
 
-                <Text className="mt-3 text-xs font-medium text-accent">View details</Text>
+                <Text className="mt-3 text-xs font-medium text-accentText">View details</Text>
 
                 <View className="mb-4 mt-3 h-px bg-muted/40" />
 
                 <View className="flex-row items-center justify-between">
-                  <Text className="text-sm text-muted">Entries: {meal.entry_count}</Text>
+                  <Text className="text-sm text-textMuted">Entries: {meal.entry_count}</Text>
 
                   <TouchableOpacity
                     onPress={() =>
@@ -178,7 +178,7 @@ export default function NutritionScreen() {
                         },
                       })
                     }>
-                    <Text className="text-sm font-semibold text-accent">Add Entry</Text>
+                    <Text className="text-sm font-semibold text-accentText">Add Entry</Text>
                   </TouchableOpacity>
                 </View>
               </TouchableOpacity>
@@ -193,22 +193,22 @@ export default function NutritionScreen() {
               subtitle="Nutrition totals across the current week.">
               <View className="gap-4">
                 <View className="mb-5 rounded-2xl border border-accent bg-accent/10 p-5">
-                  <Text className="text-sm font-semibold text-accent">Weekly adherence</Text>
+                  <Text className="text-sm font-semibold text-accentText">Weekly adherence</Text>
 
                   <Text className="mt-2 text-4xl font-bold text-text">
                     {weeklyTrendDisplay.summary.overallAdherencePercent}%
                   </Text>
 
-                  <Text className="mt-2 text-sm text-muted">
+                  <Text className="mt-2 text-sm text-textMuted">
                     {weeklyTrendDisplay.summary.targetHitDays} / 7 days near target
                   </Text>
 
                   <View className="mt-4 flex-row gap-4">
-                    <Text className="text-sm text-muted">
+                    <Text className="text-sm text-textMuted">
                       Avg {weeklyTrendDisplay.summary.averageCalories} kcal
                     </Text>
 
-                    <Text className="text-sm text-muted">
+                    <Text className="text-sm text-textMuted">
                       Avg P {weeklyTrendDisplay.summary.averageProtein}g
                     </Text>
                   </View>
@@ -220,7 +220,7 @@ export default function NutritionScreen() {
                     <View className="mb-3 flex-row items-center justify-between">
                       <Text className="w-10 font-semibold text-text">{day.shortLabel}</Text>
 
-                      <Text className="text-sm font-semibold text-accent">
+                      <Text className="text-sm font-semibold text-accentText">
                         {day.adherencePercent}%
                       </Text>
                     </View>
@@ -235,10 +235,10 @@ export default function NutritionScreen() {
                     </View>
 
                     <View className="mt-3 flex-row flex-wrap gap-4">
-                      <Text className="text-sm text-muted">{day.calories} kcal</Text>
-                      <Text className="text-sm text-muted">P {day.protein}g</Text>
-                      <Text className="text-sm text-muted">C {day.carbs}g</Text>
-                      <Text className="text-sm text-muted">F {day.fats}g</Text>
+                      <Text className="text-sm text-textMuted">{day.calories} kcal</Text>
+                      <Text className="text-sm text-textMuted">P {day.protein}g</Text>
+                      <Text className="text-sm text-textMuted">C {day.carbs}g</Text>
+                      <Text className="text-sm text-textMuted">F {day.fats}g</Text>
                     </View>
                   </View>
                 ))}

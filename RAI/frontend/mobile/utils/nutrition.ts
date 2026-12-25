@@ -18,19 +18,19 @@ export function getTargetStatusColors(percent: number) {
       return {
         borderColor: colors.success,
         backgroundColor: colors.successSoft,
-        textColor: colors.success,
+        textColor: colors.accentText,
       };
     case 'warning':
       return {
         borderColor: colors.warning,
         backgroundColor: colors.warningSoft,
-        textColor: colors.warning,
+        textColor: colors.warningText,
       };
     case 'danger':
       return {
         borderColor: colors.danger,
         backgroundColor: colors.dangerSoft,
-        textColor: colors.danger,
+        textColor: colors.dangerText,
       };
   }
 }

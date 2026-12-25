@@ -2,7 +2,7 @@ import { createContext, useContext, useEffect, useRef, useState } from 'react';
 import { AppState, AppStateStatus } from 'react-native';
 import { Apple, Route, UserRound } from 'lucide-react-native';
 import { Tabs } from 'expo-router';
-import { layout } from 'constants/theme';
+import { colors, layout } from 'constants/theme';
 import * as Notifications from 'expo-notifications';
 import { getAuthToken, getCurrentUser } from 'lib/auth';
 import { connectMqtt, sendHeartbeat, disconnectMqtt } from 'lib/mqtt';
@@ -63,7 +63,7 @@ export default function AppLayout() {
 
       const user = await getCurrentUser(token);
       const currentUserId = (user as any).id || 'unknown_user';
-      setData((prev) => ({ ...prev, userId: currentUserId, deviceId, }));
+      setData((prev) => ({ ...prev, userId: currentUserId, deviceId }));
 
       await initMqtt(currentUserId);
 
@@ -114,7 +114,8 @@ export default function AppLayout() {
       <Tabs
         screenOptions={{
           headerShown: false,
-          tabBarActiveTintColor: '#00a97f',
+          tabBarActiveTintColor: colors.accentText,
+          tabBarInactiveTintColor: colors.textMuted,
           tabBarStyle: {
             height: layout.floatingTabBarHeight,
             backgroundColor: 'rgba(255,255,255,0.8)',

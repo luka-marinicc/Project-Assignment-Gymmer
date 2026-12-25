@@ -117,7 +117,7 @@ export default function EditProfileScreen() {
 
       <ScrollView className="flex-1 px-6 pt-4" showsVerticalScrollIndicator={false}>
         <View className="mb-6">
-          <Text className="text-base text-muted">
+          <Text className="text-base text-textMuted">
             Update your body stats to recalculate your nutrition targets.
           </Text>
         </View>

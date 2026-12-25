@@ -306,7 +306,7 @@ export default function ActivityScreen() {
   if (!userId || !isReady) {
     return (
       <SafeAreaView className="flex-1 items-center justify-center bg-background">
-        <Text className="text-lg text-muted">Syncing device sensors...</Text>
+        <Text className="text-lg text-textMuted">Syncing device sensors...</Text>
       </SafeAreaView>
     );
   }
@@ -323,7 +323,7 @@ export default function ActivityScreen() {
         showsVerticalScrollIndicator={false}>
         <View className="mb-8">
           <Text className="text-4xl font-bold text-text">Live Activity</Text>
-          <Text className="mt-3 text-base text-muted">
+          <Text className="mt-3 text-base text-textMuted">
             Track real-time movement, GPS location, and connected devices.
           </Text>
         </View>
@@ -440,7 +440,7 @@ export default function ActivityScreen() {
               <Text className="mb-3 font-semibold text-text">
                 Currently active devices: {activeDevicesCount}
               </Text>
-              <Text className="mt-3 text-xs text-muted/60">User ID: {userId}</Text>
+              <Text className="mt-3 text-xs text-textMuted">User ID: {userId}</Text>
             </View>
           </DashboardSectionCard>
         </View>

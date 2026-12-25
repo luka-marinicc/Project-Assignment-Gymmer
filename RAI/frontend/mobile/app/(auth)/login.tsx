@@ -50,7 +50,7 @@ export default function LoginScreen() {
 
           <Text className="text-4xl font-bold text-text">Welcome back</Text>
 
-          <Text className="mt-3 text-center text-base text-muted">
+          <Text className="mt-3 text-center text-base text-textMuted">
             Sign in to continue tracking your nutrition and live activities.
           </Text>
         </View>
@@ -75,9 +75,9 @@ export default function LoginScreen() {
           <PrimaryButton title="Log in" onPress={handleLogin} />
 
           <View className="mt-6 flex-row justify-center">
-            <Text className="text-muted">Don&apos;t have an account? </Text>
+            <Text className="text-textMuted">Don&apos;t have an account? </Text>
 
-            <Link href="/(auth)/register" className="font-semibold text-accent">
+            <Link href="/(auth)/register" className="font-semibold text-accentText">
               Register
             </Link>
           </View>

@@ -164,7 +164,7 @@ export default function NotificationsScreen() {
 
         <View className="mt-8">
           {error && (
-            <Text accessibilityRole="alert" className="mb-4 text-sm text-danger">
+            <Text accessibilityRole="alert" className="mb-4 text-sm text-dangerText">
               {error}
             </Text>
           )}

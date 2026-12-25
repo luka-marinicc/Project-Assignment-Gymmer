@@ -94,7 +94,7 @@ export default function ProfileSetupScreen() {
         showsVerticalScrollIndicator={false}>
         <View className="mb-8">
           <Text className="text-4xl font-bold text-text">Complete profile</Text>
-          <Text className="mt-3 text-base text-muted">
+          <Text className="mt-3 text-base text-textMuted">
             Add your body stats so Gymmer can calculate your nutrition targets.
           </Text>
         </View>

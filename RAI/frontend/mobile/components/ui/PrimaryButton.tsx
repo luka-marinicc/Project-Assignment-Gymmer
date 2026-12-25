@@ -8,8 +8,8 @@ type PrimaryButtonProps = {
 };
 
 const variants = {
-  primary: 'bg-accent active:bg-accentHover',
-  danger: 'bg-danger active:bg-dangerHover',
+  primary: { button: 'bg-accent active:bg-accentLight', label: 'text-text' },
+  danger: { button: 'bg-dangerHover active:bg-dangerText', label: 'text-white' },
 };
 
 export default function PrimaryButton({
@@ -23,8 +23,8 @@ export default function PrimaryButton({
       onPress={onPress}
       disabled={disabled}
       accessibilityRole="button"
-      className={`items-center rounded-xl py-4 ${variants[variant]} ${disabled ? 'opacity-50' : ''}`}>
-      <Text className="text-base font-semibold text-textOnDark">{title}</Text>
+      className={`items-center rounded-xl py-4 ${variants[variant].button} ${disabled ? 'opacity-50' : ''}`}>
+      <Text className={`text-base font-semibold ${variants[variant].label}`}>{title}</Text>
     </Pressable>
   );
 }

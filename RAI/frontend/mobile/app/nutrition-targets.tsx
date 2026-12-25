@@ -74,7 +74,7 @@ export default function NutritionTargetsScreen() {
         </View>
       ) : (
         <ScrollView className="flex-1 px-6 pt-4">
-          <Text className="mb-6 text-muted">Set your daily macro and calorie goals.</Text>
+          <Text className="mb-6 text-textMuted">Set your daily macro and calorie goals.</Text>
 
           <View className="gap-4 rounded-3xl border border-muted bg-card p-6">
             {[

@@ -94,7 +94,7 @@ export default function ProfileScreen() {
         showsVerticalScrollIndicator={false}>
         <View className="mb-8">
           <Text className="text-4xl font-bold text-text">Profile</Text>
-          <Text className="mt-3 text-base text-muted">
+          <Text className="mt-3 text-base text-textMuted">
             Manage your Gymmer account, goals, and app preferences.
           </Text>
         </View>
@@ -141,7 +141,7 @@ export default function ProfileScreen() {
 
                     <View className="flex-1">
                       <Text className="font-semibold text-text">{item.label}</Text>
-                      <Text className="mt-1 text-sm text-muted">{item.description}</Text>
+                      <Text className="mt-1 text-sm text-textMuted">{item.description}</Text>
                     </View>
                   </TouchableOpacity>
                 );
@@ -168,7 +168,7 @@ export default function ProfileScreen() {
 
                     <View className="flex-1">
                       <Text className="font-semibold text-text">{item.label}</Text>
-                      <Text className="mt-1 text-sm text-muted">{item.description}</Text>
+                      <Text className="mt-1 text-sm text-textMuted">{item.description}</Text>
                     </View>
                   </TouchableOpacity>
                 );

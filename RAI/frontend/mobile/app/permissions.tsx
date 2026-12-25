@@ -86,7 +86,6 @@ export default function PermissionsScreen() {
                 onPress={
                   status === 'granted' ? () => Linking.openSettings() : handleRequestPermission
                 }
-                variant={status === 'granted' ? 'secondary' : 'default'}
               />
             </View>
           </DashboardSectionCard>

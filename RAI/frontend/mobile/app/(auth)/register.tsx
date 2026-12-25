@@ -52,7 +52,7 @@ export default function RegisterScreen() {
 
           <Text className="text-4xl font-bold text-text">Create account</Text>
 
-          <Text className="mt-3 text-center text-base text-muted">
+          <Text className="mt-3 text-center text-base text-textMuted">
             Join Gymmer Live and start tracking nutrition and activities.
           </Text>
         </View>
@@ -92,9 +92,9 @@ export default function RegisterScreen() {
           <PrimaryButton title="Register" onPress={handleRegister} />
 
           <View className="mt-6 flex-row justify-center">
-            <Text className="text-muted">Already have an account? </Text>
+            <Text className="text-textMuted">Already have an account? </Text>
 
-            <Link href="/(auth)/login" className="font-semibold text-accent">
+            <Link href="/(auth)/login" className="font-semibold text-accentText">
               Log in
             </Link>
           </View>

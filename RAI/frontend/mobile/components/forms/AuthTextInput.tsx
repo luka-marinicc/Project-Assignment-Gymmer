@@ -1,5 +1,7 @@
 import { Text, TextInput, View } from 'react-native';
 
+import { colors } from 'constants/theme';
+
 type AuthTextInputProps = {
   label: string;
   placeholder: string;
@@ -26,7 +28,7 @@ export default function AuthTextInput({
       <TextInput
         className="rounded-xl border border-muted bg-white px-4 py-4 text-text"
         placeholder={placeholder}
-        placeholderTextColor="#c5c5c5"
+        placeholderTextColor={colors.textMuted}
         value={value}
         onChangeText={onChangeText}
         secureTextEntry={secureTextEntry}

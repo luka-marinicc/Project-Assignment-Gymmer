@@ -29,7 +29,7 @@ export default function DashboardStatCard({
         borderColor: statusColors?.borderColor ?? 'transparent',
       }}>
       <View className="mb-4 flex-row items-center justify-between">
-        <Text className="text-sm font-medium text-muted">{title}</Text>
+        <Text className="text-sm font-medium text-textMuted">{title}</Text>
 
         {icon ? <View className="rounded-2xl bg-accent/10 p-2">{icon}</View> : null}
       </View>
@@ -37,12 +37,12 @@ export default function DashboardStatCard({
       <Text
         className="text-3xl font-bold"
         style={{
-          color: statusColors?.textColor ?? colors.muted,
+          color: statusColors?.textColor ?? colors.textMuted,
         }}>
         {value}
       </Text>
 
-      {description ? <Text className="mt-2 text-sm text-muted">{description}</Text> : null}
+      {description ? <Text className="mt-2 text-sm text-textMuted">{description}</Text> : null}
     </View>
   );
 }

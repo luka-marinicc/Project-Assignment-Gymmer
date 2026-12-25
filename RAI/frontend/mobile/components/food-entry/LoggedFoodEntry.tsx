@@ -3,6 +3,7 @@ import { Alert, Text, TextInput, TouchableOpacity, View } from 'react-native';
 
 import FormError from 'components/ui/FormError';
 import PrimaryButton from 'components/ui/PrimaryButton';
+import { colors } from 'constants/theme';
 import { deleteFoodEntry, updateFoodEntry } from 'lib/food-entry';
 import { DashboardEntry } from 'types/dashboard';
 import { Food } from 'types/food';
@@ -70,15 +71,15 @@ export default function LoggedFoodEntry({ entry, food, onChanged }: LoggedFoodEn
     <View className="rounded-2xl border border-muted bg-background p-4">
       <Text className="font-semibold text-text">{name}</Text>
 
-      <Text className="mt-1 text-sm text-muted">
+      <Text className="mt-1 text-sm text-textMuted">
         {food?.brand ?? 'Unknown brand'} · {entry.quantity_g}g
       </Text>
 
       <View className="mt-3 flex-row flex-wrap gap-4">
-        <Text className="text-sm text-muted">{entry.calories} kcal</Text>
-        <Text className="text-sm text-muted">P {entry.protein_g}g</Text>
-        <Text className="text-sm text-muted">C {entry.carbs_g}g</Text>
-        <Text className="text-sm text-muted">F {entry.fat_g}g</Text>
+        <Text className="text-sm text-textMuted">{entry.calories} kcal</Text>
+        <Text className="text-sm text-textMuted">P {entry.protein_g}g</Text>
+        <Text className="text-sm text-textMuted">C {entry.carbs_g}g</Text>
+        <Text className="text-sm text-textMuted">F {entry.fat_g}g</Text>
       </View>
 
       {quantityG === null ? (
@@ -92,7 +93,7 @@ export default function LoggedFoodEntry({ entry, food, onChanged }: LoggedFoodEn
             hitSlop={12}
             accessibilityRole="button"
             accessibilityLabel={`Edit ${name}`}>
-            <Text className="text-sm font-semibold text-accent">Edit</Text>
+            <Text className="text-sm font-semibold text-accentText">Edit</Text>
           </TouchableOpacity>
 
           <TouchableOpacity
@@ -101,7 +102,7 @@ export default function LoggedFoodEntry({ entry, food, onChanged }: LoggedFoodEn
             hitSlop={12}
             accessibilityRole="button"
             accessibilityLabel={`Delete ${name}`}>
-            <Text className="text-sm font-semibold text-danger">
+            <Text className="text-sm font-semibold text-dangerText">
               {isBusy ? 'Deleting...' : 'Delete'}
             </Text>
           </TouchableOpacity>
@@ -118,7 +119,7 @@ export default function LoggedFoodEntry({ entry, food, onChanged }: LoggedFoodEn
             autoFocus
             accessibilityLabel={`Quantity of ${name} in grams`}
             placeholder="Quantity (g)"
-            placeholderTextColor="#c5c5c5"
+            placeholderTextColor={colors.textMuted}
             keyboardType="decimal-pad"
             className="rounded-xl border border-muted bg-white px-4 py-4 text-text"
           />
@@ -136,7 +137,7 @@ export default function LoggedFoodEntry({ entry, food, onChanged }: LoggedFoodEn
             }}
             disabled={isBusy}
             accessibilityRole="button">
-            <Text className="text-center text-sm font-semibold text-accent">Cancel</Text>
+            <Text className="text-center text-sm font-semibold text-accentText">Cancel</Text>
           </TouchableOpacity>
         </View>
       )}

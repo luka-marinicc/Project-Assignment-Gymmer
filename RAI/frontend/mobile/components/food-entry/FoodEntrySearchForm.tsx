@@ -3,6 +3,7 @@ import { Text, TextInput, TouchableOpacity, View } from 'react-native';
 
 import FormError from 'components/ui/FormError';
 import PrimaryButton from 'components/ui/PrimaryButton';
+import { colors } from 'constants/theme';
 import { Food } from 'types/food';
 import { MealType } from 'types/food-entry';
 
@@ -64,7 +65,7 @@ export default function FoodEntrySearchForm({
       <View className="mb-6">
         <Text className="text-2xl font-bold text-text">Add Food Entry</Text>
 
-        <Text className="mt-2 text-sm text-muted">Logging for {formatMealType(mealType)}</Text>
+        <Text className="mt-2 text-sm text-textMuted">Logging for {formatMealType(mealType)}</Text>
       </View>
 
       <View className="mb-5">
@@ -75,7 +76,7 @@ export default function FoodEntrySearchForm({
           onChangeText={onQueryChange}
           editable={!isRecognizingFood}
           placeholder="Chicken breast..."
-          placeholderTextColor="#c5c5c5"
+          placeholderTextColor={colors.textMuted}
           className="rounded-xl border border-muted bg-background px-4 py-4 text-text"
         />
 
@@ -86,7 +87,7 @@ export default function FoodEntrySearchForm({
               disabled={isRecognizingFood}
               className="flex-1 flex-row items-center justify-center gap-2 rounded-xl border border-accent bg-accent/10 px-4 py-3 active:bg-accent/20">
               <ImagePlus size={18} color="#00a97f" />
-              <Text className="text-sm font-semibold text-accent">
+              <Text className="text-sm font-semibold text-accentText">
                 {isRecognizingFood ? 'Recognizing...' : 'Gallery'}
               </Text>
             </TouchableOpacity>
@@ -96,13 +97,13 @@ export default function FoodEntrySearchForm({
               disabled={isRecognizingFood}
               className="flex-1 flex-row items-center justify-center gap-2 rounded-xl border border-accent bg-accent/10 px-4 py-3 active:bg-accent/20">
               <Camera size={18} color="#00a97f" />
-              <Text className="text-sm font-semibold text-accent">Camera</Text>
+              <Text className="text-sm font-semibold text-accentText">Camera</Text>
             </TouchableOpacity>
           </View>
         </View>
 
         <View className="mt-3 gap-2">
-          {isSearching ? <Text className="text-sm text-muted">Searching...</Text> : null}
+          {isSearching ? <Text className="text-sm text-textMuted">Searching...</Text> : null}
 
           {foods.map((food) => (
             <TouchableOpacity
@@ -111,23 +112,25 @@ export default function FoodEntrySearchForm({
               className="rounded-xl border border-muted bg-background p-4 active:bg-accent/10">
               <Text className="font-semibold text-text">{food.name}</Text>
 
-              <Text className="mt-1 text-sm text-muted">{food.brand ?? 'Unknown brand'}</Text>
+              <Text className="mt-1 text-sm text-textMuted">{food.brand ?? 'Unknown brand'}</Text>
 
-              <Text className="mt-2 text-xs text-muted">
+              <Text className="mt-2 text-xs text-textMuted">
                 {food.calories_per_100g ?? 0} kcal · P {food.protein_g_per_100g ?? 0}g · C{' '}
                 {food.carbs_g_per_100g ?? 0}g · F {food.fat_g_per_100g ?? 0}g / 100g
               </Text>
             </TouchableOpacity>
           ))}
 
-          {showFallbackActions ? <Text className="text-sm text-muted">No foods found.</Text> : null}
+          {showFallbackActions ? (
+            <Text className="text-sm text-textMuted">No foods found.</Text>
+          ) : null}
         </View>
 
         <FormError message={photoError} />
         <FormError message={searchError} />
         {searchError ? (
           <TouchableOpacity onPress={onRetrySearch} className="mt-2">
-            <Text className="text-sm font-semibold text-accent">Try again</Text>
+            <Text className="text-sm font-semibold text-accentText">Try again</Text>
           </TouchableOpacity>
         ) : null}
         <FormError message={foodError} />
@@ -136,7 +139,7 @@ export default function FoodEntrySearchForm({
       {showFallbackActions ? (
         <View className="mb-5 gap-3">
           <TouchableOpacity onPress={onCreateFoodManually}>
-            <Text className="text-center text-sm font-semibold text-accent">
+            <Text className="text-center text-sm font-semibold text-accentText">
               Can&apos;t find it? Create food manually
             </Text>
           </TouchableOpacity>
@@ -145,9 +148,11 @@ export default function FoodEntrySearchForm({
 
       {selectedFood ? (
         <View className="mb-5 rounded-xl border border-accent bg-accent/10 p-4">
-          <Text className="text-sm font-semibold text-accent">Selected food</Text>
+          <Text className="text-sm font-semibold text-accentText">Selected food</Text>
           <Text className="mt-1 text-base font-semibold text-text">{selectedFood.name}</Text>
-          <Text className="mt-1 text-sm text-muted">{selectedFood.brand ?? 'Unknown brand'}</Text>
+          <Text className="mt-1 text-sm text-textMuted">
+            {selectedFood.brand ?? 'Unknown brand'}
+          </Text>
         </View>
       ) : null}
 
@@ -159,7 +164,7 @@ export default function FoodEntrySearchForm({
           onChangeText={onQuantityChange}
           editable={!!selectedFood}
           placeholder={selectedFood ? '100' : 'Select a food first'}
-          placeholderTextColor="#c5c5c5"
+          placeholderTextColor={colors.textMuted}
           keyboardType="decimal-pad"
           className="rounded-xl border border-muted bg-background px-4 py-4 text-text"
         />

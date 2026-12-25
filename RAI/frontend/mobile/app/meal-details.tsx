@@ -87,7 +87,7 @@ export default function MealDetailsScreen() {
     return (
       <SafeAreaView className="flex-1 items-center justify-center bg-background">
         <ActivityIndicator />
-        <Text className="mt-4 text-muted">Loading meal...</Text>
+        <Text className="mt-4 text-textMuted">Loading meal...</Text>
       </SafeAreaView>
     );
   }
@@ -107,7 +107,7 @@ export default function MealDetailsScreen() {
             }}
           />
           <TouchableOpacity onPress={() => router.back()}>
-            <Text className="text-center text-sm font-semibold text-accent">Back</Text>
+            <Text className="text-center text-sm font-semibold text-accentText">Back</Text>
           </TouchableOpacity>
         </View>
       </SafeAreaView>
@@ -133,7 +133,7 @@ export default function MealDetailsScreen() {
           <View className="mb-8">
             <Text className="text-4xl font-bold text-text">{formatMealTitle(meal.meal_type)}</Text>
 
-            <Text className="mt-3 text-base text-muted">
+            <Text className="mt-3 text-base text-textMuted">
               View nutrition totals and logged entries.
             </Text>
           </View>
@@ -142,20 +142,20 @@ export default function MealDetailsScreen() {
             <Text className="mb-4 text-lg font-semibold text-text">Meal Summary</Text>
 
             <View className="flex-row flex-wrap gap-4">
-              <Text className="text-sm text-muted">{meal.total_calories} kcal</Text>
-              <Text className="text-sm text-muted">P {meal.total_protein_g}g</Text>
-              <Text className="text-sm text-muted">C {meal.total_carbs_g}g</Text>
-              <Text className="text-sm text-muted">F {meal.total_fat_g}g</Text>
+              <Text className="text-sm text-textMuted">{meal.total_calories} kcal</Text>
+              <Text className="text-sm text-textMuted">P {meal.total_protein_g}g</Text>
+              <Text className="text-sm text-textMuted">C {meal.total_carbs_g}g</Text>
+              <Text className="text-sm text-textMuted">F {meal.total_fat_g}g</Text>
             </View>
 
-            <Text className="mt-4 text-sm text-muted">Entries: {meal.entry_count}</Text>
+            <Text className="mt-4 text-sm text-textMuted">Entries: {meal.entry_count}</Text>
           </View>
 
           <View className="rounded-3xl bg-white p-6 shadow-sm">
             <Text className="mb-4 text-lg font-semibold text-text">Entries</Text>
 
             {meal.entries.length === 0 ? (
-              <Text className="text-sm text-muted">No entries logged for this meal.</Text>
+              <Text className="text-sm text-textMuted">No entries logged for this meal.</Text>
             ) : (
               <View className="gap-4">
                 {meal.entries.map((entry) => (
