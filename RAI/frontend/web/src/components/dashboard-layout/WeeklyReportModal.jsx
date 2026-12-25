@@ -11,35 +11,35 @@ export default function WeeklyReportModal({ isOpen, onClose, weeklyData, totalHo
         >
           <motion.div 
             initial={{ scale: 0.95, y: 20 }} animate={{ scale: 1, y: 0 }} exit={{ scale: 0.95, y: 20 }}
-            className="bg-white rounded-xl shadow-2xl w-full max-w-md overflow-hidden flex flex-col"
+            className="bg-white rounded-2xl shadow-2xl w-full max-w-md overflow-hidden flex flex-col"
           >
-            <div className="p-4 border-b border-gray-100 flex items-center justify-between bg-gray-50">
+            <div className="p-4 border-b border-line flex items-center justify-between bg-background">
               <h2 className="text-sm font-semibold flex items-center gap-2">
-                <BarChart2 className="w-4 h-4 text-[#00a97f]" />
+                <BarChart2 className="w-4 h-4 text-accent-text" />
                 Weekly Report Summary
               </h2>
-              <button onClick={onClose} className="text-gray-400 hover:text-gray-600 transition-colors cursor-pointer">
+              <button onClick={onClose} className="text-text-muted hover:text-text-muted transition-colors cursor-pointer">
                 <X className="w-4 h-4" />
               </button>
             </div>
             
             <div className="p-6 space-y-6">
               <div className="text-center">
-                <p className="text-xs text-gray-500 uppercase tracking-wider font-semibold mb-1">Total Active Time</p>
-                <h1 className="text-4xl font-bold text-[#00a97f]">{totalHoursDisplay} <span className="text-lg text-gray-400 font-normal">hours</span></h1>
+                <p className="text-xs text-text-muted uppercase tracking-wider font-semibold mb-1">Total Active Time</p>
+                <h1 className="text-4xl font-bold text-accent-text">{totalHoursDisplay} <span className="text-lg text-text-muted font-normal">hours</span></h1>
               </div>
 
-              <div className="space-y-3 border-t border-gray-100 pt-6">
+              <div className="space-y-3 border-t border-line pt-6">
                 {Object.entries(weeklyData).map(([day, time]) => (
                   <div key={day} className="flex items-center justify-between text-sm">
-                    <span className="text-gray-500 w-10">{day}</span>
-                    <div className="flex-1 mx-4 bg-gray-100 rounded-full h-2 overflow-hidden">
+                    <span className="text-text-muted w-10">{day}</span>
+                    <div className="flex-1 mx-4 bg-background rounded-full h-2 overflow-hidden">
                       <div 
-                        className="bg-[#00a97f] h-full rounded-full" 
+                        className="bg-accent h-full rounded-full" 
                         style={{ width: `${Math.min((time / 60) * 100, 100)}%` }}
                       ></div>
                     </div>
-                    <span className="font-semibold text-gray-700 w-12 text-right">{time}m</span>
+                    <span className="font-semibold text-text w-12 text-right">{time}m</span>
                   </div>
                 ))}
               </div>

@@ -114,11 +114,11 @@ export default function DashboardPage() {
 
   if (loading) {
     return (
-      <div className="h-screen w-full bg-[#2b2b2b] flex items-center justify-center text-white font-mono">
+      <div className="h-screen w-full bg-sidebar flex items-center justify-center text-white font-mono">
         <motion.div 
           animate={{ rotate: 360 }}
           transition={{ duration: 1, repeat: Infinity, ease: "linear" }}
-          className="w-8 h-8 border-2 border-white border-t-[#00a97f] rounded-full"
+          className="w-8 h-8 border-2 border-white border-t-accent rounded-full"
         />
       </div>
     );
@@ -126,13 +126,13 @@ export default function DashboardPage() {
 
   if (loadError) {
     return (
-      <div className="h-screen w-full bg-[#2b2b2b] flex items-center justify-center p-6 font-sans text-white">
+      <div className="h-screen w-full bg-sidebar flex items-center justify-center p-6 font-sans text-white">
         <div role="alert" className="max-w-md text-center">
           <h1 className="text-xl font-semibold mb-2">We couldn't load your account</h1>
-          <p className="text-sm text-[#c5c5c5] mb-6">{loadError} You are still signed in.</p>
+          <p className="text-sm text-muted mb-6">{loadError} You are still signed in.</p>
           <div className="flex justify-center gap-3">
-            <button type="button" onClick={loadUserData} className="px-5 py-2.5 rounded-xl bg-[#00a97f] hover:bg-[#008a68] text-sm font-semibold transition-colors cursor-pointer">Try again</button>
-            <button type="button" onClick={handleLogout} className="px-5 py-2.5 rounded-xl border border-[#c5c5c5]/40 hover:bg-white/10 text-sm font-semibold transition-colors cursor-pointer">Log out</button>
+            <button type="button" onClick={loadUserData} className="px-5 py-2.5 rounded-xl bg-accent text-text hover:bg-accent-light text-sm font-semibold transition-colors cursor-pointer">Try again</button>
+            <button type="button" onClick={handleLogout} className="px-5 py-2.5 rounded-xl border border-muted/40 hover:bg-white/10 text-sm font-semibold transition-colors cursor-pointer">Log out</button>
           </div>
         </div>
       </div>
@@ -140,7 +140,7 @@ export default function DashboardPage() {
   }
 
   return (
-    <div className="flex flex-col lg:flex-row h-dvh w-full bg-[#2b2b2b] font-sans overflow-hidden">
+    <div className="flex flex-col lg:flex-row h-dvh w-full bg-sidebar font-sans overflow-hidden">
       
       {/* SIDEBAR */}
       <DashboardSidebar 
@@ -149,7 +149,7 @@ export default function DashboardPage() {
       />
 
       {/* MAIN CONTENT AREA */}
-      <main className="flex-1 min-h-0 min-w-0 bg-[#ffffff] overflow-hidden relative flex flex-col">
+      <main className="flex-1 min-h-0 min-w-0 bg-white overflow-hidden relative flex flex-col">
         <AnimatePresence mode="wait">
           <motion.div
             key={pathname}

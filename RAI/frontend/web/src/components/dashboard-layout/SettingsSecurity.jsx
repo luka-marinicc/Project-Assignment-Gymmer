@@ -82,14 +82,14 @@ export default function SettingsSecurity() {
       <form onSubmit={handleSecuritySubmit}>
         <div className="flex flex-col sm:flex-row sm:items-center justify-between mb-8 gap-4">
           <div>
-            <h2 className="text-xl font-bold text-[#2b2b2b]">Security</h2>
-            <p className="text-sm text-[#c5c5c5] mt-1">Manage your password.</p>
+            <h2 className="text-xl font-bold text-text">Security</h2>
+            <p className="text-sm text-text-muted mt-1">Manage your password.</p>
           </div>
           <div className="flex gap-3">
             <button 
               type="submit" 
               disabled={securityLoading} 
-              className={`px-5 py-2.5 text-sm font-semibold text-white bg-[#00a97f] rounded-xl hover:bg-[#008a68] transition-colors ${securityLoading ? 'opacity-50 cursor-not-allowed' : ''}`}
+              className={`px-5 py-2.5 text-sm font-semibold text-text bg-accent rounded-xl hover:bg-accent-light transition-colors ${securityLoading ? 'opacity-50 cursor-not-allowed' : ''}`}
             >
               {securityLoading ? 'Updating...' : 'Update Security'}
             </button>
@@ -99,30 +99,30 @@ export default function SettingsSecurity() {
         <AnimatePresence>
           {securityError && (
             <motion.div initial={{ opacity: 0, y: -10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, height: 0 }} className="mb-6">
-              <div className="bg-[#fef2f2] border border-[#ef4444]/50 text-[#ef4444] p-4 rounded-xl text-sm flex items-center gap-3 shadow-sm">
+              <div className="bg-danger-soft border border-danger/50 text-danger-text p-4 rounded-xl text-sm flex items-center gap-3 shadow-sm">
                 <AlertCircle className="h-5 w-5 flex-shrink-0" /><span>{securityError}</span>
               </div>
             </motion.div>
           )}
           {securitySuccess && (
             <motion.div initial={{ opacity: 0, y: -10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, height: 0 }} className="mb-6">
-              <div className="bg-[#e6f7f2] border border-[#00a97f]/50 text-[#00a97f] p-4 rounded-xl text-sm flex items-center gap-3 shadow-sm">
+              <div className="bg-success-soft border border-accent/50 text-accent-text p-4 rounded-xl text-sm flex items-center gap-3 shadow-sm">
                 <CheckCircle className="h-5 w-5 flex-shrink-0" /><span>Password updated successfully!</span>
               </div>
             </motion.div>
           )}
         </AnimatePresence>
 
-        <div className="divide-y divide-[#e5e5e5]">
+        <div className="divide-y divide-line">
           {/* Change Password */}
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 py-8">
             <div>
-              <div className="text-sm font-semibold text-[#2b2b2b]">Change Password</div>
-              <div className="text-xs text-[#c5c5c5] mt-1">Ensure your account stays secure.</div>
+              <div className="text-sm font-semibold text-text">Change Password</div>
+              <div className="text-xs text-text-muted mt-1">Ensure your account stays secure.</div>
             </div>
             <div className="lg:col-span-2 space-y-4 max-w-2xl">
               <div className="relative">
-                <Lock className="absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-[#c5c5c5]" />
+                <Lock className="absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-text-muted" />
                 <input 
                   type={showPassword.current ? "text" : "password"} 
                   name="currentPassword"
@@ -130,19 +130,19 @@ export default function SettingsSecurity() {
                   onChange={handleSecurityChange}
                   placeholder="Old Password" 
                   required
-                  className="w-full bg-white border border-[#e5e5e5] rounded-xl pl-11 pr-10 py-2.5 text-sm text-[#2b2b2b] focus:border-[#00a97f] outline-none transition-all" 
+                  className="w-full bg-white border border-line rounded-xl pl-11 pr-10 py-2.5 text-sm text-text focus:border-accent outline-none transition-all" 
                 />
                 <button 
                   type="button" 
                   onClick={() => toggleVisibility('current')}
-                  className="absolute right-4 top-1/2 -translate-y-1/2 text-[#c5c5c5] hover:text-[#2b2b2b]"
+                  className="absolute right-4 top-1/2 -translate-y-1/2 text-text-muted hover:text-text"
                 >
                   {showPassword.current ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
                 </button>
               </div>
               
               <div className="relative">
-                <Key className="absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-[#c5c5c5]" />
+                <Key className="absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-text-muted" />
                 <input 
                   type={showPassword.new ? "text" : "password"} 
                   name="newPassword"
@@ -150,19 +150,19 @@ export default function SettingsSecurity() {
                   onChange={handleSecurityChange}
                   placeholder="New Password" 
                   required
-                  className="w-full bg-white border border-[#e5e5e5] rounded-xl pl-11 pr-10 py-2.5 text-sm text-[#2b2b2b] focus:border-[#00a97f] outline-none transition-all" 
+                  className="w-full bg-white border border-line rounded-xl pl-11 pr-10 py-2.5 text-sm text-text focus:border-accent outline-none transition-all" 
                 />
                 <button 
                   type="button" 
                   onClick={() => toggleVisibility('new')}
-                  className="absolute right-4 top-1/2 -translate-y-1/2 text-[#c5c5c5] hover:text-[#2b2b2b]"
+                  className="absolute right-4 top-1/2 -translate-y-1/2 text-text-muted hover:text-text"
                 >
                   {showPassword.new ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
                 </button>
               </div>
               
               <div className="relative">
-                <Key className="absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-[#c5c5c5]" />
+                <Key className="absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-text-muted" />
                 <input 
                   type={showPassword.confirm ? "text" : "password"} 
                   name="confirmPassword"
@@ -170,12 +170,12 @@ export default function SettingsSecurity() {
                   onChange={handleSecurityChange}
                   placeholder="Confirm New Password" 
                   required
-                  className="w-full bg-white border border-[#e5e5e5] rounded-xl pl-11 pr-10 py-2.5 text-sm text-[#2b2b2b] focus:border-[#00a97f] outline-none transition-all" 
+                  className="w-full bg-white border border-line rounded-xl pl-11 pr-10 py-2.5 text-sm text-text focus:border-accent outline-none transition-all" 
                 />
                 <button 
                   type="button" 
                   onClick={() => toggleVisibility('confirm')}
-                  className="absolute right-4 top-1/2 -translate-y-1/2 text-[#c5c5c5] hover:text-[#2b2b2b]"
+                  className="absolute right-4 top-1/2 -translate-y-1/2 text-text-muted hover:text-text"
                 >
                   {showPassword.confirm ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
                 </button>

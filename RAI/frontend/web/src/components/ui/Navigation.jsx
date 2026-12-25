@@ -44,7 +44,7 @@ export default function Navigation() {
       <header className="fixed top-0 left-0 w-full flex items-center justify-between px-6 py-6 z-50 pointer-events-none">
         <button
           onClick={() => setIsDrawerOpen(true)}
-          className="pointer-events-auto text-[#f2f2f2] hover:text-[#00a97f] transition-colors p-2 cursor-pointer outline-none flex items-center justify-center bg-[#2b2b2b]/50 rounded-lg backdrop-blur-sm"
+          className="pointer-events-auto text-text-on-dark hover:text-accent transition-colors p-2 cursor-pointer outline-none flex items-center justify-center bg-sidebar/50 rounded-lg backdrop-blur-sm"
           aria-label="Open Menu"
         >
           <Menu size={36} strokeWidth={2.5} />
@@ -68,17 +68,17 @@ export default function Navigation() {
               animate={{ x: 0 }}
               exit={{ x: "-100%" }}
               transition={{ type: "spring", damping: 25, stiffness: 200 }}
-              className="fixed top-0 left-0 h-full w-80 bg-[#2b2b2b] text-[#f2f2f2] shadow-2xl z-[70] flex flex-col"
+              className="fixed top-0 left-0 h-full w-80 bg-sidebar text-text-on-dark shadow-2xl z-[70] flex flex-col"
             >
-              <div className="p-6 flex items-center justify-between border-b border-[#2b2b2b]">
+              <div className="p-6 flex items-center justify-between border-b border-sidebar">
                 <div className="flex items-center gap-3">
-                  <span className="text-2xl font-black tracking-widest text-[#00a97f]">
+                  <span className="text-2xl font-black tracking-widest text-accent">
                     GYMMER
                   </span>
                 </div>
                 <button
                   onClick={() => setIsDrawerOpen(false)}
-                  className="text-[#c5c5c5] hover:text-[#ffffff] transition-colors p-1 cursor-pointer"
+                  className="text-muted hover:text-white transition-colors p-1 cursor-pointer"
                 >
                   <X size={28} />
                 </button>
@@ -94,11 +94,11 @@ export default function Navigation() {
                       onClick={() => setIsDrawerOpen(false)}
                       className={`flex items-center gap-4 px-4 py-3 rounded-xl transition-colors text-lg font-medium group ${
                         isActive 
-                          ? "bg-[#00a97f] text-[#ffffff] shadow-md" 
-                          : "hover:bg-[#2b2b2b] text-[#f2f2f2]"
+                          ? "bg-accent text-text shadow-md" 
+                          : "hover:bg-sidebar-raised text-text-on-dark"
                       }`}
                     >
-                      <span className={`${isActive ? "text-[#ffffff]" : "text-[#00a97f] group-hover:text-[#ffffff]"} transition-colors`}>
+                      <span className={`${isActive ? "text-text" : "text-accent group-hover:text-white"} transition-colors`}>
                         {link.icon}
                       </span>
                       {link.label}
@@ -107,12 +107,12 @@ export default function Navigation() {
                 })}
               </nav>
 
-              <div className="p-6 border-t border-[#2b2b2b]">
+              <div className="p-6 border-t border-sidebar">
                 {token ? (
                   <button
                     type="button"
                     onClick={handleLogout}
-                    className="w-full flex items-center justify-center gap-3 bg-[#2b2b2b] hover:bg-[#00a97f] text-[#ffffff] py-4 rounded-xl transition-colors font-bold text-lg cursor-pointer"
+                    className="w-full flex items-center justify-center gap-3 bg-sidebar hover:bg-accent text-white hover:text-text py-4 rounded-xl transition-colors font-bold text-lg cursor-pointer"
                   >
                     <LogOut size={22} />
                     Log out
@@ -121,7 +121,7 @@ export default function Navigation() {
                   <Link
                     to="/profile"
                     onClick={() => setIsDrawerOpen(false)}
-                    className="w-full flex items-center justify-center gap-3 bg-[#2b2b2b] hover:bg-[#00a97f] text-[#ffffff] py-4 rounded-xl transition-colors font-bold text-lg cursor-pointer"
+                    className="w-full flex items-center justify-center gap-3 bg-sidebar hover:bg-accent text-white hover:text-text py-4 rounded-xl transition-colors font-bold text-lg cursor-pointer"
                   >
                     <User size={22} />
                     Login

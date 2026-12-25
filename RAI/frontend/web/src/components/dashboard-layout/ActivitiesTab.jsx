@@ -80,23 +80,23 @@ export default function ActivitiesTab({ userData }) {
   const totalHoursDisplay = (totalMinutes / 60).toFixed(1);
 
   return (
-    <div className="flex flex-col w-full min-h-full flex-shrink-0 bg-[#ffffff] font-sans text-[#2b2b2b] p-4 sm:p-6 relative">
+    <div className="flex flex-col w-full min-h-full flex-shrink-0 bg-white font-sans text-text p-4 sm:p-6 relative">
       
       <header className="flex-shrink-0 flex items-center justify-between mb-6">
         <div>
           <h1 className="text-xl font-semibold mb-1">Activities</h1>
-          <p className="text-xs text-gray-500">See your synced steps, distance, and active time.</p>
+          <p className="text-xs text-text-muted">See your synced steps, distance, and active time.</p>
         </div>
       </header>
 
       {activityError && (
-        <div className="mb-4 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
+        <div className="mb-4 rounded-lg border border-danger/30 bg-danger-soft px-4 py-3 text-sm text-danger-text">
           {activityError}
         </div>
       )}
 
       {activityLoading && (
-        <div className="mb-4 rounded-lg border border-gray-200 bg-gray-50 px-4 py-3 text-sm text-gray-500">
+        <div className="mb-4 rounded-lg border border-line bg-background px-4 py-3 text-sm text-text-muted">
           Loading activity data...
         </div>
       )}

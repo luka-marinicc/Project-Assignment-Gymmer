@@ -15,10 +15,10 @@ export default function ActivityDetailsModal({ activity, onClose }) {
             initial={{ scale: 0.95, y: 20 }}
             animate={{ scale: 1, y: 0 }}
             exit={{ scale: 0.95, y: 20 }}
-            className="bg-white rounded-xl shadow-2xl w-full max-w-2xl overflow-hidden flex flex-col max-h-[90vh]"
+            className="bg-white rounded-2xl shadow-2xl w-full max-w-2xl overflow-hidden flex flex-col max-h-[90vh]"
           >
             {activity.image && (
-              <div className="w-full h-48 bg-gray-100 relative">
+              <div className="w-full h-48 bg-background relative">
                 <img
                   src={activity.image}
                   alt="Workout"
@@ -38,40 +38,40 @@ export default function ActivityDetailsModal({ activity, onClose }) {
                 <div className="flex justify-end mb-2">
                   <button
                     onClick={onClose}
-                    className="text-gray-400 hover:text-gray-600 cursor-pointer"
+                    className="text-text-muted hover:text-text-muted cursor-pointer"
                   >
                     <X className="w-5 h-5" />
                   </button>
                 </div>
               )}
 
-              <h2 className="text-2xl font-bold text-[#2b2b2b] mb-1 flex items-center gap-2">
+              <h2 className="text-2xl font-bold text-text mb-1 flex items-center gap-2">
                 {activity.title}
                 {activity.feeling && <span>{activity.feeling}</span>}
               </h2>
 
-              <p className="text-xs text-gray-500 mb-6 flex items-center gap-1">
+              <p className="text-xs text-text-muted mb-6 flex items-center gap-1">
                 <Calendar className="w-3.5 h-3.5" /> {activity.date}
               </p>
 
               <div className="grid grid-cols-2 md:grid-cols-5 gap-4 mb-6">
-                <div className="bg-gray-50 p-3 rounded-lg border border-gray-100 flex flex-col items-center justify-center">
-                  <Dumbbell className="w-5 h-5 text-[#00a97f] mb-1" />
-                  <span className="text-xs text-gray-500">Type</span>
+                <div className="bg-background p-3 rounded-lg border border-line flex flex-col items-center justify-center">
+                  <Dumbbell className="w-5 h-5 text-accent-text mb-1" />
+                  <span className="text-xs text-text-muted">Type</span>
                   <span className="text-sm font-semibold">{activity.type}</span>
                 </div>
 
-                <div className="bg-gray-50 p-3 rounded-lg border border-gray-100 flex flex-col items-center justify-center">
-                  <Footprints className="w-5 h-5 text-[#00a97f] mb-1" />
-                  <span className="text-xs text-gray-500">Steps</span>
+                <div className="bg-background p-3 rounded-lg border border-line flex flex-col items-center justify-center">
+                  <Footprints className="w-5 h-5 text-accent-text mb-1" />
+                  <span className="text-xs text-text-muted">Steps</span>
                   <span className="text-sm font-semibold">
                     {(activity.steps || 0).toLocaleString()}
                   </span>
                 </div>
 
-                <div className="bg-gray-50 p-3 rounded-lg border border-gray-100 flex flex-col items-center justify-center">
-                  <Route className="w-5 h-5 text-[#00a97f] mb-1" />
-                  <span className="text-xs text-gray-500">Distance</span>
+                <div className="bg-background p-3 rounded-lg border border-line flex flex-col items-center justify-center">
+                  <Route className="w-5 h-5 text-accent-text mb-1" />
+                  <span className="text-xs text-text-muted">Distance</span>
                   <span className="text-sm font-semibold">
                     {activity.distance_meters
                       ? `${(activity.distance_meters / 1000).toFixed(2)} km`
@@ -79,15 +79,15 @@ export default function ActivityDetailsModal({ activity, onClose }) {
                   </span>
                 </div>
 
-                <div className="bg-gray-50 p-3 rounded-lg border border-gray-100 flex flex-col items-center justify-center">
-                  <Clock className="w-5 h-5 text-[#00a97f] mb-1" />
-                  <span className="text-xs text-gray-500">Duration</span>
+                <div className="bg-background p-3 rounded-lg border border-line flex flex-col items-center justify-center">
+                  <Clock className="w-5 h-5 text-accent-text mb-1" />
+                  <span className="text-xs text-text-muted">Duration</span>
                   <span className="text-sm font-semibold">{activity.duration}</span>
                 </div>
 
-                <div className="bg-gray-50 p-3 rounded-lg border border-gray-100 flex flex-col items-center justify-center">
-                  <Flame className="w-5 h-5 text-[#ef4444] mb-1" />
-                  <span className="text-xs text-gray-500">Calories</span>
+                <div className="bg-background p-3 rounded-lg border border-line flex flex-col items-center justify-center">
+                  <Flame className="w-5 h-5 text-danger-text mb-1" />
+                  <span className="text-xs text-text-muted">Calories</span>
                   <span className="text-sm font-semibold">
                     {activity.calories || 0}
                   </span>
@@ -95,10 +95,10 @@ export default function ActivityDetailsModal({ activity, onClose }) {
               </div>
 
               <div>
-                <h4 className="text-xs font-semibold text-gray-800 uppercase tracking-wider mb-2">
+                <h4 className="text-xs font-semibold text-text uppercase tracking-wider mb-2">
                   Workout Notes
                 </h4>
-                <p className="text-sm text-gray-600 leading-relaxed bg-gray-50 p-4 rounded-lg border border-gray-100">
+                <p className="text-sm text-text-muted leading-relaxed bg-background p-4 rounded-lg border border-line">
                   {activity.description || "No notes provided for this session."}
                 </p>
               </div>

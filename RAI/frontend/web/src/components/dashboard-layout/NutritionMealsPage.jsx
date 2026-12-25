@@ -27,13 +27,13 @@ const requestJson = async (path) => {
 
 function LoadError({ title, message, onRetry }) {
   return (
-    <div role="alert" className="h-full min-h-[220px] flex flex-col items-center justify-center rounded-xl border border-red-200 bg-red-50 p-6 text-center">
-      <p className="text-sm font-semibold text-[#2b2b2b]">{title}</p>
-      <p className="mt-1 text-sm text-red-700">{message}</p>
+    <div role="alert" className="h-full min-h-[220px] flex flex-col items-center justify-center rounded-xl border border-danger/30 bg-danger-soft p-6 text-center">
+      <p className="text-sm font-semibold text-text">{title}</p>
+      <p className="mt-1 text-sm text-danger-text">{message}</p>
       <button
         type="button"
         onClick={onRetry}
-        className="mt-4 rounded-lg border border-gray-200 bg-white px-4 py-2 text-sm font-medium text-[#2b2b2b] hover:bg-gray-50 transition-colors cursor-pointer"
+        className="mt-4 rounded-lg border border-line bg-white px-4 py-2 text-sm font-medium text-text hover:bg-background transition-colors cursor-pointer"
       >
         Try again
       </button>
@@ -130,12 +130,12 @@ export default function NutritionMealsPage() {
     };
 
   return (
-    <div className="flex flex-col w-full min-h-full flex-shrink-0 bg-[#ffffff] font-sans text-[#2b2b2b] p-4 sm:p-6">
+    <div className="flex flex-col w-full min-h-full flex-shrink-0 bg-white font-sans text-text p-4 sm:p-6">
       
       <header className="flex-shrink-0 flex flex-wrap items-center justify-between gap-4 mb-6">
         <div>
           <h1 className="text-xl font-semibold mb-1">Nutrition & Meals</h1>
-          <p className="text-xs text-gray-500">
+          <p className="text-xs text-text-muted">
             Track your daily intake and analyze your macro breakdown.
           </p>
         </div>
@@ -145,7 +145,7 @@ export default function NutritionMealsPage() {
             <button
               type="button"
               onClick={() => setSelectedDate(today)}
-              className="border border-gray-200 rounded-lg px-3 py-2 text-sm font-medium text-[#2b2b2b] hover:bg-gray-50 transition-colors cursor-pointer"
+              className="border border-line rounded-lg px-3 py-2 text-sm font-medium text-text hover:bg-background transition-colors cursor-pointer"
             >
               Today
             </button>
@@ -154,7 +154,7 @@ export default function NutritionMealsPage() {
             type="button"
             aria-label="Previous day"
             onClick={() => setSelectedDate(shiftDate(selectedDate, -1))}
-            className="border border-gray-200 rounded-lg p-2 text-[#2b2b2b] hover:bg-gray-50 transition-colors cursor-pointer"
+            className="border border-line rounded-lg p-2 text-text hover:bg-background transition-colors cursor-pointer"
           >
             <ChevronLeft className="w-5 h-5" />
           </button>
@@ -165,13 +165,13 @@ export default function NutritionMealsPage() {
             onChange={(e) => {
               if (e.target.value) setSelectedDate(e.target.value);
             }}
-            className="border border-gray-200 rounded-lg px-3 py-2 text-sm text-[#2b2b2b] outline-none focus:border-[#00a97f]"
+            className="border border-line rounded-lg px-3 py-2 text-sm text-text outline-none focus:border-accent"
           />
           <button
             type="button"
             aria-label="Next day"
             onClick={() => setSelectedDate(shiftDate(selectedDate, 1))}
-            className="border border-gray-200 rounded-lg p-2 text-[#2b2b2b] hover:bg-gray-50 transition-colors cursor-pointer"
+            className="border border-line rounded-lg p-2 text-text hover:bg-background transition-colors cursor-pointer"
           >
             <ChevronRight className="w-5 h-5" />
           </button>
@@ -180,7 +180,7 @@ export default function NutritionMealsPage() {
 
       {loading ? (
         <div role="status" aria-label="Loading nutrition data" className="flex-1 flex items-center justify-center">
-          <div className="w-8 h-8 border-2 border-gray-200 border-t-[#00a97f] rounded-full animate-spin" />
+          <div className="w-8 h-8 border-2 border-line border-t-accent rounded-full animate-spin" />
         </div>
       ) : daily.error ? (
         <LoadError title="We couldn't load this day" message={daily.error} onRetry={fetchData} />

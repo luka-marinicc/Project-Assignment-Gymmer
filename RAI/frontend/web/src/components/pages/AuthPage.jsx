@@ -53,21 +53,21 @@ export default function AuthPage() {
     <>
       <Navigation />
       <AuthLayout>
-        <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.4 }} className="w-full max-w-[450px] bg-[var(--surface-dark)] border border-[var(--border)] rounded-2xl p-8 sm:p-10 shadow-2xl relative z-10 mt-16">
-          <h1 className="text-2xl font-semibold text-[var(--text-primary)] mb-6">Sign in</h1>
+        <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.4 }} className="w-full max-w-[450px] bg-sidebar-deep border border-line-dark rounded-2xl p-8 sm:p-10 shadow-2xl relative z-10 mt-16">
+          <h1 className="text-2xl font-semibold text-text-on-dark mb-6">Sign in</h1>
           {state?.notice && !error && (
-            <p role="status" className="mb-6 border border-[var(--border)] bg-[var(--surface)] text-[var(--text-primary)] p-3 rounded-lg text-sm">{state.notice}</p>
+            <p role="status" className="mb-6 border border-line-dark bg-sidebar-raised text-text-on-dark p-3 rounded-lg text-sm">{state.notice}</p>
           )}
           <FormError message={error} />
           <form onSubmit={handleFormSubmit} className="space-y-5">
             <FormInput label="Email" id="email" type="email" placeholder="your@email.com" autoComplete="email" required />
             <PasswordInput label="Password" id="password" autoComplete="current-password" />
-            <button type="submit" disabled={loading} className={`w-full bg-[var(--accent)] hover:bg-[var(--accent-hover)] text-[var(--text-primary)] font-medium py-2.5 rounded-xl transition-colors ${loading ? 'opacity-70 cursor-not-allowed' : 'cursor-pointer'}`}>
+            <button type="submit" disabled={loading} className={`w-full bg-accent hover:bg-accent-light text-text font-medium py-2.5 rounded-xl transition-colors ${loading ? 'opacity-70 cursor-not-allowed' : 'cursor-pointer'}`}>
               {loading ? "Signing in..." : "Sign in"}
             </button>
           </form>
-          <p className="text-center text-sm text-[var(--muted)] mt-6">
-            Don't have an account? <Link to="/register" className="text-[var(--accent)] hover:text-[var(--accent-hover)] hover:underline transition-colors">Sign up</Link>
+          <p className="text-center text-sm text-muted mt-6">
+            Don't have an account? <Link to="/register" className="text-accent hover:text-accent-light hover:underline transition-colors">Sign up</Link>
           </p>
         </motion.div>
       </AuthLayout>

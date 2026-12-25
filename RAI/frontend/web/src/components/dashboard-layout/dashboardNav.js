@@ -10,5 +10,5 @@ export const DASHBOARD_NAV = [
 
 export const navLinkColors = ({ isActive }) =>
   `transition-colors focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-white ${
-    isActive ? 'bg-[#3f3f4f] text-white shadow-sm' : 'text-[#e5e5e5] hover:bg-[#3f3f4f]/60'
+    isActive ? 'bg-sidebar-raised text-white shadow-sm' : 'text-text-on-dark hover:bg-sidebar-raised/60'
   }`;

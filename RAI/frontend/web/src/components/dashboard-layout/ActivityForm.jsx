@@ -55,14 +55,14 @@ export default function ActivityForm({ onClose, onSave }) {
       initial={{ opacity: 0, height: 0, y: -20 }}
       animate={{ opacity: 1, height: 'auto', y: 0 }}
       exit={{ opacity: 0, height: 0, y: -20, margin: 0 }}
-      className="border border-gray-200 rounded-xl bg-white shadow-sm overflow-hidden flex-shrink-0"
+      className="border border-line rounded-2xl bg-white shadow-sm overflow-hidden flex-shrink-0"
     >
-      <div className="p-4 border-b border-gray-100 flex items-center justify-between bg-gray-50/50">
+      <div className="p-4 border-b border-line flex items-center justify-between bg-background/50">
         <h2 className="text-sm font-semibold flex items-center gap-2">
-          <Activity className="w-4 h-4 text-[#00a97f]" />
+          <Activity className="w-4 h-4 text-accent-text" />
           Log New Activity
         </h2>
-        <button onClick={onClose} className="text-gray-400 hover:text-gray-600 transition-colors cursor-pointer">
+        <button onClick={onClose} className="text-text-muted hover:text-text-muted transition-colors cursor-pointer">
           <X className="w-4 h-4" />
         </button>
       </div>
@@ -70,31 +70,31 @@ export default function ActivityForm({ onClose, onSave }) {
       <div className="p-5 space-y-5">
         <div className="grid grid-cols-4 gap-4">
           <div className="col-span-2">
-            <label className="block text-[10px] font-semibold text-gray-500 mb-1.5 uppercase tracking-wider">Workout Title</label>
+            <label className="block text-[10px] font-semibold text-text-muted mb-1.5 uppercase tracking-wider">Workout Title</label>
             <input 
               type="text" 
               value={formTitle}
               onChange={(e) => setFormTitle(e.target.value)}
               placeholder="e.g. Morning Run..." 
-              className="w-full border border-gray-200 rounded-lg p-2.5 text-sm focus:border-[#00a97f] focus:ring-1 focus:ring-[#00a97f] outline-none transition-all"
+              className="w-full border border-line rounded-lg p-2.5 text-sm focus:border-accent focus:ring-1 focus:ring-accent outline-none transition-all"
             />
           </div>
           <div>
-            <label className="block text-[10px] font-semibold text-gray-500 mb-1.5 uppercase tracking-wider">Day</label>
+            <label className="block text-[10px] font-semibold text-text-muted mb-1.5 uppercase tracking-wider">Day</label>
             <select 
               value={formDay}
               onChange={(e) => setFormDay(e.target.value)}
-              className="w-full border border-gray-200 rounded-lg p-2.5 text-sm focus:border-[#00a97f] outline-none bg-white cursor-pointer"
+              className="w-full border border-line rounded-lg p-2.5 text-sm focus:border-accent outline-none bg-white cursor-pointer"
             >
               {daysOfWeek.map(day => <option key={day} value={day}>{day}</option>)}
             </select>
           </div>
           <div>
-            <label className="block text-[10px] font-semibold text-gray-500 mb-1.5 uppercase tracking-wider">Type</label>
+            <label className="block text-[10px] font-semibold text-text-muted mb-1.5 uppercase tracking-wider">Type</label>
             <select 
               value={formType}
               onChange={(e) => setFormType(e.target.value)}
-              className="w-full border border-gray-200 rounded-lg p-2.5 text-sm focus:border-[#00a97f] outline-none bg-white cursor-pointer"
+              className="w-full border border-line rounded-lg p-2.5 text-sm focus:border-accent outline-none bg-white cursor-pointer"
             >
               <option value="Strength">Strength</option>
               <option value="Cardio">Cardio</option>
@@ -106,35 +106,35 @@ export default function ActivityForm({ onClose, onSave }) {
 
         <div className="grid grid-cols-2 gap-4">
           <div>
-            <label className="block text-[10px] font-semibold text-gray-500 mb-1.5 uppercase tracking-wider">Duration (min)</label>
+            <label className="block text-[10px] font-semibold text-text-muted mb-1.5 uppercase tracking-wider">Duration (min)</label>
             <div className="relative">
-              <Clock className="w-4 h-4 text-gray-400 absolute left-3 top-1/2 -translate-y-1/2" />
+              <Clock className="w-4 h-4 text-text-muted absolute left-3 top-1/2 -translate-y-1/2" />
               <input 
                 type="number" 
                 value={formDuration}
                 onChange={(e) => setFormDuration(e.target.value)}
                 placeholder="45" 
-                className="w-full border border-gray-200 rounded-lg py-2.5 pl-9 pr-3 text-sm focus:border-[#00a97f] outline-none" 
+                className="w-full border border-line rounded-lg py-2.5 pl-9 pr-3 text-sm focus:border-accent outline-none" 
               />
             </div>
           </div>
           <div>
-            <label className="block text-[10px] font-semibold text-gray-500 mb-1.5 uppercase tracking-wider">Calories Burned</label>
+            <label className="block text-[10px] font-semibold text-text-muted mb-1.5 uppercase tracking-wider">Calories Burned</label>
             <div className="relative">
-              <Flame className="w-4 h-4 text-gray-400 absolute left-3 top-1/2 -translate-y-1/2" />
+              <Flame className="w-4 h-4 text-text-muted absolute left-3 top-1/2 -translate-y-1/2" />
               <input 
                 type="number" 
                 value={formCalories}
                 onChange={(e) => setFormCalories(e.target.value)}
                 placeholder="320" 
-                className="w-full border border-gray-200 rounded-lg py-2.5 pl-9 pr-3 text-sm focus:border-[#00a97f] outline-none" 
+                className="w-full border border-line rounded-lg py-2.5 pl-9 pr-3 text-sm focus:border-accent outline-none" 
               />
             </div>
           </div>
         </div>
 
         <div>
-          <label className="block text-[10px] font-semibold text-gray-500 mb-2 uppercase tracking-wider">How did it feel?</label>
+          <label className="block text-[10px] font-semibold text-text-muted mb-2 uppercase tracking-wider">How did it feel?</label>
           <div className="flex gap-3">
             {feelings.map(f => (
               <button 
@@ -142,30 +142,30 @@ export default function ActivityForm({ onClose, onSave }) {
                 onClick={() => setSelectedFeeling(f.id)}
                 className={`flex flex-col items-center justify-center p-3 rounded-xl border transition-all cursor-pointer ${
                   selectedFeeling === f.id 
-                    ? 'border-[#00a97f] bg-[#e6f7f2] shadow-sm' 
-                    : 'border-gray-200 hover:bg-gray-50'
+                    ? 'border-accent bg-success-soft shadow-sm' 
+                    : 'border-line hover:bg-background'
                 }`}
               >
                 <span className="text-2xl mb-1">{f.emoji}</span>
-                <span className={`text-[10px] font-medium ${selectedFeeling === f.id ? 'text-[#00a97f]' : 'text-gray-500'}`}>{f.label}</span>
+                <span className={`text-[10px] font-medium ${selectedFeeling === f.id ? 'text-accent-text' : 'text-text-muted'}`}>{f.label}</span>
               </button>
             ))}
           </div>
         </div>
 
         <div>
-          <label className="block text-[10px] font-semibold text-gray-500 mb-1.5 uppercase tracking-wider">Description</label>
+          <label className="block text-[10px] font-semibold text-text-muted mb-1.5 uppercase tracking-wider">Description</label>
           <textarea 
             rows="3" 
             value={formDescription}
             onChange={(e) => setFormDescription(e.target.value)}
             placeholder="How did your workout go? Any new PRs?" 
-            className="w-full border border-gray-200 rounded-lg p-3 text-sm focus:border-[#00a97f] focus:ring-1 focus:ring-[#00a97f] outline-none transition-all resize-none"
+            className="w-full border border-line rounded-lg p-3 text-sm focus:border-accent focus:ring-1 focus:ring-accent outline-none transition-all resize-none"
           ></textarea>
         </div>
 
         {formImage && (
-          <div className="relative w-32 h-32 rounded-lg border border-gray-200 overflow-hidden">
+          <div className="relative w-32 h-32 rounded-lg border border-line overflow-hidden">
             <img src={formImage} alt="Preview" className="w-full h-full object-cover" />
             <button 
               onClick={() => setFormImage(null)}
@@ -181,23 +181,23 @@ export default function ActivityForm({ onClose, onSave }) {
             <input type="file" accept="image/*" ref={fileInputRef} onChange={handleImageUpload} className="hidden" />
             <button 
               onClick={() => fileInputRef.current?.click()}
-              className="flex items-center gap-2 px-3 py-2 border border-gray-200 rounded-lg text-xs font-medium text-gray-600 hover:bg-gray-50 transition-colors cursor-pointer"
+              className="flex items-center gap-2 px-3 py-2 border border-line rounded-lg text-xs font-medium text-text-muted hover:bg-background transition-colors cursor-pointer"
             >
-              <ImageIcon className="w-4 h-4 text-gray-400" />
+              <ImageIcon className="w-4 h-4 text-text-muted" />
               Add Photo
             </button>
-            <button className="flex items-center gap-2 px-3 py-2 border border-gray-200 rounded-lg text-xs font-medium text-gray-600 hover:bg-gray-50 transition-colors cursor-pointer">
-              <Share2 className="w-4 h-4 text-gray-400" />
+            <button className="flex items-center gap-2 px-3 py-2 border border-line rounded-lg text-xs font-medium text-text-muted hover:bg-background transition-colors cursor-pointer">
+              <Share2 className="w-4 h-4 text-text-muted" />
               Share
             </button>
           </div>
           <div className="flex gap-3">
-            <button onClick={onClose} className="px-4 py-2 text-sm font-medium text-gray-500 hover:text-gray-700 cursor-pointer">Cancel</button>
+            <button onClick={onClose} className="px-4 py-2 text-sm font-medium text-text-muted hover:text-text cursor-pointer">Cancel</button>
             <button 
               onClick={handleSaveActivity}
               disabled={!formTitle.trim()}
               className={`px-5 py-2 text-sm font-semibold rounded-lg shadow-sm transition-colors ${
-                formTitle.trim() ? 'bg-[#2b2b2b] hover:bg-black text-white cursor-pointer' : 'bg-gray-200 text-gray-400 cursor-not-allowed'
+                formTitle.trim() ? 'bg-sidebar hover:bg-black text-white cursor-pointer' : 'bg-line text-text-muted cursor-not-allowed'
               }`}
             >
               Save Activity

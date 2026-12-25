@@ -130,21 +130,21 @@ useEffect(() => {
   const hasActivityData = chartValues.some((value) => value > 0);
 
   return (
-    <div className="flex flex-col w-full min-h-full flex-shrink-0 bg-[#ffffff] font-sans text-[#2b2b2b] p-4 sm:p-6">
+    <div className="flex flex-col w-full min-h-full flex-shrink-0 bg-white font-sans text-text p-4 sm:p-6">
       {/* Header Section */}
       <header className="flex-shrink-0 flex flex-wrap items-center justify-between mb-5 gap-4">
         <div>
           <h1 className="text-xl font-semibold mb-3">Dashboard</h1>
 
-          <div className="inline-flex rounded-md border border-gray-200 bg-white shadow-sm p-0.5">
+          <div className="inline-flex rounded-lg border border-line bg-white shadow-sm p-0.5">
             {RANGE_OPTIONS.map((tab) => (
               <button
                 key={tab.value}
                 onClick={() => setSelectedRange(tab.value)}
-                className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors cursor-pointer ${
+                className={`px-3 py-1.5 text-xs font-medium rounded-lg transition-colors cursor-pointer ${
                   selectedRange === tab.value
-                    ? "bg-gray-100 text-[#2b2b2b] shadow-sm"
-                    : "text-gray-500 hover:text-[#2b2b2b]"
+                    ? "bg-background text-text shadow-sm"
+                    : "text-text-muted hover:text-text"
                 }`}
               >
                 {tab.label}
@@ -154,8 +154,8 @@ useEffect(() => {
         </div>
 
         <div className="flex items-center gap-3 self-end">
-          <div className="flex items-center gap-2 px-3 py-1.5 border border-gray-200 rounded-md shadow-sm text-xs font-medium text-gray-700 bg-white">
-            <Calendar className="w-3.5 h-3.5 text-gray-500" />
+          <div className="flex items-center gap-2 px-3 py-1.5 border border-line rounded-lg shadow-sm text-xs font-medium text-text bg-white">
+            <Calendar className="w-3.5 h-3.5 text-text-muted" />
             {selectedRange === "7d" && "Last 7 days"}
             {selectedRange === "30d" && "Last 30 days"}
             {selectedRange === "12m" && "Last 12 months"}
@@ -164,23 +164,23 @@ useEffect(() => {
       </header>
 
       {dashboardError && (
-        <div className="mb-4 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
+        <div className="mb-4 rounded-lg border border-danger/30 bg-danger-soft px-4 py-3 text-sm text-danger-text">
           {dashboardError}
         </div>
       )}
 
       {loadingDashboard && (
-        <div className="mb-4 rounded-lg border border-gray-200 bg-gray-50 px-4 py-3 text-sm text-gray-500">
+        <div className="mb-4 rounded-lg border border-line bg-background px-4 py-3 text-sm text-text-muted">
           Loading dashboard data...
         </div>
       )}
 
       {/* Activity Chart Section */}
-      <div className="flex-shrink-0 border border-gray-200 rounded-xl p-5 mb-5 flex flex-col sm:flex-row relative">
+      <div className="flex-shrink-0 border border-line rounded-xl p-5 mb-5 flex flex-col sm:flex-row relative">
         {/* Left: Steps & Chart */}
         <div className="flex-1 min-w-0 sm:pr-6 flex flex-col">
           <div className="mb-2">
-            <p className="text-xs font-medium text-gray-500 mb-1">Total Steps</p>
+            <p className="text-xs font-medium text-text-muted mb-1">Total Steps</p>
 
             <div className="flex items-baseline gap-2">
               <h2 className="text-2xl font-semibold">
@@ -188,7 +188,7 @@ useEffect(() => {
               </h2>
 
               {dashboardStats.steps > 0 && (
-                <span className="text-[10px] font-semibold text-[#00a97f] bg-[#e6f7f2] px-2 py-0.5 rounded-full">
+                <span className="text-[10px] font-semibold text-accent-text bg-success-soft px-2 py-0.5 rounded-full">
                   synced
                 </span>
               )}
@@ -197,7 +197,7 @@ useEffect(() => {
 
           <div className="flex-1 min-h-[130px] relative mt-2">
             {activityPoints.length > 0 ? (
-              <div className="h-full min-h-[130px] rounded-lg border border-gray-100 bg-white relative px-4 pt-2 pb-6">
+              <div className="h-full min-h-[130px] rounded-lg border border-line bg-white relative px-4 pt-2 pb-6">
                 <svg
                   viewBox="0 0 100 100"
                   preserveAspectRatio="none"
@@ -207,7 +207,7 @@ useEffect(() => {
                     <polyline
                       points={chartPoints}
                       fill="none"
-                      stroke="#00a97f"
+                      stroke="var(--color-accent)"
                       strokeWidth="2"
                       strokeLinecap="round"
                       strokeLinejoin="round"
@@ -221,7 +221,7 @@ useEffect(() => {
                   {chartDots.map((dot) => (
                     <div
                       key={dot.date}
-                      className="absolute w-3 h-3 rounded-full bg-[#00a97f] border-2 border-white shadow-sm"
+                      className="absolute w-3 h-3 rounded-full bg-accent border-2 border-white shadow-sm"
                       style={{
                         left: `${dot.x}%`,
                         top: `${dot.y}%`,
@@ -232,7 +232,7 @@ useEffect(() => {
                   ))}
                 </div>
 
-                <div className="absolute bottom-2 left-4 right-4 flex justify-between text-[10px] text-gray-400">
+                <div className="absolute bottom-2 left-4 right-4 flex justify-between text-[10px] text-text-muted">
                   {activityPoints.map((point, index) => (
                     <span key={`${point.label}-${index}`}>
                       {selectedRange === "30d" && index % 5 !== 0 ? "" : point.label}
@@ -241,7 +241,7 @@ useEffect(() => {
                 </div>
               </div>
             ) : (
-              <div className="flex h-full min-h-[130px] items-center justify-center rounded-lg border border-dashed border-gray-200 bg-gray-50 text-xs text-gray-400">
+              <div className="flex h-full min-h-[130px] items-center justify-center rounded-lg border border-dashed border-line bg-background text-xs text-text-muted">
                 No activity data available yet.
               </div>
             )}
@@ -249,16 +249,16 @@ useEffect(() => {
         </div>
 
         {/* Right: Sub-stats */}
-        <div className="mt-4 pt-4 border-t sm:mt-0 sm:pt-0 sm:border-t-0 sm:w-[200px] flex flex-col justify-between sm:pl-6 sm:border-l border-gray-100">
+        <div className="mt-4 pt-4 border-t sm:mt-0 sm:pt-0 sm:border-t-0 sm:w-[200px] flex flex-col justify-between sm:pl-6 sm:border-l border-line">
           <div>
-            <p className="text-xs font-medium text-gray-500 mb-0.5 flex items-center gap-1">
+            <p className="text-xs font-medium text-text-muted mb-0.5 flex items-center gap-1">
               <Clock className="w-3 h-3" /> Active Time
             </p>
 
             <div className="flex items-baseline gap-2">
               <h3 className="text-lg font-semibold">
                 {dashboardStats.activeMinutes}
-                <span className="text-xs font-normal text-gray-500"> min</span>
+                <span className="text-xs font-normal text-text-muted"> min</span>
               </h3>
             </div>
           </div>
@@ -274,17 +274,17 @@ useEffect(() => {
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <button
             onClick={() => navigate("/dashboard/activity")}
-            className="flex items-center gap-3 p-3 border border-gray-200 rounded-xl hover:border-gray-300 hover:shadow-sm transition-all bg-white text-left group cursor-pointer"
+            className="flex items-center gap-3 p-3 border border-line rounded-2xl hover:border-muted hover:shadow-sm transition-all bg-white text-left group cursor-pointer"
           >
-            <div className="w-8 h-8 rounded-lg border border-gray-200 flex items-center justify-center flex-shrink-0 bg-white group-hover:bg-gray-50">
-              <Activity className="w-4 h-4 text-gray-600" />
+            <div className="w-8 h-8 rounded-lg border border-line flex items-center justify-center flex-shrink-0 bg-white group-hover:bg-background">
+              <Activity className="w-4 h-4 text-text-muted" />
             </div>
 
             <div>
-              <h4 className="text-xs font-semibold text-[#2b2b2b]">
+              <h4 className="text-xs font-semibold text-text">
                 View Activity
               </h4>
-              <p className="text-[10px] text-gray-500 mt-0.5">
+              <p className="text-[10px] text-text-muted mt-0.5">
                 See your synced steps and active time
               </p>
             </div>
@@ -292,17 +292,17 @@ useEffect(() => {
 
           <button
             onClick={() => navigate("/dashboard/nutrition")}
-            className="flex items-center gap-3 p-3 border border-gray-200 rounded-xl hover:border-gray-300 hover:shadow-sm transition-all bg-white text-left group cursor-pointer"
+            className="flex items-center gap-3 p-3 border border-line rounded-2xl hover:border-muted hover:shadow-sm transition-all bg-white text-left group cursor-pointer"
           >
-            <div className="w-8 h-8 rounded-lg border border-gray-200 flex items-center justify-center flex-shrink-0 bg-white group-hover:bg-gray-50">
-              <Edit3 className="w-4 h-4 text-gray-600" />
+            <div className="w-8 h-8 rounded-lg border border-line flex items-center justify-center flex-shrink-0 bg-white group-hover:bg-background">
+              <Edit3 className="w-4 h-4 text-text-muted" />
             </div>
 
             <div>
-              <h4 className="text-xs font-semibold text-[#2b2b2b]">
+              <h4 className="text-xs font-semibold text-text">
                 Add a Meal
               </h4>
-              <p className="text-[10px] text-gray-500 mt-0.5">
+              <p className="text-[10px] text-text-muted mt-0.5">
                 Track your calories and macros
               </p>
             </div>
@@ -319,23 +319,23 @@ useEffect(() => {
 
             <button
               onClick={() => navigate("/dashboard/recipes")}
-              className="flex items-center gap-1 text-[10px] font-semibold text-[#00a97f] hover:text-[#008a68] transition-colors group cursor-pointer"
+              className="flex items-center gap-1 text-[10px] font-semibold text-accent-text hover:text-text transition-colors group cursor-pointer"
             >
               All recipes
               <ArrowRight className="w-3 h-3 group-hover:translate-x-1 transition-transform duration-200" />
             </button>
           </div>
 
-          <div className="flex-1 rounded-xl border border-gray-200 bg-white overflow-hidden">
+          <div className="flex-1 rounded-2xl border border-line bg-white overflow-hidden">
             {trendingRecipes.length > 0 ? (
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4 p-4 h-full">
                 {trendingRecipes.map((recipe) => (
                   <button
                     key={recipe.id}
                     onClick={() => navigate("/dashboard/recipes")}
-                    className="group flex flex-col text-left overflow-hidden rounded-xl border border-gray-200 bg-white hover:border-[#00a97f] hover:shadow-sm transition-all cursor-pointer"
+                    className="group flex flex-col text-left overflow-hidden rounded-2xl border border-line bg-white hover:border-accent hover:shadow-sm transition-all cursor-pointer"
                   >
-                    <div className="h-72 w-full overflow-hidden bg-gray-100">
+                    <div className="h-72 w-full overflow-hidden bg-background">
                       <img
                         src={recipe.image_url}
                         alt={recipe.title}
@@ -344,25 +344,25 @@ useEffect(() => {
                     </div>
 
                     <div className="p-3 flex-1">
-                      <p className="text-[10px] font-semibold text-[#00a97f] mb-1">
+                      <p className="text-[10px] font-semibold text-accent-text mb-1">
                         High Protein • Recipe
                       </p>
 
                       <div className="flex items-start justify-between gap-3">
-                        <h4 className="text-sm font-semibold text-[#2b2b2b] line-clamp-2">
+                        <h4 className="text-sm font-semibold text-text line-clamp-2">
                           {recipe.title}
                         </h4>
 
-                        <ArrowUpRight className="w-3.5 h-3.5 text-gray-400 group-hover:text-[#00a97f] flex-shrink-0 mt-0.5" />
+                        <ArrowUpRight className="w-3.5 h-3.5 text-text-muted group-hover:text-accent-text flex-shrink-0 mt-0.5" />
                       </div>
 
                       <div className="flex flex-wrap gap-2 mt-3">
-                        <span className="inline-flex items-center gap-1 px-2 py-1 rounded-md bg-orange-50 border border-orange-100 text-[10px] font-medium text-orange-600">
+                        <span className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-warning-soft border border-warning/30 text-[10px] font-medium text-warning-text">
                           <Flame className="w-3 h-3" />
                           {recipe.nutritional_values?.calories ?? 0} kcal
                         </span>
 
-                        <span className="inline-flex items-center gap-1 px-2 py-1 rounded-md bg-[#e6f7f2] border border-[#bdeade] text-[10px] font-medium text-[#008a68]">
+                        <span className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-success-soft border border-accent/20 text-[10px] font-medium text-accent-text">
                           <Activity className="w-3 h-3" />
                           {recipe.nutritional_values?.protein_g ?? 0}g Pro
                         </span>
@@ -373,17 +373,17 @@ useEffect(() => {
               </div>
             ) : (
               <div className="h-full flex flex-col items-center justify-center text-center p-6">
-                <p className="text-sm font-semibold text-[#2b2b2b]">
+                <p className="text-sm font-semibold text-text">
                   No trending recipes yet.
                 </p>
 
-                <p className="text-xs text-gray-500 mt-1">
+                <p className="text-xs text-text-muted mt-1">
                   Recipes will appear here once real recipe data is available.
                 </p>
 
                 <button
                   onClick={() => navigate("/dashboard/recipes")}
-                  className="mt-4 flex items-center gap-1 text-xs font-semibold text-[#00a97f] hover:text-[#008a68] transition-colors cursor-pointer"
+                  className="mt-4 flex items-center gap-1 text-xs font-semibold text-accent-text hover:text-text transition-colors cursor-pointer"
                 >
                   Browse recipes
                   <ArrowRight className="w-3 h-3" />

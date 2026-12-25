@@ -8,6 +8,7 @@ import {
   Legend,
 } from 'chart.js';
 import { Bar } from 'react-chartjs-2';
+import { cssColor } from '../../lib/cssColor';
 
 ChartJS.register(CategoryScale, LinearScale, BarElement, Title, Tooltip, Legend);
 
@@ -24,9 +25,9 @@ export default function WeeklyStatsCard({ weeklyData, totalHoursDisplay, onViewR
         data: values,
         backgroundColor: (context) => {
           const value = context.dataset.data[context.dataIndex];
-          return value >= 60 ? '#00a97f' : 'rgba(0, 169, 127, 0.4)';
+          return value >= 60 ? cssColor('accent') : `${cssColor('accent')}66`;
         },
-        hoverBackgroundColor: 'rgba(0, 169, 127, 0.8)',
+        hoverBackgroundColor: `${cssColor('accent')}cc`,
         borderRadius: 4,
         borderSkipped: false,
         barPercentage: 0.6,
@@ -40,7 +41,7 @@ export default function WeeklyStatsCard({ weeklyData, totalHoursDisplay, onViewR
     plugins: {
       legend: { display: false },
       tooltip: {
-        backgroundColor: '#2b2b2b',
+        backgroundColor: cssColor('text'),
         titleFont: { size: 11, family: 'sans-serif' },
         bodyFont: { size: 12, family: 'sans-serif' },
         padding: 10,
@@ -58,7 +59,7 @@ export default function WeeklyStatsCard({ weeklyData, totalHoursDisplay, onViewR
     scales: {
       x: {
         grid: { display: false, drawBorder: false },
-        ticks: { color: '#9ca3af', font: { size: 10 } },
+        ticks: { color: cssColor('text-muted'), font: { size: 10 } },
         border: { display: false },
       },
       y: {
@@ -71,16 +72,16 @@ export default function WeeklyStatsCard({ weeklyData, totalHoursDisplay, onViewR
   };
 
   return (
-    <div className="border border-gray-200 rounded-xl p-5 bg-white shadow-sm flex-shrink-0">
+    <div className="border border-line rounded-2xl p-5 bg-white shadow-sm flex-shrink-0">
       <div className="flex justify-between items-end mb-4">
         <div>
-          <h3 className="text-xs font-semibold uppercase tracking-wider text-gray-500 mb-1">
+          <h3 className="text-xs font-semibold uppercase tracking-wider text-text-muted mb-1">
             Active Time
           </h3>
           <div className="flex items-baseline gap-2">
-            <h2 className="text-2xl font-bold text-[#2b2b2b]">
+            <h2 className="text-2xl font-bold text-text">
               {totalHoursDisplay}
-              <span className="text-sm font-normal text-gray-500 ml-1">hrs</span>
+              <span className="text-sm font-normal text-text-muted ml-1">hrs</span>
             </h2>
           </div>
         </div>
@@ -90,15 +91,15 @@ export default function WeeklyStatsCard({ weeklyData, totalHoursDisplay, onViewR
           disabled={!hasActivityData}
           className={`text-[10px] font-semibold transition-colors ${
             hasActivityData
-              ? 'text-[#00a97f] hover:underline cursor-pointer'
-              : 'text-gray-300 cursor-not-allowed'
+              ? 'text-accent-text hover:underline cursor-pointer'
+              : 'text-text-muted cursor-not-allowed'
           }`}
         >
           View Report
         </button>
       </div>
 
-      <div className="text-[10px] text-gray-400 border-b border-gray-100 border-dashed pb-2 mb-4">
+      <div className="text-[10px] text-text-muted border-b border-line border-dashed pb-2 mb-4">
         <span>Target: 60m/day</span>
       </div>
 
@@ -106,10 +107,10 @@ export default function WeeklyStatsCard({ weeklyData, totalHoursDisplay, onViewR
         {hasActivityData ? (
           <Bar data={chartData} options={chartOptions} />
         ) : (
-          <div className="flex h-full items-center justify-center rounded-lg border border-dashed border-gray-200 bg-gray-50 text-center">
+          <div className="flex h-full items-center justify-center rounded-lg border border-dashed border-line bg-background text-center">
             <div>
-              <p className="text-xs font-semibold text-[#2b2b2b]">No activity data yet.</p>
-              <p className="mt-1 text-[10px] text-gray-500">
+              <p className="text-xs font-semibold text-text">No activity data yet.</p>
+              <p className="mt-1 text-[10px] text-text-muted">
                 Synced activity will appear here.
               </p>
             </div>

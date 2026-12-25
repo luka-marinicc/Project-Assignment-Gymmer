@@ -11,7 +11,7 @@ export default function MacroDonutChart({ summary }) {
   ];
 
   return (
-    <div className="bg-white border border-gray-200 rounded-xl p-5 flex flex-col justify-between">
+    <div className="bg-white border border-line rounded-2xl p-5 flex flex-col justify-between">
       <h3 className="text-sm font-semibold mb-2">Macro Breakdown</h3>
       
       <div className="flex-1 relative min-h-[200px] flex items-center justify-center">
@@ -21,7 +21,7 @@ export default function MacroDonutChart({ summary }) {
               labels: ['Protein', 'Carbs', 'Fats'],
               datasets: [{
                 data: [summary.protein, summary.carbs, summary.fat],
-                backgroundColor: ['#ef4444', '#eab308', '#3b82f6'],
+                backgroundColor: macroData.map((macro) => macro.color),
                 borderWidth: 0,
                 cutout: '80%',
               }]
@@ -34,18 +34,18 @@ export default function MacroDonutChart({ summary }) {
             }}
           />
           <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none mt-1">
-            <span className="text-2xl font-bold text-[#2b2b2b]">{Math.round(summary.calories)}</span>
-            <span className="text-[10px] font-semibold text-gray-500 uppercase">Kcal Total</span>
+            <span className="text-2xl font-bold text-text">{Math.round(summary.calories)}</span>
+            <span className="text-[10px] font-semibold text-text-muted uppercase">Kcal Total</span>
           </div>
         </div>
       </div>
       
-      <div className="grid grid-cols-3 gap-2 mt-4 pt-4 border-t border-gray-100">
+      <div className="grid grid-cols-3 gap-2 mt-4 pt-4 border-t border-line">
         {macroData.map((macro, idx) => (
           <div key={idx} className="flex flex-col items-center text-center">
             <div className="flex items-center gap-1.5 mb-1">
               <div className="w-2 h-2 rounded-full" style={{ backgroundColor: macro.color }}></div>
-              <span className="text-[10px] font-semibold text-gray-500">{macro.name}</span>
+              <span className="text-[10px] font-semibold text-text-muted">{macro.name}</span>
             </div>
             <span className="text-sm font-bold">{Math.round(macro.value)}g</span>
           </div>

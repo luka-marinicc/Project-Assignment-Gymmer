@@ -10,20 +10,20 @@ const categoryConfig = {
   my_collection: {
     label: "My Collection",
     icon: Heart,
-    color: "text-rose-500",
-    bg: "bg-rose-50",
+    color: "text-danger",
+    bg: "bg-danger-soft",
   },
   high_protein: {
     label: "High Protein",
     icon: Flame,
-    color: "text-[#00a97f]",
-    bg: "bg-[#e6f7f2]",
+    color: "text-accent-text",
+    bg: "bg-success-soft",
   },
   most_popular: {
     label: "Most Popular",
     icon: Star,
-    color: "text-amber-500",
-    bg: "bg-amber-50",
+    color: "text-warning-text",
+    bg: "bg-warning-soft",
   },
   all_recipes: {
     label: "All Recipes",
@@ -241,7 +241,7 @@ export default function RecipesPage() {
     selectedCategory === "my_collection" ? myCollectionRecipes : recipes;
 
   return (
-    <div className="flex flex-col w-full min-h-full flex-shrink-0 bg-[#ffffff] font-sans text-[#2b2b2b] p-4 sm:p-6">
+    <div className="flex flex-col w-full min-h-full flex-shrink-0 bg-white font-sans text-text p-4 sm:p-6">
       <header className="flex-shrink-0 flex flex-wrap items-center justify-between gap-4 mb-6">
         <div>
           <h1 className="text-2xl font-bold mb-1">
@@ -252,7 +252,7 @@ export default function RecipesPage() {
                 : "Recipe Hub"}
           </h1>
 
-          <p className="text-sm text-gray-500">
+          <p className="text-sm text-text-muted">
             {selectedRecipe
               ? detailLoading
                 ? "Loading full recipe details..."
@@ -266,7 +266,7 @@ export default function RecipesPage() {
         {(selectedCategory || selectedRecipe) && (
           <button
             onClick={selectedRecipe ? backToList : backToCategories}
-            className="flex items-center gap-2 px-4 py-2 border border-gray-200 rounded-md shadow-sm text-sm font-medium text-gray-700 hover:bg-gray-50 transition-colors"
+            className="flex items-center gap-2 px-4 py-2 border border-line rounded-lg shadow-sm text-sm font-medium text-text hover:bg-background transition-colors"
           >
             <ArrowLeft className="w-4 h-4" />
             {selectedRecipe ? "Back to List" : "Back to Categories"}
@@ -293,30 +293,30 @@ export default function RecipesPage() {
               exit={{ opacity: 0, y: -10 }}
             >
               {error && (
-                <div className="mb-6 rounded-xl border border-red-200 bg-red-50 px-5 py-4 text-sm text-red-700">
+                <div className="mb-6 rounded-xl border border-danger/30 bg-danger-soft px-5 py-4 text-sm text-danger-text">
                   {error}
                 </div>
               )}
 
               {loading && displayedRecipes.length === 0 ? (
-                <div className="flex flex-col items-center justify-center h-[250px] border border-dashed border-gray-300 rounded-xl bg-gray-50">
-                  <ChefHat className="w-10 h-10 text-gray-400 mb-3 animate-pulse" />
-                  <h3 className="text-base font-semibold text-gray-700 mb-1">
+                <div className="flex flex-col items-center justify-center h-[250px] border border-dashed border-muted rounded-xl bg-background">
+                  <ChefHat className="w-10 h-10 text-text-muted mb-3 animate-pulse" />
+                  <h3 className="text-base font-semibold text-text mb-1">
                     Loading recipes...
                   </h3>
-                  <p className="text-sm text-gray-500">
+                  <p className="text-sm text-text-muted">
                     Fetching data from the backend API.
                   </p>
                 </div>
               ) : displayedRecipes.length === 0 ? (
-                <div className="flex flex-col items-center justify-center h-[250px] border border-dashed border-gray-300 rounded-xl bg-gray-50">
-                  <ChefHat className="w-10 h-10 text-gray-400 mb-3" />
-                  <h3 className="text-base font-semibold text-gray-700 mb-1">
+                <div className="flex flex-col items-center justify-center h-[250px] border border-dashed border-muted rounded-xl bg-background">
+                  <ChefHat className="w-10 h-10 text-text-muted mb-3" />
+                  <h3 className="text-base font-semibold text-text mb-1">
                     {selectedCategory === "my_collection"
                       ? "Your collection is empty"
                       : "No recipes found"}
                   </h3>
-                  <p className="text-sm text-gray-500">
+                  <p className="text-sm text-text-muted">
                     {selectedCategory === "my_collection"
                       ? "Click the heart icon on any recipe to save it here."
                       : "There are currently no recipes available in this category."}
@@ -341,7 +341,7 @@ export default function RecipesPage() {
                       <button
                         onClick={loadMoreRecipes}
                         disabled={loading}
-                        className="px-6 py-2.5 border border-gray-200 rounded-lg text-base font-medium text-gray-600 hover:bg-gray-50 hover:text-[#00a97f] transition-colors shadow-sm disabled:opacity-60 disabled:cursor-not-allowed"
+                        className="px-6 py-2.5 border border-line rounded-lg text-base font-medium text-text-muted hover:bg-background hover:text-accent-text transition-colors shadow-sm disabled:opacity-60 disabled:cursor-not-allowed"
                       >
                         {loading ? "Loading..." : "Load More"}
                       </button>
