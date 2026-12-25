@@ -11,10 +11,14 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
-import { ArrowLeft, Clock } from 'lucide-react-native';
+import { Clock } from 'lucide-react-native';
 import DateTimePicker from '@react-native-community/datetimepicker';
+import BackButton from 'components/ui/BackButton';
 import PrimaryButton from 'components/ui/PrimaryButton';
 import { loadReminders, saveReminders } from 'lib/reminders';
+
+const formatTime = (time: Date) =>
+  time.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
 
 export default function NotificationsScreen() {
   const [isEnabled, setIsEnabled] = useState({ nutrition: false, activity: false });
@@ -82,11 +86,7 @@ export default function NotificationsScreen() {
   return (
     <SafeAreaView className="flex-1 bg-background">
       <View className="flex-row items-center px-6 pb-2 pt-4">
-        <TouchableOpacity
-          onPress={() => router.back()}
-          className="-ml-2 mr-4 rounded-full bg-card p-2">
-          <ArrowLeft size={24} color="#00a97f" />
-        </TouchableOpacity>
+        <BackButton />
         <Text className="text-2xl font-bold text-text">Notifications</Text>
       </View>
 
@@ -95,8 +95,14 @@ export default function NotificationsScreen() {
           {/* NUTRITION */}
           <View>
             <View className="mb-4 flex-row items-center justify-between">
-              <Text className="text-base font-bold text-textOnDark">Nutrition Reminders</Text>
+              <Text
+                accessible={false}
+                importantForAccessibility="no"
+                className="text-base font-bold text-textOnDark">
+                Nutrition Reminders
+              </Text>
               <Switch
+                accessibilityLabel="Nutrition Reminders"
                 value={isEnabled.nutrition}
                 disabled={isBusy}
                 onValueChange={(val) => setIsEnabled((prev) => ({ ...prev, nutrition: val }))}
@@ -107,13 +113,12 @@ export default function NotificationsScreen() {
             {isEnabled.nutrition && (
               <TouchableOpacity
                 onPress={() => setShow({ type: 'nutrition' })}
+                accessibilityRole="button"
+                accessibilityLabel={`Nutrition reminder time, ${formatTime(nutritionTime)}`}
                 className="flex-row items-center rounded-xl border border-muted bg-sidebar p-4">
                 <Clock size={20} color="#00a97f" />
                 <Text className="ml-3 font-semibold text-textOnDark">
-                  {nutritionTime.toLocaleTimeString([], {
-                    hour: '2-digit',
-                    minute: '2-digit',
-                  })}
+                  {formatTime(nutritionTime)}
                 </Text>
               </TouchableOpacity>
             )}
@@ -122,8 +127,14 @@ export default function NotificationsScreen() {
           {/* ACTIVITY */}
           <View>
             <View className="mb-4 flex-row items-center justify-between">
-              <Text className="text-base font-bold text-textOnDark">Activity Reminders</Text>
+              <Text
+                accessible={false}
+                importantForAccessibility="no"
+                className="text-base font-bold text-textOnDark">
+                Activity Reminders
+              </Text>
               <Switch
+                accessibilityLabel="Activity Reminders"
                 value={isEnabled.activity}
                 disabled={isBusy}
                 onValueChange={(val) => setIsEnabled((prev) => ({ ...prev, activity: val }))}
@@ -134,13 +145,12 @@ export default function NotificationsScreen() {
             {isEnabled.activity && (
               <TouchableOpacity
                 onPress={() => setShow({ type: 'activity' })}
+                accessibilityRole="button"
+                accessibilityLabel={`Activity reminder time, ${formatTime(activityTime)}`}
                 className="flex-row items-center rounded-xl border border-muted bg-sidebar p-4">
                 <Clock size={20} color="#00a97f" />
                 <Text className="ml-3 font-semibold text-textOnDark">
-                  {activityTime.toLocaleTimeString([], {
-                    hour: '2-digit',
-                    minute: '2-digit',
-                  })}
+                  {formatTime(activityTime)}
                 </Text>
               </TouchableOpacity>
             )}
@@ -172,6 +182,7 @@ export default function NotificationsScreen() {
             title={isSaving.current ? 'Saving...' : 'Save Preferences'}
             onPress={handleSave}
             disabled={isBusy}
+            busy={isBusy}
           />
         </View>
       </ScrollView>

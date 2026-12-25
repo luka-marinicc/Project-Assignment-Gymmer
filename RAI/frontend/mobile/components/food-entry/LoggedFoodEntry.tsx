@@ -101,7 +101,8 @@ export default function LoggedFoodEntry({ entry, food, onChanged }: LoggedFoodEn
             disabled={isBusy}
             hitSlop={12}
             accessibilityRole="button"
-            accessibilityLabel={`Delete ${name}`}>
+            accessibilityLabel={`Delete ${name}`}
+            accessibilityState={{ busy: isBusy }}>
             <Text className="text-sm font-semibold text-dangerText">
               {isBusy ? 'Deleting...' : 'Delete'}
             </Text>
@@ -116,6 +117,7 @@ export default function LoggedFoodEntry({ entry, food, onChanged }: LoggedFoodEn
               setQuantityG(value);
             }}
             editable={!isBusy}
+            accessibilityState={{ disabled: isBusy }}
             autoFocus
             accessibilityLabel={`Quantity of ${name} in grams`}
             placeholder="Quantity (g)"
@@ -128,6 +130,7 @@ export default function LoggedFoodEntry({ entry, food, onChanged }: LoggedFoodEn
             title={isBusy ? 'Saving...' : 'Save Quantity'}
             onPress={() => handleSave(quantityG)}
             disabled={isBusy}
+            busy={isBusy}
           />
 
           <TouchableOpacity
@@ -136,6 +139,7 @@ export default function LoggedFoodEntry({ entry, food, onChanged }: LoggedFoodEn
               setQuantityG(null);
             }}
             disabled={isBusy}
+            hitSlop={12}
             accessibilityRole="button">
             <Text className="text-center text-sm font-semibold text-accentText">Cancel</Text>
           </TouchableOpacity>

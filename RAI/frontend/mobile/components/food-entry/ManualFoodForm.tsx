@@ -57,6 +57,7 @@ export default function ManualFoodForm({
             onChangeText={(value) => updateField('name', value)}
             maxLength={255}
             placeholder="Food name"
+            accessibilityLabel="Food name"
             placeholderTextColor={colors.textMuted}
             className="rounded-xl border border-muted bg-background px-4 py-4 text-text"
           />
@@ -68,6 +69,7 @@ export default function ManualFoodForm({
           maxLength={255}
           onChangeText={(value) => updateField('brand', value)}
           placeholder="Brand"
+          accessibilityLabel="Brand"
           placeholderTextColor={colors.textMuted}
           className="rounded-xl border border-muted bg-background px-4 py-4 text-text"
         />
@@ -77,6 +79,7 @@ export default function ManualFoodForm({
             value={values.calories_per_100g}
             onChangeText={(value) => updateField('calories_per_100g', value)}
             placeholder="Calories per 100g"
+            accessibilityLabel="Calories per 100 grams"
             placeholderTextColor={colors.textMuted}
             keyboardType="decimal-pad"
             className="rounded-xl border border-muted bg-background px-4 py-4 text-text"
@@ -89,6 +92,7 @@ export default function ManualFoodForm({
             value={values.protein_g_per_100g}
             onChangeText={(value) => updateField('protein_g_per_100g', value)}
             placeholder="Protein per 100g"
+            accessibilityLabel="Protein per 100 grams, in grams"
             placeholderTextColor={colors.textMuted}
             keyboardType="decimal-pad"
             className="rounded-xl border border-muted bg-background px-4 py-4 text-text"
@@ -101,6 +105,7 @@ export default function ManualFoodForm({
             value={values.carbs_g_per_100g}
             onChangeText={(value) => updateField('carbs_g_per_100g', value)}
             placeholder="Carbs per 100g"
+            accessibilityLabel="Carbs per 100 grams, in grams"
             placeholderTextColor={colors.textMuted}
             keyboardType="decimal-pad"
             className="rounded-xl border border-muted bg-background px-4 py-4 text-text"
@@ -113,6 +118,7 @@ export default function ManualFoodForm({
             value={values.fat_g_per_100g}
             onChangeText={(value) => updateField('fat_g_per_100g', value)}
             placeholder="Fats per 100g"
+            accessibilityLabel="Fats per 100 grams, in grams"
             placeholderTextColor={colors.textMuted}
             keyboardType="decimal-pad"
             className="rounded-xl border border-muted bg-background px-4 py-4 text-text"
@@ -126,10 +132,11 @@ export default function ManualFoodForm({
           title={isSubmitting ? 'Creating...' : 'Create Food'}
           onPress={onCreate}
           disabled={isSubmitting}
+          busy={isSubmitting}
         />
         <FormError message={submitError} />
 
-        <TouchableOpacity onPress={onBack}>
+        <TouchableOpacity onPress={onBack} hitSlop={12} accessibilityRole="button">
           <Text className="text-center text-sm font-semibold text-accentText">Back to search</Text>
         </TouchableOpacity>
       </View>

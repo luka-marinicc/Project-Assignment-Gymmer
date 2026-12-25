@@ -5,6 +5,7 @@ type PrimaryButtonProps = {
   onPress: () => void;
   variant?: 'primary' | 'danger';
   disabled?: boolean;
+  busy?: boolean;
 };
 
 const variants = {
@@ -17,12 +18,14 @@ export default function PrimaryButton({
   onPress,
   variant = 'primary',
   disabled = false,
+  busy = false,
 }: PrimaryButtonProps) {
   return (
     <Pressable
       onPress={onPress}
       disabled={disabled}
       accessibilityRole="button"
+      accessibilityState={{ disabled, busy }}
       className={`items-center rounded-xl py-4 ${variants[variant].button} ${disabled ? 'opacity-50' : ''}`}>
       <Text className={`text-base font-semibold ${variants[variant].label}`}>{title}</Text>
     </Pressable>

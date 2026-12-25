@@ -228,11 +228,14 @@ export default function FoodEntryModal() {
         activeOpacity={1}
         onPress={() => router.back()}
         disabled={isSubmitting}
+        accessibilityRole="button"
+        accessibilityLabel="Close food entry"
         className="absolute inset-0"
       />
 
       <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
-        <TouchableWithoutFeedback onPress={Keyboard.dismiss}>
+        {/* Not accessible itself, so that screen readers can reach the form inside. */}
+        <TouchableWithoutFeedback onPress={Keyboard.dismiss} accessible={false}>
           <View className="rounded-3xl bg-white p-6 shadow-lg">
             {isCreatingFood ? (
               <ManualFoodForm

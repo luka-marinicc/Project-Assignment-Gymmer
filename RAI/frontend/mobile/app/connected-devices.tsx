@@ -1,9 +1,9 @@
 import { useEffect, useState } from 'react';
-import { View, Text, ScrollView, ActivityIndicator, TouchableOpacity } from 'react-native';
+import { View, Text, ScrollView, ActivityIndicator } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { router } from 'expo-router';
-import { ArrowLeft, Smartphone, Watch, Headphones, HelpCircle } from 'lucide-react-native';
+import { Smartphone, Watch, Headphones, HelpCircle } from 'lucide-react-native';
 
+import BackButton from 'components/ui/BackButton';
 import { getAuthToken } from 'lib/auth';
 import { getConnectedDevices, heartbeatCurrentPhone, registerCurrentPhone } from 'lib/devices';
 
@@ -119,11 +119,7 @@ export default function ConnectedDevicesScreen() {
   return (
     <SafeAreaView className="flex-1 bg-background">
       <View className="flex-row items-center px-6 pb-2 pt-4">
-        <TouchableOpacity
-          onPress={() => router.back()}
-          className="-ml-2 mr-4 rounded-full bg-card p-2">
-          <ArrowLeft size={24} color="#00a97f" />
-        </TouchableOpacity>
+        <BackButton />
         <Text className="text-2xl font-bold text-text">Devices</Text>
       </View>
 

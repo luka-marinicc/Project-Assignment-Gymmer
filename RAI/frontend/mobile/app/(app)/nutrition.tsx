@@ -156,30 +156,34 @@ export default function NutritionScreen() {
         <DashboardSectionCard title="Meals" subtitle="Today's logged meals and nutrition totals.">
           <View className="gap-4">
             {dashboard.meals.map((meal) => (
-              <TouchableOpacity
+              <View
                 key={meal.meal_type}
-                activeOpacity={0.9}
-                className="rounded-2xl border border-muted bg-background p-4"
-                onPress={() =>
-                  router.push({
-                    pathname: '/meal-details',
-                    params: {
-                      mealType: meal.meal_type,
-                    },
-                  })
-                }>
-                <Text className="text-lg font-semibold text-text">
-                  {formatMealTitle(meal.meal_type)}
-                </Text>
+                className="rounded-2xl border border-muted bg-background p-4">
+                <TouchableOpacity
+                  activeOpacity={0.9}
+                  accessibilityRole="button"
+                  className="-mx-4 -mt-4 px-4 pt-4"
+                  onPress={() =>
+                    router.push({
+                      pathname: '/meal-details',
+                      params: {
+                        mealType: meal.meal_type,
+                      },
+                    })
+                  }>
+                  <Text className="text-lg font-semibold text-text">
+                    {formatMealTitle(meal.meal_type)}
+                  </Text>
 
-                <View className="mt-3 flex-row flex-wrap gap-4">
-                  <Text className="text-sm text-textMuted">{meal.total_calories} kcal</Text>
-                  <Text className="text-sm text-textMuted">P {meal.total_protein_g}g</Text>
-                  <Text className="text-sm text-textMuted">C {meal.total_carbs_g}g</Text>
-                  <Text className="text-sm text-textMuted">F {meal.total_fat_g}g</Text>
-                </View>
+                  <View className="mt-3 flex-row flex-wrap gap-4">
+                    <Text className="text-sm text-textMuted">{meal.total_calories} kcal</Text>
+                    <Text className="text-sm text-textMuted">P {meal.total_protein_g}g</Text>
+                    <Text className="text-sm text-textMuted">C {meal.total_carbs_g}g</Text>
+                    <Text className="text-sm text-textMuted">F {meal.total_fat_g}g</Text>
+                  </View>
 
-                <Text className="mt-3 text-xs font-medium text-accentText">View details</Text>
+                  <Text className="mt-3 text-xs font-medium text-accentText">View details</Text>
+                </TouchableOpacity>
 
                 <View className="mb-4 mt-3 h-px bg-muted/40" />
 
@@ -187,6 +191,9 @@ export default function NutritionScreen() {
                   <Text className="text-sm text-textMuted">Entries: {meal.entry_count}</Text>
 
                   <TouchableOpacity
+                    hitSlop={12}
+                    accessibilityRole="button"
+                    accessibilityLabel={`Add Entry to ${formatMealTitle(meal.meal_type)}`}
                     onPress={() =>
                       router.push({
                         pathname: '/food-entry',
@@ -198,7 +205,7 @@ export default function NutritionScreen() {
                     <Text className="text-sm font-semibold text-accentText">Add Entry</Text>
                   </TouchableOpacity>
                 </View>
-              </TouchableOpacity>
+              </View>
             ))}
           </View>
         </DashboardSectionCard>

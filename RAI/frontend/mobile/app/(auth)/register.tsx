@@ -94,7 +94,7 @@ export default function RegisterScreen() {
           <View className="mt-6 flex-row justify-center">
             <Text className="text-textMuted">Already have an account? </Text>
 
-            <Link href="/(auth)/login" className="font-semibold text-accentText">
+            <Link href="/(auth)/login" className="-my-3 py-3 font-semibold text-accentText">
               Log in
             </Link>
           </View>

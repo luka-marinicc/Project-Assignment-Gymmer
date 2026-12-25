@@ -10,8 +10,8 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
-import { ArrowLeft } from 'lucide-react-native';
 import { fetchNutritionTargets, updateNutritionTargets } from 'lib/nutrition';
+import BackButton from 'components/ui/BackButton';
 import PrimaryButton from 'components/ui/PrimaryButton';
 
 export default function NutritionTargetsScreen() {
@@ -60,11 +60,7 @@ export default function NutritionTargetsScreen() {
   return (
     <SafeAreaView className="flex-1 bg-background">
       <View className="flex-row items-center px-6 pb-2 pt-4">
-        <TouchableOpacity
-          onPress={() => router.back()}
-          className="-ml-2 mr-4 rounded-full bg-card p-2">
-          <ArrowLeft size={24} color="#00a97f" />
-        </TouchableOpacity>
+        <BackButton />
         <Text className="text-2xl font-bold text-text">Nutrition Targets</Text>
       </View>
 
@@ -84,8 +80,14 @@ export default function NutritionTargetsScreen() {
               { key: 'fat_target_g', label: 'Fats (g)' },
             ].map((field) => (
               <View key={field.key}>
-                <Text className="mb-2 font-semibold text-textOnDark">{field.label}</Text>
+                <Text
+                  accessible={false}
+                  importantForAccessibility="no"
+                  className="mb-2 font-semibold text-textOnDark">
+                  {field.label}
+                </Text>
                 <TextInput
+                  accessibilityLabel={field.label}
                   className="rounded-xl border border-muted bg-sidebar p-4 text-textOnDark"
                   placeholderTextColor="#9ca3af"
                   keyboardType="numeric"
@@ -103,6 +105,7 @@ export default function NutritionTargetsScreen() {
 
             <TouchableOpacity
               onPress={() => router.back()}
+              accessibilityRole="button"
               className="items-center rounded-2xl border border-muted bg-sidebar py-4">
               <Text className="font-bold text-textOnDark">Cancel without saving</Text>
             </TouchableOpacity>

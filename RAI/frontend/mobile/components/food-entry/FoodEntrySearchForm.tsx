@@ -69,12 +69,19 @@ export default function FoodEntrySearchForm({
       </View>
 
       <View className="mb-5">
-        <Text className="mb-2 text-sm font-medium text-text">Search Food</Text>
+        <Text
+          accessible={false}
+          importantForAccessibility="no"
+          className="mb-2 text-sm font-medium text-text">
+          Search Food
+        </Text>
 
         <TextInput
           value={query}
           onChangeText={onQueryChange}
           editable={!isRecognizingFood}
+          accessibilityLabel="Search Food"
+          accessibilityState={{ disabled: isRecognizingFood }}
           placeholder="Chicken breast..."
           placeholderTextColor={colors.textMuted}
           className="rounded-xl border border-muted bg-background px-4 py-4 text-text"
@@ -85,6 +92,9 @@ export default function FoodEntrySearchForm({
             <TouchableOpacity
               onPress={onPickFoodImage}
               disabled={isRecognizingFood}
+              accessibilityRole="button"
+              accessibilityState={{ busy: isRecognizingFood }}
+              accessibilityHint="Finds the food in a photo"
               className="flex-1 flex-row items-center justify-center gap-2 rounded-xl border border-accent bg-accent/10 px-4 py-3 active:bg-accent/20">
               <ImagePlus size={18} color="#00a97f" />
               <Text className="text-sm font-semibold text-accentText">
@@ -95,6 +105,9 @@ export default function FoodEntrySearchForm({
             <TouchableOpacity
               onPress={onTakeFoodPhoto}
               disabled={isRecognizingFood}
+              accessibilityRole="button"
+              accessibilityState={{ busy: isRecognizingFood }}
+              accessibilityHint="Finds the food in a photo"
               className="flex-1 flex-row items-center justify-center gap-2 rounded-xl border border-accent bg-accent/10 px-4 py-3 active:bg-accent/20">
               <Camera size={18} color="#00a97f" />
               <Text className="text-sm font-semibold text-accentText">Camera</Text>
@@ -109,6 +122,7 @@ export default function FoodEntrySearchForm({
             <TouchableOpacity
               key={food.id}
               onPress={() => onSelectFood(food)}
+              accessibilityRole="button"
               className="rounded-xl border border-muted bg-background p-4 active:bg-accent/10">
               <Text className="font-semibold text-text">{food.name}</Text>
 
@@ -129,7 +143,11 @@ export default function FoodEntrySearchForm({
         <FormError message={photoError} />
         <FormError message={searchError} />
         {searchError ? (
-          <TouchableOpacity onPress={onRetrySearch} className="mt-2">
+          <TouchableOpacity
+            onPress={onRetrySearch}
+            hitSlop={12}
+            accessibilityRole="button"
+            className="mt-2">
             <Text className="text-sm font-semibold text-accentText">Try again</Text>
           </TouchableOpacity>
         ) : null}
@@ -138,7 +156,7 @@ export default function FoodEntrySearchForm({
 
       {showFallbackActions ? (
         <View className="mb-5 gap-3">
-          <TouchableOpacity onPress={onCreateFoodManually}>
+          <TouchableOpacity onPress={onCreateFoodManually} hitSlop={12} accessibilityRole="button">
             <Text className="text-center text-sm font-semibold text-accentText">
               Can&apos;t find it? Create food manually
             </Text>
@@ -157,12 +175,19 @@ export default function FoodEntrySearchForm({
       ) : null}
 
       <View className="mb-6">
-        <Text className="mb-2 text-sm font-medium text-text">Quantity (g)</Text>
+        <Text
+          accessible={false}
+          importantForAccessibility="no"
+          className="mb-2 text-sm font-medium text-text">
+          Quantity (g)
+        </Text>
 
         <TextInput
           value={quantityG}
           onChangeText={onQuantityChange}
           editable={!!selectedFood}
+          accessibilityLabel="Quantity in grams"
+          accessibilityState={{ disabled: !selectedFood }}
           placeholder={selectedFood ? '100' : 'Select a food first'}
           placeholderTextColor={colors.textMuted}
           keyboardType="decimal-pad"
@@ -175,6 +200,7 @@ export default function FoodEntrySearchForm({
         title={isSubmitting ? 'Saving...' : 'Create Entry'}
         onPress={onCreateEntry}
         disabled={isSubmitting}
+        busy={isSubmitting}
       />
       <FormError message={submitError} />
     </View>

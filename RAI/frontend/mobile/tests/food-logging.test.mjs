@@ -396,3 +396,19 @@ test('refreshes when the entry was already deleted', async () => {
   assert.ok(!shows('Rice'));
   assert.ok(!shows('Could not delete the entry.'));
 });
+
+test('the food entry form is reachable and labelled for screen readers', async (t) => {
+  await open(FoodEntryModal);
+  // Without this, the whole form is one accessibility element.
+  assert.equal(screen.root.findByType('TouchableWithoutFeedback').props.accessible, false);
+  assert.equal(buttons('')[0].props.accessibilityLabel, 'Close food entry');
+
+  const quantity = () => screen.root.findByProps({ accessibilityLabel: 'Quantity in grams' }).props;
+  assert.equal(quantity().accessibilityState.disabled, true);
+  await selectRice(t);
+  assert.equal(quantity().accessibilityState.disabled, false);
+
+  for (const { props } of buttons('')) assert.equal(props.accessibilityRole, 'button');
+  for (const { props } of screen.root.findAllByType('TextInput'))
+    assert.ok(props.accessibilityLabel);
+});

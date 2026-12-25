@@ -2,10 +2,11 @@ import { useEffect, useState } from 'react';
 import { View, Text, ScrollView, TouchableOpacity, Alert, ActivityIndicator } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
-import { ArrowLeft } from 'lucide-react-native';
 import { isAxiosError } from 'axios';
 
 import AuthTextInput from 'components/forms/AuthTextInput';
+import OptionButton from 'components/forms/OptionButton';
+import BackButton from 'components/ui/BackButton';
 import PrimaryButton from 'components/ui/PrimaryButton';
 import { getAuthToken } from 'lib/auth';
 import { getProfile, updateProfile } from 'lib/profile';
@@ -107,11 +108,7 @@ export default function EditProfileScreen() {
   return (
     <SafeAreaView className="flex-1 bg-background">
       <View className="flex-row items-center px-6 pb-2 pt-4">
-        <TouchableOpacity
-          onPress={() => router.back()}
-          className="-ml-2 mr-4 rounded-full bg-card p-2">
-          <ArrowLeft size={24} color="#00a97f" />
-        </TouchableOpacity>
+        <BackButton />
         <Text className="text-2xl font-bold text-text">Edit Profile</Text>
       </View>
 
@@ -157,61 +154,47 @@ export default function EditProfileScreen() {
 
           <View className="mb-5">
             <Text className="mb-2 text-sm font-medium text-text">Sex</Text>
-            <View className="flex-row gap-3">
-              <TouchableOpacity
+            <View accessibilityRole="radiogroup" className="flex-row gap-3">
+              <OptionButton
+                label="Male"
+                selected={sex === 'male'}
                 onPress={() => setSex('male')}
-                className={`flex-1 rounded-xl border px-4 py-4 ${sex === 'male' ? 'border-accent bg-card' : 'border-muted bg-white'}`}>
-                <Text
-                  className={`text-center font-semibold ${sex === 'male' ? 'text-textOnDark' : 'text-text'}`}>
-                  Male
-                </Text>
-              </TouchableOpacity>
+                inRow
+              />
 
-              <TouchableOpacity
+              <OptionButton
+                label="Female"
+                selected={sex === 'female'}
                 onPress={() => setSex('female')}
-                className={`flex-1 rounded-xl border px-4 py-4 ${sex === 'female' ? 'border-accent bg-card' : 'border-muted bg-white'}`}>
-                <Text
-                  className={`text-center font-semibold ${sex === 'female' ? 'text-textOnDark' : 'text-text'}`}>
-                  Female
-                </Text>
-              </TouchableOpacity>
+                inRow
+              />
             </View>
           </View>
 
           <View className="mb-5">
             <Text className="mb-2 text-sm font-medium text-text">Activity Level</Text>
-            <View className="gap-3">
+            <View accessibilityRole="radiogroup" className="gap-3">
               {activityOptions.map((option) => (
-                <TouchableOpacity
+                <OptionButton
                   key={option.value}
+                  label={option.label}
+                  selected={activityLevel === option.value}
                   onPress={() => setActivityLevel(option.value)}
-                  className={`rounded-xl border px-4 py-4 ${
-                    activityLevel === option.value
-                      ? 'border-accent bg-card'
-                      : 'border-muted bg-white'
-                  }`}>
-                  <Text
-                    className={`font-medium ${activityLevel === option.value ? 'text-textOnDark' : 'text-text'}`}>
-                    {option.label}
-                  </Text>
-                </TouchableOpacity>
+                />
               ))}
             </View>
           </View>
 
           <View className="mb-6">
             <Text className="mb-2 text-sm font-medium text-text">Goal</Text>
-            <View className="gap-3">
+            <View accessibilityRole="radiogroup" className="gap-3">
               {goalOptions.map((option) => (
-                <TouchableOpacity
+                <OptionButton
                   key={option.value}
+                  label={option.label}
+                  selected={goalType === option.value}
                   onPress={() => setGoalType(option.value)}
-                  className={`rounded-xl border px-4 py-4 ${goalType === option.value ? 'border-accent bg-card' : 'border-muted bg-white'}`}>
-                  <Text
-                    className={`font-medium ${goalType === option.value ? 'text-textOnDark' : 'text-text'}`}>
-                    {option.label}
-                  </Text>
-                </TouchableOpacity>
+                />
               ))}
             </View>
           </View>
@@ -222,6 +205,7 @@ export default function EditProfileScreen() {
 
           <TouchableOpacity
             onPress={() => router.back()}
+            accessibilityRole="button"
             className="items-center rounded-2xl border border-muted bg-sidebar py-4">
             <Text className="font-bold text-textOnDark">Cancel without saving</Text>
           </TouchableOpacity>

@@ -106,7 +106,7 @@ export default function MealDetailsScreen() {
               loadMeal();
             }}
           />
-          <TouchableOpacity onPress={() => router.back()}>
+          <TouchableOpacity onPress={() => router.back()} hitSlop={12} accessibilityRole="button">
             <Text className="text-center text-sm font-semibold text-accentText">Back</Text>
           </TouchableOpacity>
         </View>
@@ -125,6 +125,8 @@ export default function MealDetailsScreen() {
           keyboardShouldPersistTaps="handled">
           <TouchableOpacity
             onPress={() => router.back()}
+            hitSlop={12}
+            accessibilityRole="button"
             className="mb-8 flex-row items-center gap-2">
             <ArrowLeft size={20} color="#111827" />
             <Text className="text-sm font-medium text-text">Back</Text>

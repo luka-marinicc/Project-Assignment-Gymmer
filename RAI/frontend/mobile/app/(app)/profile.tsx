@@ -134,6 +134,7 @@ export default function ProfileScreen() {
                     key={item.label}
                     activeOpacity={0.7}
                     onPress={() => router.push(item.route as any)}
+                    accessibilityRole="button"
                     className="flex-row items-center gap-4 rounded-2xl border border-muted bg-background p-4">
                     <View className="rounded-2xl bg-accent/10 p-3">
                       <Icon size={22} color="#00a97f" />
@@ -161,6 +162,7 @@ export default function ProfileScreen() {
                     key={item.label}
                     activeOpacity={0.7}
                     onPress={() => router.push(item.route as any)}
+                    accessibilityRole="button"
                     className="flex-row items-center gap-4 rounded-2xl border border-muted bg-background p-4">
                     <View className="rounded-2xl bg-accent/10 p-3">
                       <Icon size={22} color="#00a97f" />
