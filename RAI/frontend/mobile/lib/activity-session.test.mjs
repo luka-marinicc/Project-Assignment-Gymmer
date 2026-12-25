@@ -14,10 +14,16 @@ const stubs = {
       globalThis.alerts.push(title);
       globalThis.alertButtons = buttons;
     } };
-    export const AppState = { addEventListener: () => ({ remove() {} }) };
+    export const AppState = {
+      addEventListener: (type, listener) => {
+        globalThis.appStateListeners.add(listener);
+        return { remove: () => globalThis.appStateListeners.delete(listener) };
+      },
+    };
     export const Linking = { openURL: async (url) => globalThis.openedUrls.push(url) };
     export const Platform = { OS: 'android' };
     export const ScrollView = 'ScrollView', Text = 'Text', View = 'View';`,
+  'expo-router': `export const router = { push: (path) => globalThis.openedUrls.push(path) };`,
   'react-native-safe-area-context': `export const SafeAreaView = 'SafeAreaView';`,
   'react-native-maps': `${component('MapView')} export const Marker = 'Marker', Polyline = 'Polyline';`,
   'lucide-react-native': `export const Activity = 'i', MapPinned = 'i', Radio = 'i', Smartphone = 'i', Footprints = 'i';`,
@@ -49,8 +55,10 @@ const stubs = {
   };`,
   'expo-location': `
     export const Accuracy = { High: 4 };
-    export const requestForegroundPermissionsAsync = async () => ({ status: 'granted' });
-    export const getCurrentPositionAsync = async () => ({ coords: { latitude: 0, longitude: 0 } });
+    export const getForegroundPermissionsAsync = async () => ({ status: globalThis.permission });
+    export const requestForegroundPermissionsAsync = getForegroundPermissionsAsync;
+    export const hasServicesEnabledAsync = async () => globalThis.servicesEnabled;
+    export const getCurrentPositionAsync = () => globalThis.getPosition();
     export const watchPositionAsync = (options, callback) => globalThis.watchPosition(callback);`,
 };
 // A new number gives the app modules fresh state, like a restarted app.
@@ -117,12 +125,19 @@ const loseResponse = (method, ...args) => {
 const ROUTE_KEY = '@gymmer_route_coords_u1';
 const STEP = 0.001; // degrees of latitude, 111 m in the app's distance formula
 
-async function openScreen(t, savedRoute = []) {
+async function openScreen(t, savedRoute = [], overrides = {}) {
   t.mock.timers.enable({ apis: ['setTimeout', 'Date'], now: new Date(2026, 0, 5, 12) });
   t.mock.method(console, 'log', () => {});
   t.mock.method(console, 'error', () => {});
   const watchers = new Set();
   Object.assign(globalThis, {
+    permission: 'granted',
+    servicesEnabled: true,
+    getPosition: async () => {
+      if (permission !== 'granted' || !servicesEnabled) throw new Error('Location unavailable');
+      return { coords: { latitude: 0, longitude: 0 } };
+    },
+    appStateListeners: new Set(),
     alerts: [],
     openedUrls: [],
     days: { [TODAY]: { steps: 1000, distance_meters: 500, active_minutes: 10 } },
@@ -134,9 +149,11 @@ async function openScreen(t, savedRoute = []) {
       '@gymmer_route_date_u1': new Date().toDateString(),
     },
     watchPosition: async (callback) => {
+      if (!servicesEnabled) throw new Error('Location services are disabled');
       watchers.add(callback);
       return { remove: () => watchers.delete(callback) };
     },
+    ...overrides,
   });
 
   let screen;
@@ -165,6 +182,12 @@ async function openScreen(t, savedRoute = []) {
         .findAllByType('Text')
         .map((node) => [node.props.children].flat().join(''))
         .join('\n'),
+    resume: () =>
+      act(async () => {
+        await Promise.all([...appStateListeners].map((listener) => listener('active')));
+      }),
+    card: (title) => screen.root.findByProps({ title }).props.value,
+    unmount: () => act(async () => screen.unmount()),
     button: (title) => screen.root.findByProps({ title }).props.onPress,
     has: (title) => screen.root.findAllByProps({ title }).length > 0,
     press: (title) =>
@@ -233,7 +256,7 @@ test('does not count a route restored after an app restart', async (t) => {
   assertTotals(1000, 500 + 111, 10);
 });
 
-test('removes a GPS watcher that becomes ready after its workout was stopped', async (t) => {
+test('cancels a start, and removes its GPS watcher when that becomes ready later', async (t) => {
   const app = await openScreen(t);
   const { watchPosition } = globalThis;
   let ready;
@@ -242,9 +265,15 @@ test('removes a GPS watcher that becomes ready after its workout was stopped', a
     return watchPosition(callback);
   };
   await app.press('Start Activity');
-  await app.press('Stop Activity');
+  assert.equal(app.card('Activity'), 'Starting');
+  await app.spend(3, 0);
+  await app.press('Cancel Start');
+  assert.equal(app.card('Activity'), 'Idle');
   await act(async () => ready());
   assert.equal(app.watchers.size, 0);
+  assert.equal(app.card('Activity'), 'Idle');
+  assert.equal(posts.length, 0);
+  assert.equal(storage[PENDING_KEY], undefined);
 
   globalThis.watchPosition = watchPosition;
   await app.press('Start Activity');
@@ -444,4 +473,98 @@ test('does not show or save the pending workout of another user', async (t) => {
   await completeWorkout(app);
   assertTotals(1100, 722, 20);
   assert.ok(storage['@gymmer_pending_workout_u2']);
+});
+
+test('explains denied permission, links to the permissions screen and recovers', async (t) => {
+  const app = await openScreen(t, [], { permission: 'denied' });
+  assert.equal(app.card('GPS'), 'No access');
+  await app.press('Start Activity');
+  assert.match(app.text(), /Location access denied/);
+  assert.doesNotMatch(app.text(), /Searching for GPS/);
+  assert.equal(app.card('Activity'), 'Idle');
+  assert.equal(app.watchers.size, 0);
+  assert.equal(posts.length, 0);
+  await app.press('Location Permissions');
+  assert.deepEqual(openedUrls, ['/permissions']);
+
+  await app.resume();
+  assert.equal(app.card('GPS'), 'No access');
+  permission = 'granted';
+  await app.resume();
+  assert.equal(app.card('GPS'), 'Signal OK');
+  assert.ok(!app.has('Location Permissions'));
+  await completeWorkout(app);
+  assertTotals(1100, 722, 20);
+});
+
+test('explains disabled location services and recovers', async (t) => {
+  // iOS reports the permission as denied too while the services are off.
+  const app = await openScreen(t, [], { servicesEnabled: false, permission: 'denied' });
+  assert.equal(app.card('GPS'), 'Turned off');
+  permission = 'granted';
+  await app.press('Start Activity');
+  assert.equal(app.card('GPS'), 'Turned off');
+  assert.match(app.text(), /Location services are off/);
+  assert.equal(app.card('Activity'), 'Idle');
+  assert.ok(!app.has('Location Permissions'));
+
+  servicesEnabled = true;
+  await completeWorkout(app);
+  assertTotals(1100, 722, 20);
+});
+
+test('recovers from a watcher that fails to start, and times only the successful start', async (t) => {
+  const app = await openScreen(t);
+  const { watchPosition } = globalThis;
+  globalThis.watchPosition = async () => {
+    throw new Error('Play services error');
+  };
+  await app.press('Start Activity');
+  assert.equal(app.card('GPS'), 'Unavailable');
+  assert.equal(app.card('Activity'), 'Idle');
+  assert.equal(posts.length, 0);
+  assert.equal(storage[PENDING_KEY], undefined);
+
+  let ready;
+  globalThis.watchPosition = async (callback) => {
+    await new Promise((resolve) => (ready = resolve));
+    return watchPosition(callback);
+  };
+  await app.spend(30, 0);
+  await app.press('Start Activity');
+  await app.spend(5, 0);
+  await act(async () => ready());
+  assert.equal(app.card('Activity'), 'Active');
+  assert.equal(app.card('GPS'), 'Searching');
+  await app.moveTo(46, 46 + STEP);
+  assert.equal(app.card('GPS'), 'Signal OK');
+  await app.spend(10, 0);
+  await app.press('Stop Activity');
+  assertTotals(1000, 611, 20);
+});
+
+test('keeps the pending workout when the start that would discard it fails', async (t) => {
+  const app = await openScreen(t);
+  globalThis.http = failPosts;
+  await completeWorkout(app);
+  permission = 'denied';
+  await app.press('Start Activity');
+  await app.answer('Discard and start');
+  assert.ok(storage[PENDING_KEY]);
+  assert.match(app.text(), /Not saved: /);
+  assert.ok(app.has('Retry'));
+});
+
+test('shows that GPS is searching until the first position', async (t) => {
+  const app = await openScreen(t, [], { getPosition: () => new Promise(() => {}) });
+  assert.equal(app.card('GPS'), 'Searching');
+  assert.match(app.text(), /Searching for GPS signal/);
+});
+
+test('stops GPS updates when the screen is closed', async (t) => {
+  const app = await openScreen(t);
+  await app.press('Start Activity');
+  assert.equal(app.watchers.size, 1);
+  await app.unmount();
+  assert.equal(app.watchers.size, 0);
 });

@@ -2,6 +2,7 @@ import { Activity, MapPinned, Radio, Smartphone, Footprints } from 'lucide-react
 import { Alert, AppState, Linking, Platform, ScrollView, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import MapView, { Marker, Polyline } from 'react-native-maps';
+import { router } from 'expo-router';
 import { useState, useEffect, useRef, useCallback } from 'react';
 
 import DashboardSectionCard from 'components/cards/DashboardSectionCard';
@@ -26,6 +27,23 @@ import { importRoute } from 'lib/route-import';
 import type { ImportedRoute } from 'types/route';
 
 const GYMMER_AR_URL = 'gymmerar://workout';
+const LOCATION_PROBLEMS = {
+  denied: {
+    label: 'No access',
+    title: 'Location access denied',
+    message: 'Gymmer needs location access to track your route. Allow it in Location Permissions.',
+  },
+  disabled: {
+    label: 'Turned off',
+    title: 'Location services are off',
+    message: 'Turn on location in your phone settings, then start the activity.',
+  },
+  failed: {
+    label: 'Unavailable',
+    title: 'GPS is not available',
+    message: 'Could not get your location. Start the activity to try again.',
+  },
+};
 const SAVE_LABELS = { saving: 'Saving', saved: 'Saved', failed: 'Not saved' };
 
 function calculateDistance(points: { latitude: number; longitude: number }[]) {
@@ -65,10 +83,11 @@ export default function ActivityScreen() {
   const [importedRoute, setImportedRoute] = useState<ImportedRoute | null>(null);
   const isImporting = useRef(false);
 
-  const { isTracking, currentLocation, route, startTracking, stopTracking } = useLocationTracker(
-    userId,
-    deviceId
-  );
+  const { isStarting, isTracking, problem, currentLocation, route, startTracking, stopTracking } =
+    useLocationTracker(userId, deviceId);
+  const isActivityInProgress = isStarting || isTracking;
+  const locationProblem = problem && LOCATION_PROBLEMS[problem];
+  const hasGpsSignal = !problem && (isTracking ? route.length > 0 : !!currentLocation);
 
   useEffect(() => {
     if (!userId) return;
@@ -168,15 +187,22 @@ export default function ActivityScreen() {
     }
   }
 
-  function startActivity() {
-    setWorkout(null);
-    startTracking();
+  async function startActivity() {
+    if (!userId || !(await startTracking())) return;
     sessionStartTimeRef.current = Date.now();
+    setWorkout(null);
     console.log('Activity started');
+    // Only now, so that a failed start does not cost the workout the user agreed to discard.
+    await removePendingWorkout(userId);
   }
 
   async function handleToggleActivity() {
     if (!userId) return;
+
+    if (isStarting) {
+      stopTracking();
+      return;
+    }
 
     if (isTracking) {
       // A second tap before the next render: the workout is already completed.
@@ -219,10 +245,7 @@ export default function ActivityScreen() {
           {
             text: 'Discard and start',
             style: 'destructive',
-            onPress: async () => {
-              await removePendingWorkout(userId);
-              startActivity();
-            },
+            onPress: startActivity,
           },
         ]
       );
@@ -230,7 +253,7 @@ export default function ActivityScreen() {
   }
 
   async function handleOpenAr() {
-    if (isTracking) {
+    if (isActivityInProgress) {
       alertActivityInProgress();
       return;
     }
@@ -245,7 +268,7 @@ export default function ActivityScreen() {
   // Stable between renders, so that the memoized preview card does not redraw the map.
   const handleStartRoute = useCallback(
     async (selectedRoute: ImportedRoute) => {
-      if (isTracking) {
+      if (isActivityInProgress) {
         alertActivityInProgress();
         return;
       }
@@ -259,7 +282,7 @@ export default function ActivityScreen() {
         );
       }
     },
-    [isTracking]
+    [isActivityInProgress]
   );
 
   async function handleImportRoute() {
@@ -316,8 +339,10 @@ export default function ActivityScreen() {
         <View className="mb-4 flex-row gap-4">
           <DashboardStatCard
             title="Activity"
-            value={isTracking ? 'Active' : 'Idle'}
-            description={isTracking ? 'Tracking route' : 'No session'}
+            value={isTracking ? 'Active' : isStarting ? 'Starting' : 'Idle'}
+            description={
+              isTracking ? 'Tracking route' : isStarting ? 'Waiting for GPS' : 'No session'
+            }
             icon={<Activity size={20} color={isTracking ? '#00a97f' : '#64748b'} />}
           />
           <DashboardStatCard
@@ -331,9 +356,11 @@ export default function ActivityScreen() {
         <View className="mb-8 flex-row gap-4">
           <DashboardStatCard
             title="GPS"
-            value={currentLocation ? 'Signal OK' : 'Waiting'}
-            description={currentLocation ? 'Locked' : 'No signal'}
-            icon={<MapPinned size={20} color={currentLocation ? '#00a97f' : '#f59e0b'} />}
+            value={
+              locationProblem ? locationProblem.label : hasGpsSignal ? 'Signal OK' : 'Searching'
+            }
+            description={hasGpsSignal ? 'Locked' : 'No signal'}
+            icon={<MapPinned size={20} color={hasGpsSignal ? '#00a97f' : '#f59e0b'} />}
           />
           <DashboardStatCard
             title="Devices"
@@ -384,11 +411,24 @@ export default function ActivityScreen() {
                 <View className="flex-1 items-center justify-center">
                   <MapPinned size={42} color="#00a97f" />
                   <Text className="mt-4 text-lg font-semibold text-textOnDark">
-                    Searching for GPS signal...
+                    {locationProblem ? locationProblem.title : 'Searching for GPS signal...'}
                   </Text>
                 </View>
               )}
             </View>
+            {locationProblem && (
+              <View className="mt-4 gap-3">
+                <Text className="text-center text-text" accessibilityLiveRegion="polite">
+                  {locationProblem.title}. {locationProblem.message}
+                </Text>
+                {problem === 'denied' && (
+                  <PrimaryButton
+                    title="Location Permissions"
+                    onPress={() => router.push('/permissions')}
+                  />
+                )}
+              </View>
+            )}
           </DashboardSectionCard>
         </View>
 
@@ -407,7 +447,7 @@ export default function ActivityScreen() {
 
         <View className="mb-8">
           <PrimaryButton
-            title={isTracking ? 'Stop Activity' : 'Start Activity'}
+            title={isTracking ? 'Stop Activity' : isStarting ? 'Cancel Start' : 'Start Activity'}
             onPress={handleToggleActivity}
           />
           {workout && (
@@ -416,7 +456,7 @@ export default function ActivityScreen() {
                 {SAVE_LABELS[saveStatus]}: {workout.date}, {Math.round(workout.distanceMeters)} m,{' '}
                 {workout.activeMinutes} min
               </Text>
-              {saveStatus === 'failed' && (
+              {saveStatus === 'failed' && !isStarting && (
                 <PrimaryButton title="Retry" onPress={() => saveWorkout(workout)} />
               )}
             </View>
