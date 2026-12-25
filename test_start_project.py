@@ -5,9 +5,12 @@ import io
 import json
 import os
 import shutil
+import socket
 import stat
 import subprocess
+import sys
 import tempfile
+import threading
 import unittest
 from pathlib import Path
 from unittest import mock
@@ -128,7 +131,7 @@ class StartProjectTest(unittest.TestCase):
 
     def test_missing_executables_are_reported_together(self):
         with mock.patch.object(sp.shutil, "which", return_value=None):
-            self.assert_prerequisite_error("docker, node, npm, npx", "nodejs.org")
+            self.assert_prerequisite_error("docker, node, npm", "nodejs.org")
         self.run.assert_not_called()
 
     def test_compose_unavailable(self):
@@ -151,37 +154,189 @@ class StartProjectTest(unittest.TestCase):
         sp.run_cmd(["docker", "compose", "up", "-d"], cwd="NPO")
         self.assertEqual(self.run.call_args.kwargs["cwd"], self.root / "NPO")
 
-    def start(self, *argv, lock="lock 1"):
-        """Run main with every process mocked. Returns the service commands, without the checks."""
+    def launch(self, *argv, running="", fail=(), failing_checks=(), busy=(), expo_exit=None, stop=True,
+               ready_timeout=0, lock="lock 1"):
+        """Run main with mocked processes and probes. Returns (exit code, service commands).
+
+        fail: parts of commands that fail. failing_checks: names of checks that never pass.
+        expo_exit: exit codes that successive polls of Expo return. stop: press Ctrl+C when all is ready.
+        """
         self.create(*[name for name in sp.ENV_FILES if not (self.root / name).exists()])
         mobile = self.root / sp.MOBILE_DIR
         (mobile / "package-lock.json").write_text(lock)
+        commands = []
 
         def run(cmd, **_):
+            line = " ".join(cmd)
+            if "version" in cmd:
+                return mock.Mock(returncode=0)
+            if "ps" in cmd:
+                return mock.Mock(stdout=running)
+            commands.append(line)
+            for text in fail:
+                if text in line:
+                    raise subprocess.CalledProcessError(1, cmd)
             if cmd[-1] == "ci":
                 (mobile / "node_modules").mkdir(exist_ok=True)
-            return mock.Mock(returncode=0)
-        self.run.reset_mock()
+
+        self.expo = mock.Mock(pid=42, returncode=None)
+        polls = iter(expo_exit or [])
+
+        def poll():
+            self.expo.returncode = next(polls, self.expo.returncode)
+            return self.expo.returncode
+        self.expo.poll.side_effect = poll
+
+        def popen(cmd, **_):
+            commands.append(" ".join(cmd))
+            return self.expo
+
+        def probe(name):
+            if name in failing_checks:
+                raise ConnectionRefusedError("refused")
+            return "ok"
+        real_checks = sp.docker_checks
+        checks = lambda ppr: [(n, m, lambda n=n: probe(n), h) for n, m, _, h in real_checks(ppr)]
         self.run.side_effect = run
+        self.out.seek(0)
+        self.out.truncate()
         with mock.patch.object(sp.platform, "system", return_value="Linux"), \
-                mock.patch.object(sp.subprocess, "Popen") as popen, \
-                mock.patch.object(sp.time, "sleep", side_effect=[None, KeyboardInterrupt]):
-            sp.main(list(argv))
-        commands = [" ".join(call.args[0]) for call in self.run.call_args_list + popen.call_args_list]
-        return [c for c in commands if "version" not in c and not c.endswith("down")]
+                mock.patch.object(sp.subprocess, "Popen", side_effect=popen), \
+                mock.patch.object(sp, "docker_checks", checks), \
+                mock.patch.object(sp, "probe_http", side_effect=lambda *_: probe("Expo")), \
+                mock.patch.object(sp, "port_in_use", side_effect=lambda port: port in busy), \
+                mock.patch.object(sp, "READY_TIMEOUT", ready_timeout), \
+                mock.patch.object(sp.time, "sleep", side_effect=KeyboardInterrupt if stop else None):
+            try:
+                sp.main(list(argv))
+                code = 0
+            except SystemExit as e:
+                code = e.code
+        return code, commands
+
+    UP_NPO = "docker compose up -d --no-deps mosquitto"
+    UP = "docker compose up -d --no-deps orv-api rai-backend rai-web"
+    STOP = ["docker compose stop orv-api rai-backend rai-web", "docker compose stop mosquitto"]
+    EXPO = "node node_modules/expo/bin/cli start --go --lan --port 8081"
+    READY = "All selected services are ready"
 
     def test_default_start_does_not_rebuild_and_installs_once(self):
-        up = ["docker compose up -d"] * 2
-        expo = "npx expo start --go --lan --port 8081"
-        self.assertEqual(self.start(), [*up, "npm ci", expo])
-        self.assertEqual(self.start(), [*up, expo])
-        self.assertEqual(self.start(lock="lock 2"), [*up, "npm ci", expo])
+        self.assertEqual(self.launch(), (0, [self.UP_NPO, self.UP, "npm ci", self.EXPO, *self.STOP]))
+        self.assertIn(self.READY, self.out.getvalue())
+        self.expo.terminate.assert_called_once()
+        self.assertEqual(self.launch(), (0, [self.UP_NPO, self.UP, self.EXPO, *self.STOP]))
+        self.assertIn("npm ci", self.launch(lock="lock 2")[1])
 
     def test_start_options(self):
-        self.assertEqual(self.start("--build", "--expo-port", "8090"), [
-            "docker compose up -d", "docker compose up -d --build --renew-anon-volumes",
-            "npm ci", "npx expo start --go --lan --port 8090"])
-        self.assertEqual(self.start("--no-mobile"), ["docker compose up -d"] * 2)
+        _, commands = self.launch("--build", "--expo-port", "8090")
+        self.assertEqual(commands[:4], [
+            self.UP_NPO, "docker compose up -d --no-deps --build --renew-anon-volumes orv-api rai-backend rai-web",
+            "npm ci", self.EXPO.replace("8081", "8090")])
+        _, commands = self.launch("--ppr")
+        self.assertEqual(commands[1], "docker compose -f docker-compose.yml -f docker-compose.ppr.yml "
+                                      "up -d --no-deps orv-api rai-backend rai-web")
+        self.assertIn("MPI in ORV", self.out.getvalue())
+
+    def test_no_mobile_runs_until_ctrl_c(self):
+        # Without Ctrl+C the launcher must still be waiting after many polls.
+        naps = mock.Mock(side_effect=[None] * 50 + [KeyboardInterrupt])
+        with mock.patch.object(sp, "plan_services", return_value={}), mock.patch.object(sp, "wait_ready"), \
+                mock.patch.object(sp.time, "sleep", naps), self.assertRaises(KeyboardInterrupt):
+            sp.run_services(sp.parse_args(["--no-mobile"]), [], [])
+        self.assertEqual(naps.call_count, 51)
+        self.assertEqual(self.launch("--no-mobile"), (0, [self.UP_NPO, self.UP, *self.STOP]))
+
+    def test_running_services_are_reused_and_not_stopped(self):
+        self.assertEqual(self.launch("--no-mobile", running="mosquitto\norv-api\n"), (0, [
+            "docker compose up -d --no-deps rai-backend rai-web", "docker compose stop rai-backend rai-web"]))
+        self.assertEqual(self.launch("--no-mobile", running="mosquitto orv-api rai-backend rai-web"), (0, []))
+
+    def test_build_and_ppr_refuse_to_recreate_running_services(self):
+        for option in ("--build", "--ppr"):
+            with self.subTest(option=option):
+                self.assertEqual(self.launch(option, running="rai-backend"), (1, []))
+                self.assertIn("docker compose stop rai-backend", self.out.getvalue())
+
+    def test_port_conflicts_start_nothing(self):
+        self.assertEqual(self.launch(busy=[8081]), (1, []))
+        self.assertIn("--expo-port", self.out.getvalue())
+        self.assertEqual(self.launch(busy=[8001]), (1, []))
+        self.assertIn("needed by orv-api", self.out.getvalue())
+        # The ports of running services and an unused Expo port are no conflict.
+        self.assertEqual(self.launch("--no-mobile", running="mosquitto orv-api rai-backend rai-web",
+                                     busy=[1883, 5173, 8000, 8001, 8081, 9001])[0], 0)
+
+    def test_partial_start_is_cleaned_up(self):
+        self.assertEqual(self.launch(fail=["up -d --no-deps orv-api"]), (1, [self.UP_NPO, self.UP, *self.STOP]))
+        self.assertEqual(self.launch(fail=["up -d --no-deps mosquitto"]), (1, [self.UP_NPO, self.STOP[1]]))
+        self.assertEqual(self.launch(fail=["npm ci"]), (1, [self.UP_NPO, self.UP, "npm ci", *self.STOP]))
+        self.assertNotIn(self.READY, self.out.getvalue())
+
+    def test_unready_service_is_reported_and_cleaned_up(self):
+        self.assertEqual(self.launch(failing_checks=["RAI backend"]), (1, [self.UP_NPO, self.UP, *self.STOP]))
+        output = self.out.getvalue()
+        self.assertIn("[ OK ] ORV API", output)
+        self.assertIn("[FAIL] RAI backend: refused", output)
+        self.assertIn("MONGO_URI", output)
+        self.assertNotIn(self.READY, output)
+
+    def test_expo_failures(self):
+        everything = [self.UP_NPO, self.UP, "npm ci", self.EXPO, *self.STOP]
+        self.assertEqual(self.launch(expo_exit=[1]), (1, everything))
+        self.assertIn("stopped during startup (exit code 1)", self.out.getvalue())
+        self.assertNotIn(self.READY, self.out.getvalue())
+        self.assertEqual(self.launch(failing_checks=["Expo"], lock="2"), (1, everything))
+        self.expo.terminate.assert_called_once()
+
+    def test_expo_termination_after_startup(self):
+        code, commands = self.launch(expo_exit=[None, None, 7], stop=False)
+        self.assertEqual((code, commands[-2:]), (1, self.STOP))
+        self.assertIn("stopped unexpectedly (exit code 7)", self.out.getvalue())
+        self.expo.terminate.assert_not_called()
+        code, commands = self.launch(expo_exit=[None, None, 0], stop=False)
+        self.assertEqual((code, commands[-2:]), (0, self.STOP))
+
+    def test_cleanup_continues_after_failures(self):
+        code, commands = self.launch(fail=["stop orv-api"])
+        self.assertEqual((code, commands[-2:]), (1, self.STOP))
+        output = self.out.getvalue()
+        self.assertIn("stop manually", output)
+        self.assertNotIn("Everything started by this run has been stopped", output)
+
+        for error in (OSError("denied"), KeyboardInterrupt()):
+            process = mock.Mock(pid=1)
+            process.poll.return_value = None
+            process.terminate.side_effect = error
+            self.run.reset_mock(side_effect=True)
+            self.assertFalse(sp.stop_services([("NPO", ["mosquitto"])], [process]))
+            self.run.assert_called_once()
+
+    def test_expo_is_killed_if_it_ignores_terminate(self):
+        process = mock.Mock(pid=1)
+        process.poll.return_value = None
+        process.wait.side_effect = [subprocess.TimeoutExpired("expo", 10), 0]
+        self.assertTrue(sp.stop_services([], [process]))
+        process.kill.assert_called_once()
+
+    def test_wait_ready_retries_until_the_deadline(self):
+        clock = iter(range(1000))
+        probe = mock.Mock(side_effect=[OSError("starting"), ValueError("HTTP 503"), "url"])
+        with mock.patch.object(sp.time, "monotonic", side_effect=lambda: next(clock)), \
+                mock.patch.object(sp.time, "sleep"), mock.patch.object(sp, "READY_TIMEOUT", 5):
+            sp.wait_ready([("A", "health", probe, "hint")])
+            self.assertEqual(probe.call_count, 3)
+            probe.side_effect = OSError("down")
+            with self.assertRaisesRegex(sp.StartupError, "within 5 seconds: A"):
+                sp.wait_ready([("A", "health", probe, "hint")])
+        self.assertLess(probe.call_count, 12)
+
+    def test_container_probe_reports_the_reason(self):
+        self.run.return_value = mock.Mock(returncode=1, stderr="Traceback\norv-api:8001: refused\n")
+        with self.assertRaisesRegex(ValueError, "^orv-api:8001: refused$"):
+            sp.probe_container("rai-backend", "true")
+        self.run.side_effect = subprocess.TimeoutExpired("docker", 20)
+        with self.assertRaisesRegex(ValueError, "no response"):
+            sp.probe_container("rai-backend", "true")
 
     def test_failed_install_is_retried(self):
         mobile = self.root / sp.MOBILE_DIR
@@ -242,20 +397,92 @@ class StartProjectTest(unittest.TestCase):
                 self.assertNotIn("secret", self.out.getvalue())
 
 
+class ProbeTest(unittest.TestCase):
+    """The probes against small local servers on free ports."""
+
+    def serve(self, reply):
+        """Answer each TCP connection with reply(request). Returns the port."""
+        server = socket.create_server(("127.0.0.1", 0))
+        self.addCleanup(server.close)
+
+        def loop():
+            while True:
+                try:
+                    connection, _ = server.accept()
+                except OSError:
+                    return
+                with connection:
+                    connection.sendall(reply(connection.recv(4096)))
+        threading.Thread(target=loop, daemon=True).start()
+        return server.getsockname()[1]
+
+    def serve_http(self, status, body=""):
+        return self.serve(lambda _: f"HTTP/1.0 {status} X\r\nContent-Length: {len(body)}\r\n\r\n{body}".encode())
+
+    def test_http(self):
+        url = f"http://127.0.0.1:{self.serve_http(200, 'packager-status:running')}/"
+        self.assertEqual(sp.probe_http(url, "packager-status:running"), url)
+        with self.assertRaisesRegex(ValueError, "unexpected response"):
+            sp.probe_http(url, "something else")
+        with self.assertRaisesRegex(ValueError, "HTTP 503"):
+            sp.probe_http(f"http://127.0.0.1:{self.serve_http(503)}/")
+
+    def test_dropped_connection_counts_as_not_ready(self):
+        # Docker does this while the program in the container is not listening yet.
+        url = f"http://127.0.0.1:{self.serve(lambda _: b'')}/"
+        with mock.patch.object(sp, "READY_TIMEOUT", 0), contextlib.redirect_stdout(io.StringIO()):
+            with self.assertRaises(sp.StartupError):
+                sp.wait_ready([("A", "", lambda: sp.probe_http(url), "")])
+
+    def test_mqtt(self):
+        connect = socket.create_connection
+        for reply, ok in ((b"\x20\x02\x00\x00", True), (b"\x20\x02\x00\x05", False), (b"", False)):
+            requests = []
+            port = self.serve(lambda request: requests.append(request) or reply)
+            with self.subTest(reply=reply), mock.patch.object(
+                    sp.socket, "create_connection", lambda _, timeout: connect(("127.0.0.1", port), timeout)):
+                if ok:
+                    sp.probe_mqtt()
+                else:
+                    self.assertRaises((ValueError, OSError), sp.probe_mqtt)
+            self.assertEqual(requests[0][1], len(requests[0]) - 2)  # The packet length field is correct.
+
+    def test_port_in_use(self):
+        with socket.create_server(("127.0.0.1", 0)) as server:
+            port = server.getsockname()[1]
+            self.assertTrue(sp.port_in_use(port))
+        self.assertFalse(sp.port_in_use(port))
+
+    def test_backend_scripts(self):
+        def run(script, **env):
+            return real_run([sys.executable, "-c", script], env=os.environ | {"NO_PROXY": "*"} | env,
+                            capture_output=True, text=True, timeout=30)
+        for status, code in ((405, 0), (404, 1)):
+            port = self.serve_http(status)
+            result = run(sp.BACKEND_TO_ORV, ORV_API_URL=f"http://127.0.0.1:{port}/ppr")
+            self.assertEqual(result.returncode, code, result.stderr)
+            self.assertIn(f"127.0.0.1:{port}/ppr", result.stdout + result.stderr)
+        self.assertEqual(run(sp.BACKEND_TO_MQTT, MQTT_BROKER_HOST="127.0.0.1", MQTT_PORT=str(port)).returncode, 0)
+        result = run(sp.BACKEND_TO_MQTT, MQTT_BROKER_HOST="missing.invalid", MQTT_PORT="1883")
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("missing.invalid:1883", result.stderr)
+
+
 class NetworkConfigTest(unittest.TestCase):
     @unittest.skipUnless(real_which("docker"), "Docker is not installed")
     def test_compose_defaults_and_overrides(self):
-        def config(backend_env, **shell):
+        def config(backend_env, files=(), orv_env="", **shell):
             with tempfile.TemporaryDirectory() as temp:
                 root = Path(temp)
                 shutil.copy(REPO / "docker-compose.yml", root)
+                shutil.copy(REPO / "docker-compose.ppr.yml", root)
                 (root / "RAI/backend").mkdir(parents=True)
                 (root / "ORV").mkdir()
-                (root / "ORV/.env").touch()
+                (root / "ORV/.env").write_text(orv_env)
                 shutil.copy(REPO / "RAI/backend/docker.env", root / "RAI/backend")
                 (root / "RAI/backend/.env").write_text(backend_env)
                 env = {k: v for k, v in os.environ.items() if k != "VITE_API_BASE_URL"} | shell
-                result = real_run(["docker", "compose", "config", "--format", "json"], cwd=root, env=env,
+                result = real_run(["docker", "compose", *files, "config", "--format", "json"], cwd=root, env=env,
                                   capture_output=True, text=True, timeout=60, check=True)
             return json.loads(result.stdout)["services"]
 
@@ -271,6 +498,16 @@ class NetworkConfigTest(unittest.TestCase):
         self.assertEqual(services["rai-backend"]["environment"], {
             "ORV_API_URL": "http://192.0.2.5:8001/ppr", "MQTT_BROKER_HOST": "192.0.2.6"})
         self.assertEqual(services["rai-web"]["environment"]["VITE_API_BASE_URL"], "https://api.example")
+        self.assertEqual({name: [int(port["published"]) for port in service["ports"]]
+                          for name, service in services.items()}, sp.SERVICES["."])
+
+        services = config("ORV_API_URL=http://192.0.2.5:8001\nMQTT_BROKER_HOST=192.0.2.6\n",
+                          files=["-f", "docker-compose.yml", "-f", "docker-compose.ppr.yml"],
+                          orv_env="PPR_HOSTFILE=/hosts\nPPR_BINARY=/bin/x\nPPR_PROCESSES=2\n")
+        self.assertEqual(services["rai-backend"]["environment"], {
+            "ORV_API_URL": "http://orv-api:8001/ppr", "MQTT_BROKER_HOST": "192.0.2.6"})
+        self.assertEqual(services["orv-api"]["environment"], {
+            "PPR_HOSTFILE": "", "PPR_BINARY": "", "PPR_PROCESSES": "2"})
 
     @unittest.skipUnless(real_which("node"), "Node.js is not installed")
     def test_web_api_url(self):
