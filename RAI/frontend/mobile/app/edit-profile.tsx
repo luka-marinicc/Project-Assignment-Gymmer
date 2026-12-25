@@ -1,19 +1,22 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { View, Text, ScrollView, TouchableOpacity, Alert, ActivityIndicator } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
-import { isAxiosError } from 'axios';
 
 import AuthTextInput from 'components/forms/AuthTextInput';
 import OptionButton from 'components/forms/OptionButton';
-import BackButton from 'components/ui/BackButton';
 import PrimaryButton from 'components/ui/PrimaryButton';
+import ScreenHeader from 'components/ui/ScreenHeader';
+import ScreenMessage from 'components/ui/ScreenMessage';
+import { colors } from 'constants/theme';
 import { getAuthToken } from 'lib/auth';
 import { getProfile, updateProfile } from 'lib/profile';
 import { ActivityLevel, GoalType, Sex } from 'types/profile';
+import { getErrorMessage, getErrorStatus, PROFILE_ERRORS } from 'utils/errors';
 
 export default function EditProfileScreen() {
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
 
   const [heightCm, setHeightCm] = useState('');
   const [weightKg, setWeightKg] = useState('');
@@ -37,30 +40,41 @@ export default function EditProfileScreen() {
     { label: 'Gain weight', value: 'gain_weight' },
   ];
 
-  useEffect(() => {
-    async function fetchCurrentProfile() {
-      try {
-        const token = await getAuthToken();
-        if (!token) return;
+  const loadProfile = useCallback(async () => {
+    try {
+      setError(null);
 
-        const profileData = await getProfile(token);
-
-        setHeightCm(profileData.height_cm?.toString() || '');
-        setWeightKg(profileData.weight_kg?.toString() || '');
-        setGoalWeightKg(profileData.goal_weight_kg?.toString() || '');
-        setAge(profileData.age?.toString() || '');
-        setSex(profileData.sex || 'male');
-        setActivityLevel(profileData.activity_level || 'moderate');
-        setGoalType(profileData.goal_type || 'lose_weight');
-      } catch (error) {
-        console.error('Error loading profile data:', error);
-      } finally {
-        setLoading(false);
+      const token = await getAuthToken();
+      if (!token) {
+        router.replace('/(auth)/login');
+        return;
       }
-    }
 
-    fetchCurrentProfile();
+      const profileData = await getProfile(token);
+
+      setHeightCm(profileData.height_cm?.toString() || '');
+      setWeightKg(profileData.weight_kg?.toString() || '');
+      setGoalWeightKg(profileData.goal_weight_kg?.toString() || '');
+      setAge(profileData.age?.toString() || '');
+      setSex(profileData.sex || 'male');
+      setActivityLevel(profileData.activity_level || 'moderate');
+      setGoalType(profileData.goal_type || 'lose_weight');
+    } catch (error) {
+      const status = getErrorStatus(error);
+      if (status === 401) {
+        router.replace('/(auth)/login');
+        return;
+      }
+      // Without a profile the form starts empty, and saving creates the profile.
+      if (status !== 404) setError(getErrorMessage(error));
+    } finally {
+      setLoading(false);
+    }
   }, []);
+
+  useEffect(() => {
+    loadProfile();
+  }, [loadProfile]);
 
   async function handleSave() {
     if (!heightCm || !weightKg || !goalWeightKg || !age) {
@@ -69,7 +83,10 @@ export default function EditProfileScreen() {
     }
 
     const token = await getAuthToken();
-    if (!token) return;
+    if (!token) {
+      router.replace('/(auth)/login');
+      return;
+    }
 
     try {
       const data = {
@@ -86,31 +103,36 @@ export default function EditProfileScreen() {
 
       await updateProfile(token, data);
       router.back();
-    } catch (error: any) {
-      console.error('DETAILED ERROR:', error);
-
-      if (isAxiosError(error)) {
-        Alert.alert('Update failed', JSON.stringify(error.response?.data ?? error.message));
-      } else {
-        Alert.alert('Update failed', error.message || 'Unknown error.');
-      }
+    } catch (error) {
+      Alert.alert('Update failed', getErrorMessage(error, PROFILE_ERRORS));
     }
   }
 
-  if (loading) {
+  if (loading || error) {
     return (
-      <SafeAreaView className="flex-1 items-center justify-center bg-background">
-        <ActivityIndicator size="large" color="#00a97f" />
+      <SafeAreaView className="flex-1 bg-background">
+        <ScreenHeader title="Edit Profile" />
+        {loading ? (
+          <View className="flex-1 items-center justify-center">
+            <ActivityIndicator size="large" color={colors.accent} />
+          </View>
+        ) : (
+          <ScreenMessage
+            title="Could not load your profile."
+            message={error}
+            onAction={() => {
+              setLoading(true);
+              loadProfile();
+            }}
+          />
+        )}
       </SafeAreaView>
     );
   }
 
   return (
     <SafeAreaView className="flex-1 bg-background">
-      <View className="flex-row items-center px-6 pb-2 pt-4">
-        <BackButton />
-        <Text className="text-2xl font-bold text-text">Edit Profile</Text>
-      </View>
+      <ScreenHeader title="Edit Profile" />
 
       <ScrollView className="flex-1 px-6 pt-4" showsVerticalScrollIndicator={false}>
         <View className="mb-6">

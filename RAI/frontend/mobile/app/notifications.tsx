@@ -13,8 +13,8 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
 import { Clock } from 'lucide-react-native';
 import DateTimePicker from '@react-native-community/datetimepicker';
-import BackButton from 'components/ui/BackButton';
 import PrimaryButton from 'components/ui/PrimaryButton';
+import ScreenHeader from 'components/ui/ScreenHeader';
 import { loadReminders, saveReminders } from 'lib/reminders';
 
 const formatTime = (time: Date) =>
@@ -85,10 +85,7 @@ export default function NotificationsScreen() {
 
   return (
     <SafeAreaView className="flex-1 bg-background">
-      <View className="flex-row items-center px-6 pb-2 pt-4">
-        <BackButton />
-        <Text className="text-2xl font-bold text-text">Notifications</Text>
-      </View>
+      <ScreenHeader title="Notifications" />
 
       <ScrollView className="flex-1 px-6 pt-6">
         <View className="gap-6 rounded-3xl border border-muted bg-card p-6">

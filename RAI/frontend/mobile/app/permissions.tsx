@@ -5,8 +5,8 @@ import * as Location from 'expo-location';
 import { MapPin, Settings } from 'lucide-react-native';
 
 import DashboardSectionCard from 'components/cards/DashboardSectionCard';
-import BackButton from 'components/ui/BackButton';
 import PrimaryButton from 'components/ui/PrimaryButton';
+import ScreenHeader from 'components/ui/ScreenHeader';
 
 export default function PermissionsScreen() {
   const [status, setStatus] = useState<Location.PermissionStatus | null>(null);
@@ -51,10 +51,7 @@ export default function PermissionsScreen() {
 
   return (
     <SafeAreaView className="flex-1 bg-background">
-      <View className="flex-row items-center px-6 pb-2 pt-4">
-        <BackButton />
-        <Text className="text-2xl font-bold text-text">Permissions</Text>
-      </View>
+      <ScreenHeader title="Permissions" />
 
       <View className="flex-1 px-6 pt-6">
         <View className="mb-6">

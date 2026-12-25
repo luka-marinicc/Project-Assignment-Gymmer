@@ -1,5 +1,4 @@
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
-import { ArrowLeft } from 'lucide-react-native';
 import { useCallback, useState } from 'react';
 import {
   ActivityIndicator,
@@ -7,18 +6,20 @@ import {
   Platform,
   ScrollView,
   Text,
-  TouchableOpacity,
   View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import LoggedFoodEntry from 'components/food-entry/LoggedFoodEntry';
-import PrimaryButton from 'components/ui/PrimaryButton';
+import ScreenHeader from 'components/ui/ScreenHeader';
+import ScreenMessage from 'components/ui/ScreenMessage';
+import { colors } from 'constants/theme';
 import { getAuthToken } from 'lib/auth';
 import { getDashboard } from 'lib/dashboard';
 import { getFoodById } from 'lib/food';
 import { DashboardMeal } from 'types/dashboard';
 import { Food } from 'types/food';
+import { getErrorMessage, getErrorStatus } from 'utils/errors';
 
 function formatMealTitle(mealType: string) {
   return mealType
@@ -42,7 +43,7 @@ export default function MealDetailsScreen() {
       const token = await getAuthToken();
 
       if (!token) {
-        setError('Missing authentication token.');
+        router.replace('/(auth)/login');
         return;
       }
 
@@ -70,8 +71,13 @@ export default function MealDetailsScreen() {
       }
 
       setMeal(selectedMeal);
-    } catch {
-      setError('Could not load meal details.');
+    } catch (error) {
+      if (getErrorStatus(error) === 401) {
+        router.replace('/(auth)/login');
+        return;
+      }
+
+      setError(getErrorMessage(error));
     } finally {
       setIsLoading(false);
     }
@@ -83,59 +89,43 @@ export default function MealDetailsScreen() {
     }, [loadMeal])
   );
 
-  if (isLoading) {
-    return (
-      <SafeAreaView className="flex-1 items-center justify-center bg-background">
-        <ActivityIndicator />
-        <Text className="mt-4 text-textMuted">Loading meal...</Text>
-      </SafeAreaView>
-    );
-  }
+  const title = formatMealTitle(mealType ?? 'Meal');
 
-  if (error || !meal) {
+  if (isLoading || error || !meal) {
     return (
-      <SafeAreaView className="flex-1 items-center justify-center bg-background px-6">
-        <Text className="text-center text-lg font-semibold text-text">
-          {error ?? 'Meal not found.'}
-        </Text>
-        <View className="mt-6 w-full gap-4">
-          <PrimaryButton
-            title="Try again"
-            onPress={() => {
+      <SafeAreaView className="flex-1 bg-background">
+        <ScreenHeader title={title} />
+        {isLoading ? (
+          <View className="flex-1 items-center justify-center">
+            <ActivityIndicator size="large" color={colors.accent} />
+            <Text className="mt-4 text-textMuted">Loading meal...</Text>
+          </View>
+        ) : (
+          <ScreenMessage
+            title={error ? 'Could not load meal details.' : 'Meal not found.'}
+            message={error}
+            onAction={() => {
               setIsLoading(true);
               loadMeal();
             }}
           />
-          <TouchableOpacity onPress={() => router.back()} hitSlop={12} accessibilityRole="button">
-            <Text className="text-center text-sm font-semibold text-accentText">Back</Text>
-          </TouchableOpacity>
-        </View>
+        )}
       </SafeAreaView>
     );
   }
 
   return (
     <SafeAreaView className="flex-1 bg-background">
+      <ScreenHeader title={title} />
       <KeyboardAvoidingView
         className="flex-1"
         behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
         <ScrollView
           className="flex-1 px-6"
-          contentContainerStyle={{ paddingTop: 24, paddingBottom: 24 }}
+          contentContainerStyle={{ paddingTop: 16, paddingBottom: 24 }}
           keyboardShouldPersistTaps="handled">
-          <TouchableOpacity
-            onPress={() => router.back()}
-            hitSlop={12}
-            accessibilityRole="button"
-            className="mb-8 flex-row items-center gap-2">
-            <ArrowLeft size={20} color="#111827" />
-            <Text className="text-sm font-medium text-text">Back</Text>
-          </TouchableOpacity>
-
-          <View className="mb-8">
-            <Text className="text-4xl font-bold text-text">{formatMealTitle(meal.meal_type)}</Text>
-
-            <Text className="mt-3 text-base text-textMuted">
+          <View className="mb-6">
+            <Text className="text-base text-textMuted">
               View nutrition totals and logged entries.
             </Text>
           </View>

@@ -1,4 +1,3 @@
-import { isAxiosError } from 'axios';
 import { useEffect, useState } from 'react';
 import { router } from 'expo-router';
 import { Alert, ScrollView, Text, View } from 'react-native';
@@ -10,6 +9,7 @@ import PrimaryButton from 'components/ui/PrimaryButton';
 import { getAuthToken, getCurrentUser } from 'lib/auth';
 import { createProfile } from 'lib/profile';
 import { ActivityLevel, GoalType, Sex } from 'types/profile';
+import { getErrorMessage, PROFILE_ERRORS } from 'utils/errors';
 
 export default function ProfileSetupScreen() {
   const [heightCm, setHeightCm] = useState('');
@@ -43,7 +43,7 @@ export default function ProfileSetupScreen() {
     const token = await getAuthToken();
 
     if (!token) {
-      Alert.alert('Auth error', 'Missing authentication token.');
+      router.replace('/(auth)/login');
       return;
     }
 
@@ -60,12 +60,7 @@ export default function ProfileSetupScreen() {
 
       router.replace('/(app)/activity');
     } catch (error) {
-      if (isAxiosError(error)) {
-        Alert.alert('Profile setup failed', JSON.stringify(error.response?.data ?? error.message));
-        return;
-      }
-
-      Alert.alert('Profile setup failed', 'Unknown error.');
+      Alert.alert('Profile setup failed', getErrorMessage(error, PROFILE_ERRORS));
     }
   }
 
@@ -80,11 +75,12 @@ export default function ProfileSetupScreen() {
       const user = await getCurrentUser(token);
 
       if (user.profile_completed) {
-        router.replace('/(app)/dashboard');
+        router.replace('/(app)/nutrition');
       }
     }
 
-    redirectCompletedUser();
+    // The form still works when this check fails.
+    redirectCompletedUser().catch(() => {});
   }, []);
 
   return (
@@ -102,7 +98,7 @@ export default function ProfileSetupScreen() {
 
         <View className="rounded-3xl bg-white p-6 shadow-sm">
           <AuthTextInput
-            label="Height"
+            label="Height (cm)"
             placeholder="180"
             value={heightCm}
             onChangeText={setHeightCm}
@@ -110,7 +106,7 @@ export default function ProfileSetupScreen() {
           />
 
           <AuthTextInput
-            label="Weight"
+            label="Weight (kg)"
             placeholder="85"
             value={weightKg}
             onChangeText={setWeightKg}
@@ -118,7 +114,7 @@ export default function ProfileSetupScreen() {
           />
 
           <AuthTextInput
-            label="Goal weight"
+            label="Goal weight (kg)"
             placeholder="79"
             value={goalWeightKg}
             onChangeText={setGoalWeightKg}

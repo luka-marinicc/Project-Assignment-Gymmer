@@ -1,6 +1,6 @@
 import { useCallback, useState } from 'react';
-import { Bell, Dumbbell, MapPin, Moon, Smartphone, Target, User } from 'lucide-react-native';
-import { ScrollView, Text, View, TouchableOpacity } from 'react-native';
+import { Bell, Dumbbell, MapPin, Smartphone, Target, User } from 'lucide-react-native';
+import { Alert, ScrollView, Text, View, TouchableOpacity } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router, useFocusEffect } from 'expo-router';
 
@@ -8,6 +8,7 @@ import DashboardSectionCard from 'components/cards/DashboardSectionCard';
 import PrimaryButton from 'components/ui/PrimaryButton';
 import { layout } from 'constants/theme';
 import { getAuthToken, getCurrentUser, removeAuthToken } from 'lib/auth';
+import { getErrorMessage, getErrorStatus } from 'utils/errors';
 
 const accountItems = [
   {
@@ -43,7 +44,6 @@ const preferenceItems = [
     icon: MapPin,
     route: '/permissions',
   },
-  { label: 'Theme', description: 'Light mode active', icon: Moon, route: '/theme' },
 ];
 
 interface UserProfile {
@@ -54,23 +54,33 @@ interface UserProfile {
 
 export default function ProfileScreen() {
   const [userData, setUserData] = useState<UserProfile | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  const fetchUser = useCallback(async () => {
+    try {
+      setError(null);
+
+      const token = await getAuthToken();
+      if (!token) {
+        router.replace('/(auth)/login');
+        return;
+      }
+
+      setUserData(await getCurrentUser(token));
+    } catch (error) {
+      if (getErrorStatus(error) === 401) {
+        router.replace('/(auth)/login');
+        return;
+      }
+
+      setError(getErrorMessage(error));
+    }
+  }, []);
 
   useFocusEffect(
     useCallback(() => {
-      async function fetchUser() {
-        try {
-          const token = await getAuthToken();
-          if (!token) return;
-
-          const user = await getCurrentUser(token);
-          setUserData(user);
-        } catch (error) {
-          console.error('Napaka pri nalaganju profila:', error);
-        }
-      }
-
       fetchUser();
-    }, [])
+    }, [fetchUser])
   );
 
   async function handleLogout() {
@@ -78,7 +88,7 @@ export default function ProfileScreen() {
       await removeAuthToken();
       router.replace('/(auth)/login');
     } catch (error) {
-      console.error('Napaka pri odjavi:', error);
+      Alert.alert('Logout failed', getErrorMessage(error));
     }
   }
 
@@ -107,20 +117,29 @@ export default function ProfileScreen() {
 
             <View className="flex-1">
               <Text className="text-2xl font-bold text-textOnDark">
-                {userData?.username ?? 'Nalaganje...'}
+                {userData?.username ?? (error ? 'Profile unavailable' : 'Loading...')}
               </Text>
-              <Text className="mt-1 text-sm text-muted">{userData?.email ?? 'Nalaganje...'}</Text>
+              {userData ? <Text className="mt-1 text-sm text-muted">{userData.email}</Text> : null}
             </View>
           </View>
 
-          <View className="mt-5 rounded-2xl bg-sidebar p-4">
-            <Text className="text-sm font-semibold text-textOnDark">Profile status</Text>
-            <Text className="mt-1 text-sm text-muted">
-              {userData?.profile_completed
-                ? 'Profile completed. Nutrition targets are ready.'
-                : 'Profile setup incomplete. Please update your stats.'}
-            </Text>
-          </View>
+          {userData ? (
+            <View className="mt-5 rounded-2xl bg-sidebar p-4">
+              <Text className="text-sm font-semibold text-textOnDark">Profile status</Text>
+              <Text className="mt-1 text-sm text-muted">
+                {userData.profile_completed
+                  ? 'Profile completed. Nutrition targets are ready.'
+                  : 'Profile setup incomplete. Please update your stats.'}
+              </Text>
+            </View>
+          ) : error ? (
+            <View className="mt-5 gap-4">
+              <Text accessibilityRole="alert" className="text-sm text-muted">
+                {error}
+              </Text>
+              <PrimaryButton title="Try again" onPress={fetchUser} />
+            </View>
+          ) : null}
         </View>
 
         <View className="mb-6">

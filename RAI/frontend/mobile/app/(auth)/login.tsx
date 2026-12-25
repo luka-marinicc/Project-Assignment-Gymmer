@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { Image, Text, View, Alert } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { getCurrentUser, login, saveAuthToken } from 'lib/auth';
-import { isAxiosError } from 'axios';
+import { getErrorMessage } from 'utils/errors';
 
 import AuthTextInput from 'components/forms/AuthTextInput';
 import PrimaryButton from 'components/ui/PrimaryButton';
@@ -33,12 +33,13 @@ export default function LoginScreen() {
 
       router.replace('/(auth)/profile-setup');
     } catch (error) {
-      if (isAxiosError(error)) {
-        Alert.alert('Login failed', JSON.stringify(error.response?.data ?? error.message));
-        return;
-      }
-
-      Alert.alert('Login failed', 'Unknown error.');
+      Alert.alert(
+        'Login failed',
+        getErrorMessage(error, {
+          401: 'Incorrect email or password.',
+          422: 'Enter a valid email address and a password with at least 8 characters.',
+        })
+      );
     }
   }
 

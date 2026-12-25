@@ -4,14 +4,15 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import DashboardSectionCard from 'components/cards/DashboardSectionCard';
 import DashboardStatCard from 'components/cards/DashboardStatCard';
-import { layout } from 'constants/theme';
+import ScreenMessage from 'components/ui/ScreenMessage';
+import { colors, layout } from 'constants/theme';
 import { getAuthToken } from 'lib/auth';
 import { getDashboard, getWeeklyNutritionDashboard } from 'lib/dashboard';
 import { DashboardResponse, WeeklyNutritionDashboardResponse } from 'types/dashboard';
 import { router, useFocusEffect } from 'expo-router';
+import { getErrorMessage, getErrorStatus } from 'utils/errors';
 import { getTargetStatusColors } from 'utils/nutrition';
 import { prepareWeeklyTrendDisplay } from 'utils/weekly-trends';
-import { isAxiosError } from 'axios';
 
 function formatMealTitle(mealType: string) {
   return mealType
@@ -47,12 +48,12 @@ export default function NutritionScreen() {
       setDashboard(dailyData);
       setWeeklyDashboard(weeklyData);
     } catch (error) {
-      if (isAxiosError(error) && error.response?.status === 401) {
+      if (getErrorStatus(error) === 401) {
         router.replace('/(auth)/login');
         return;
       }
 
-      setError('Could not load nutrition dashboard.');
+      setError(getErrorMessage(error));
     } finally {
       setIsLoading(false);
     }
@@ -67,18 +68,23 @@ export default function NutritionScreen() {
   if (isLoading) {
     return (
       <SafeAreaView className="flex-1 items-center justify-center bg-background">
-        <ActivityIndicator />
-        <Text className="mt-4 text-textMuted">Loading dashboard...</Text>
+        <ActivityIndicator size="large" color={colors.accent} />
+        <Text className="mt-4 text-textMuted">Loading nutrition...</Text>
       </SafeAreaView>
     );
   }
 
   if (error || !dashboard) {
     return (
-      <SafeAreaView className="flex-1 items-center justify-center bg-background px-6">
-        <Text className="text-center text-lg font-semibold text-text">
-          {error ?? 'Dashboard data unavailable.'}
-        </Text>
+      <SafeAreaView className="flex-1 bg-background">
+        <ScreenMessage
+          title="Could not load your nutrition."
+          message={error}
+          onAction={() => {
+            setIsLoading(true);
+            loadDashboard();
+          }}
+        />
       </SafeAreaView>
     );
   }

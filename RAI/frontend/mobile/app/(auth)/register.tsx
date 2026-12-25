@@ -7,7 +7,7 @@ import AuthTextInput from 'components/forms/AuthTextInput';
 import PrimaryButton from 'components/ui/PrimaryButton';
 
 import { register } from 'lib/auth';
-import { isAxiosError } from 'axios';
+import { getErrorMessage } from 'utils/errors';
 
 export default function RegisterScreen() {
   const [username, setUsername] = useState('');
@@ -30,17 +30,13 @@ export default function RegisterScreen() {
 
       router.replace('/(auth)/login');
     } catch (error) {
-      if (isAxiosError(error)) {
-        console.log('REGISTER ERROR STATUS:', error.response?.status);
-        console.log('REGISTER ERROR DATA:', error.response?.data);
-        console.log('REGISTER ERROR MESSAGE:', error.message);
-
-        Alert.alert('Registration failed', JSON.stringify(error.response?.data ?? error.message));
-
-        return;
-      }
-
-      Alert.alert('Registration failed', 'Unknown error.');
+      Alert.alert(
+        'Registration failed',
+        getErrorMessage(error, {
+          409: 'An account with this email already exists. Log in instead.',
+          422: 'Use a username of 3 to 50 characters, a valid email address and a password of 8 to 128 characters.',
+        })
+      );
     }
   }
 

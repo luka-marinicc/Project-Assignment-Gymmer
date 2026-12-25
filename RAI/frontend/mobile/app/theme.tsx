@@ -3,15 +3,12 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Paintbrush } from 'lucide-react-native';
 
 import DashboardSectionCard from 'components/cards/DashboardSectionCard';
-import BackButton from 'components/ui/BackButton';
+import ScreenHeader from 'components/ui/ScreenHeader';
 
 export default function ThemeScreen() {
   return (
     <SafeAreaView className="flex-1 bg-background">
-      <View className="flex-row items-center px-6 pb-2 pt-4">
-        <BackButton />
-        <Text className="text-2xl font-bold text-text">Theme</Text>
-      </View>
+      <ScreenHeader title="Theme" />
 
       <View className="flex-1 px-6 pt-6">
         <DashboardSectionCard

@@ -1,9 +1,12 @@
 import { useEffect, useState } from 'react';
 import { View, Text, ScrollView, ActivityIndicator } from 'react-native';
+import { router } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Smartphone, Watch, Headphones, HelpCircle } from 'lucide-react-native';
 
-import BackButton from 'components/ui/BackButton';
+import ScreenHeader from 'components/ui/ScreenHeader';
+import ScreenMessage from 'components/ui/ScreenMessage';
+import { getErrorMessage, getErrorStatus } from 'utils/errors';
 import { getAuthToken } from 'lib/auth';
 import { getConnectedDevices, heartbeatCurrentPhone, registerCurrentPhone } from 'lib/devices';
 
@@ -69,6 +72,8 @@ function DeviceCard({ device }: { device: any }) {
 export default function ConnectedDevicesScreen() {
   const [devices, setDevices] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
     let heartbeatInterval: ReturnType<typeof setInterval> | null = null;
@@ -84,7 +89,10 @@ export default function ConnectedDevicesScreen() {
     async function loadDevices() {
       try {
         const token = await getAuthToken();
-        if (!token) return;
+        if (!token) {
+          router.replace('/(auth)/login');
+          return;
+        }
 
         await registerCurrentPhone(token);
         await refreshDevices(token);
@@ -98,8 +106,12 @@ export default function ConnectedDevicesScreen() {
           }
         }, HEARTBEAT_INTERVAL_MS);
       } catch (e: any) {
-        console.error('Error loading devices:', e?.response?.status);
-        if (isMounted) setDevices([]);
+        if (!isMounted) return;
+        if (getErrorStatus(e) === 401) {
+          router.replace('/(auth)/login');
+          return;
+        }
+        setError(getErrorMessage(e));
       } finally {
         if (isMounted) setLoading(false);
       }
@@ -111,22 +123,29 @@ export default function ConnectedDevicesScreen() {
       isMounted = false;
       if (heartbeatInterval) clearInterval(heartbeatInterval);
     };
-  }, []);
+  }, [attempt]);
 
   const activeDevices = devices.filter((device) => device.is_active);
   const registeredDevices = devices.filter((device) => !device.is_active);
 
   return (
     <SafeAreaView className="flex-1 bg-background">
-      <View className="flex-row items-center px-6 pb-2 pt-4">
-        <BackButton />
-        <Text className="text-2xl font-bold text-text">Devices</Text>
-      </View>
+      <ScreenHeader title="Devices" />
 
       {loading ? (
         <View className="flex-1 items-center justify-center">
           <ActivityIndicator size="large" color="#00a97f" />
         </View>
+      ) : error ? (
+        <ScreenMessage
+          title="Could not load your devices."
+          message={error}
+          onAction={() => {
+            setLoading(true);
+            setError(null);
+            setAttempt((prev) => prev + 1);
+          }}
+        />
       ) : (
         <ScrollView className="flex-1 px-6 pt-4">
           <Text className="mb-6 text-textMuted">Manage your connected devices and status.</Text>
