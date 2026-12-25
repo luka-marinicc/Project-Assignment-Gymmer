@@ -26,6 +26,7 @@ const stubs = {
   'lucide-react-native': `
     const Icon = () => null;
     export { Icon as Activity, Icon as MapPinned, Icon as Radio, Icon as Smartphone, Icon as Footprints };`,
+  'expo-router': `export const router = { push() {} };`,
   'expo-document-picker': `export const getDocumentAsync = async () => device.picked;`,
   'expo-file-system': `
     export class File {
@@ -52,10 +53,14 @@ const stubs = {
       addListener(onMotion) { device.onMotion = onMotion; return { remove() {} }; },
     };`,
   '@react-native-async-storage/async-storage': `
-    export default { getItem: async () => null, setItem: async () => {} };`,
+    export default { getItem: async () => null, setItem: async () => {}, removeItem: async () => {} };`,
   axios: `
     export default {
-      get: async () => ({ data: device.totals }),
+      get: async (url) => ({
+        data: url.endsWith('/history')
+          ? { points: [{ ...device.totals, date: device.today }] }
+          : device.totals,
+      }),
       post: async (url, data) => { device.saved.push(data); return { data }; },
     };`,
   './auth': `export const getAuthToken = async () => 'secret-token';`,
@@ -122,6 +127,7 @@ beforeEach(async (t) => {
       'file:///cache/other.gpx': OTHER_GPX,
       'file:///cache/broken.gpx': GPX.slice(0, 500),
     },
+    today: new Date().toLocaleDateString('sv'), // local YYYY-MM-DD
     totals: { steps: 1000, distance_meters: 500, active_minutes: 10 },
     alerts: [],
     links: [],
@@ -242,7 +248,7 @@ test('keeps activity tracking and free AR workouts separate from the imported ro
   assert.equal(device.onLocation, null);
   assert.equal(device.saved.length, 1);
   const { distance_meters: distance, ...totals } = device.saved[0];
-  assert.deepEqual(totals, { steps: 1001, active_minutes: 10 });
+  assert.deepEqual(totals, { date: device.today, steps: 1001, active_minutes: 10 });
   assert.ok(Math.abs(distance - 611) < 0.01); // 500 m before, 111 m tracked
 
   await press('AR Workout');

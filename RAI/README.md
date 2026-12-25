@@ -149,6 +149,35 @@ to install or update it.
 The [handoff contract](../RGA/GymmerAR/README.md#imported-route-handoff) describes the intent.
 **AR Workout** still opens a free workout.
 
+### Record an activity
+
+On the **Activity** screen:
+
+1. **Start Activity** is active and timed only after GPS updates start. **Cancel Start** stops a
+   start in progress. The screen shows denied access, disabled location services and a failed GPS
+   start separately. After any of them the activity is idle and can be started again.
+2. **Stop Activity** stores the workout on the phone, then adds its distance, minutes and new steps
+   to the server totals of that day. Every workout has its own route and distance.
+3. A workout that is **Not saved** stays on the phone, also after an app restart, until **Retry**
+   saves it or the user discards it. If the server did not confirm an earlier attempt and its totals
+   do not match it, the app asks before it adds the workout again.
+4. **AR Workout** and **Start as activity** are blocked while an activity is starting or active.
+
+A workout continues while the user is on another tab or on the Location Permissions screen, because
+the Activity screen stays mounted. Opening the screen or returning to the app never starts tracking.
+
+Known limitations:
+
+- A logout, an expired login or closing the app during an active workout loses that workout.
+- If the Activity screen is replaced while a workout is being saved, for example by a logout and
+  login, it can show **Not saved** although the save succeeded. **Retry** does not clear this and
+  does not save twice. Starting the next activity clears it.
+- There is no background tracking. Location that is turned off during a workout is not detected.
+- Only one unsaved workout can be stored. The next one can start after it is saved or discarded.
+- The API replaces daily totals and has no session ID. Another client that saves at the same moment,
+  or a delayed request, can overwrite newer totals.
+- A workout can be saved only to the last 30 days, and not to a day the server has not reached yet.
+
 ### Android build
 
 The app uses native modules. After they change, rebuild an installed app; a JavaScript reload is
@@ -216,9 +245,21 @@ preview. **The project does not configure a key yet**, so maps will not work in 
 npm test
 ```
 
-The tests need Node 22.18 or later, but no phone or backend. `tests/route-workflow.test.mjs` runs
-the real Activity screen with one GPX route, from import to the Android intent. It replaces the
-native modules, the network and the login. CI does not run these tests yet.
+The tests need Node 22.18 or later, but no phone or backend. CI does not run them yet. Two files run
+the real Activity screen and replace the native modules, the network and the login:
+
+- `tests/route-workflow.test.mjs` follows one GPX route from import to the Android intent.
+- `lib/activity-session.test.mjs` covers the activity workout: GPS startup failures, saving, retry,
+  restart, consecutive workouts and the AR restrictions. Its last test runs them as one flow.
+
+To run only the activity tests:
+
+```bash
+node --test lib/activity-session.test.mjs
+```
+
+The tests do not cover real GPS, system permission dialogs, tab navigation or the live backend.
+Check these on a phone.
 
 Installation on a phone and the open physical checks are in the
 [GymmerAR README](../RGA/GymmerAR/README.md#test-the-gpx-workflow-on-a-phone).
