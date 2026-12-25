@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { motion } from 'framer-motion';
 import { Search, X, AlertCircle } from 'lucide-react';
+import { API_BASE_URL } from '../../config/api';
 
 export default function AddFoodModal({ isOpen, onClose, mealType, selectedDate, onFoodAdded }) {
   const [mode, setMode] = useState('search');
@@ -41,7 +42,7 @@ export default function AddFoodModal({ isOpen, onClose, mealType, selectedDate, 
       const delay = setTimeout(async () => {
         try {
           const res = await fetch(
-            `http://127.0.0.1:8000/foods?query=${encodeURIComponent(searchQuery)}&limit=20`,
+            `${API_BASE_URL}/foods?query=${encodeURIComponent(searchQuery)}&limit=20`,
             { headers: getHeaders() }
           );
 
@@ -71,7 +72,7 @@ export default function AddFoodModal({ isOpen, onClose, mealType, selectedDate, 
     }
     setLoading(true);
     try {
-      const res = await fetch("http://127.0.0.1:8000/users/me/food-entries", {
+      const res = await fetch(`${API_BASE_URL}/users/me/food-entries`, {
         method: "POST",
         headers: getHeaders(),
         body: JSON.stringify({
@@ -96,7 +97,7 @@ export default function AddFoodModal({ isOpen, onClose, mealType, selectedDate, 
     e.preventDefault();
     setLoading(true);
     try {
-      const res = await fetch("http://127.0.0.1:8000/foods", {
+      const res = await fetch(`${API_BASE_URL}/foods`, {
         method: "POST",
         headers: getHeaders(),
         body: JSON.stringify({

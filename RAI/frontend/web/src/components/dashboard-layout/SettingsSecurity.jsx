@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Lock, Key, Eye, EyeOff, AlertCircle, CheckCircle, Mail, Smartphone } from 'lucide-react';
+import { API_BASE_URL } from '../../config/api';
 
 export default function SettingsSecurity() {
   const [securityFormData, setSecurityFormData] = useState({ 
@@ -46,7 +47,7 @@ export default function SettingsSecurity() {
     setSecurityLoading(true);
 
     try {
-      const response = await fetch("http://127.0.0.1:8000/auth/change-password", {
+      const response = await fetch(`${API_BASE_URL}/auth/change-password`, {
         method: "PUT", 
         headers: {
           "Content-Type": "application/json",

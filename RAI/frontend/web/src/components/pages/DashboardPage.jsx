@@ -9,8 +9,7 @@ import ActivitiesTab from '../dashboard-layout/ActivitiesTab';
 import Settings from '../dashboard-layout/Settings';
 import RecipesPage from '../dashboard-layout/RecipesPage';
 import SupportTab from '../dashboard-layout/SupportTab';
-
-const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://127.0.0.1:8000';
+import { API_BASE_URL } from '../../config/api';
 
 const buildImageUrl = (imageUrl) => {
   if (!imageUrl) return null;
@@ -52,10 +51,10 @@ export default function DashboardPage() {
 
     const fetchUserData = async () => {
       try {
-        const userRes = await fetch("http://127.0.0.1:8000/auth/me", {
+        const userRes = await fetch(`${API_BASE_URL}/auth/me`, {
           headers: { "Authorization": `Bearer ${token}` }
         });
-        const profileRes = await fetch("http://127.0.0.1:8000/users/me/profile", {
+        const profileRes = await fetch(`${API_BASE_URL}/users/me/profile`, {
           headers: { "Authorization": `Bearer ${token}` }
         });
        

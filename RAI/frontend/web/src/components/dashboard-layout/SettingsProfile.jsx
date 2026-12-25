@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { AlertCircle, CheckCircle } from 'lucide-react';
+import { API_BASE_URL } from '../../config/api';
 
 export default function SettingsProfile({ userData, setUserData }) {
   const [editFormData, setEditFormData] = useState({
@@ -56,7 +57,7 @@ export default function SettingsProfile({ userData, setUserData }) {
     };
 
     try {
-      const response = await fetch("http://127.0.0.1:8000/users/me/profile", {
+      const response = await fetch(`${API_BASE_URL}/users/me/profile`, {
         method: "PUT",
         headers: {
           "Content-Type": "application/json",

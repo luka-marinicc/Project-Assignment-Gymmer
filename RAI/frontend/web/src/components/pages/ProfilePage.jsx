@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Ruler, Weight, Target, Activity, User, Heart, Settings, AlertCircle } from 'lucide-react';
 import Navigation from "../ui/Navigation";
+import { API_BASE_URL } from "../../config/api";
 
 export default function ProfilePage() {
   const navigate = useNavigate();
@@ -44,7 +45,7 @@ export default function ProfilePage() {
     const payload = { height_cm: parseFloat(formData.height), weight_kg: parseFloat(formData.weight), goal_weight_kg: parseFloat(formData.targetWeight), age: parseInt(formData.age), sex: formData.sex, activity_level: formData.activityLevel, goal_type: formData.goalType };
 
     try {
-      const response = await fetch("http://127.0.0.1:8000/users/me/profile", {
+      const response = await fetch(`${API_BASE_URL}/users/me/profile`, {
         method: "PUT", headers: { "Content-Type": "application/json", "Authorization": `Bearer ${localStorage.getItem('access_token')}` }, body: JSON.stringify(payload),
       });
       const responseData = await response.json();

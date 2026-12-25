@@ -7,6 +7,7 @@ import FormInput from "../ui/FormInput";
 import PasswordInput from "../ui/PasswordInput";
 import SocialAuth from "../ui/SocialAuth";
 import Navigation from "../ui/Navigation";
+import { API_BASE_URL } from "../../config/api";
 
 export default function RegisterPage() {
   const navigate = useNavigate();
@@ -41,7 +42,7 @@ export default function RegisterPage() {
     }
 
     try {
-      const registerResponse = await fetch("http://127.0.0.1:8000/auth/register", {
+      const registerResponse = await fetch(`${API_BASE_URL}/auth/register`, {
         method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ username: data.username, email: data.email, password: data.password }),
       });
       const registerData = await registerResponse.json();
@@ -52,7 +53,7 @@ export default function RegisterPage() {
         return;
       }
 
-      const loginResponse = await fetch("http://127.0.0.1:8000/auth/login", {
+      const loginResponse = await fetch(`${API_BASE_URL}/auth/login`, {
         method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ email: data.email, password: data.password }),
       });
       const loginData = await loginResponse.json();

@@ -4,6 +4,7 @@ import MacroOverview from "./MacroOverview";
 import WeeklyTrendsChart from "./WeeklyTrendsChart";
 import MacroDonutChart from "./MacroDonutChart";
 import MealDiary from "./MealDiary";
+import { API_BASE_URL } from "../../config/api";
 
 export default function NutritionMealsPage() {
   const [dashboardData, setDashboardData] = useState(null);
@@ -23,10 +24,10 @@ export default function NutritionMealsPage() {
 
     try {
       const [dashRes, weeklyRes] = await Promise.all([
-        fetch(`http://127.0.0.1:8000/users/me/dashboard?date=${selectedDate}`, {
+        fetch(`${API_BASE_URL}/users/me/dashboard?date=${selectedDate}`, {
           headers: getHeaders(),
         }),
-        fetch(`http://127.0.0.1:8000/users/me/dashboard/weekly?date=${selectedDate}`, {
+        fetch(`${API_BASE_URL}/users/me/dashboard/weekly?date=${selectedDate}`, {
           headers: getHeaders(),
         }),
       ]);

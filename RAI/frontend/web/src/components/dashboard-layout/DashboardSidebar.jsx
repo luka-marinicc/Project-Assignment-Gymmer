@@ -13,6 +13,7 @@ import {
   LogOut,
   Radio 
 } from 'lucide-react';
+import { API_BASE_URL } from '../../config/api';
 
 export default function DashboardSidebar({ userData, activeTab, setActiveTab, onLogout }) {
   const navigate = useNavigate();
@@ -44,9 +45,7 @@ export default function DashboardSidebar({ userData, activeTab, setActiveTab, on
         const token = localStorage.getItem('access_token');
         if (!token) return;
 
-        const apiUrl = 'http://127.0.0.1:8000'; 
-        
-        const res = await fetch(`${apiUrl}/api/users/me/devices/active-count`, {
+        const res = await fetch(`${API_BASE_URL}/api/users/me/devices/active-count`, {
           headers: {
             'Authorization': `Bearer ${token}`,
             'ngrok-skip-browser-warning': 'true', 

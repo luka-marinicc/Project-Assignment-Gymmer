@@ -5,6 +5,7 @@ import FormInput from "../ui/FormInput";
 import PasswordInput from "../ui/PasswordInput";
 import SocialAuth from "../ui/SocialAuth";
 import Navigation from "../ui/Navigation";
+import { API_BASE_URL } from "../../config/api";
 
 export default function AuthPage() {
   const navigate = useNavigate();
@@ -15,7 +16,7 @@ export default function AuthPage() {
     const loginData = Object.fromEntries(formData.entries());
 
     try {
-      const response = await fetch("http://127.0.0.1:8000/auth/login", {
+      const response = await fetch(`${API_BASE_URL}/auth/login`, {
         method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(loginData),
       });
       const data = await response.json();
@@ -24,7 +25,7 @@ export default function AuthPage() {
         return;
       }
       localStorage.setItem("access_token", data.access_token);
-      const meResponse = await fetch("http://127.0.0.1:8000/auth/me", { headers: { Authorization: `Bearer ${data.access_token}` } });
+      const meResponse = await fetch(`${API_BASE_URL}/auth/me`, { headers: { Authorization: `Bearer ${data.access_token}` } });
       const meData = await meResponse.json();
       if (!meResponse.ok) return alert("Failed to fetch current user");
       

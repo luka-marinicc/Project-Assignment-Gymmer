@@ -4,8 +4,7 @@ import { Heart, ArrowLeft, Flame, Star, BookOpen, ChefHat } from "lucide-react";
 import RecipeCategories from "./RecipeCategories";
 import RecipeCard from "./RecipeCard";
 import RecipeDetail from "./RecipeDetail";
-
-const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || "http://127.0.0.1:8000";
+import { API_BASE_URL } from "../../config/api";
 
 const categoryConfig = {
   my_collection: {
