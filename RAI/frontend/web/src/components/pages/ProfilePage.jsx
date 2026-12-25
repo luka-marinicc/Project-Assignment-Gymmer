@@ -90,43 +90,43 @@ export default function ProfilePage() {
           <form onSubmit={handleSubmit} className="space-y-5">
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <div className="space-y-2">
-                <label className="text-xs font-bold uppercase tracking-[0.18em] text-muted">Height (cm)</label>
+                <label htmlFor="height" className="text-xs font-bold uppercase tracking-[0.18em] text-muted">Height (cm)</label>
                 <div className="relative">
                   <Ruler className="absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-accent" />
-                  <input type="number" name="height" value={formData.height} onChange={handleChange} required className="w-full rounded-2xl border border-line-dark bg-sidebar px-4 py-3 pl-11 text-sm text-text-on-dark outline-none transition-all placeholder:text-muted focus:border-accent focus:ring-2 focus:ring-accent/20" placeholder="180" />
+                  <input type="number" id="height" name="height" value={formData.height} onChange={handleChange} required className="w-full rounded-2xl border border-control bg-sidebar px-4 py-3 pl-11 text-sm text-text-on-dark outline-none transition-all placeholder:text-muted focus:border-accent focus:ring-1 focus:ring-accent" placeholder="180" />
                 </div>
               </div>
               <div className="space-y-2">
-                <label className="text-xs font-bold uppercase tracking-[0.18em] text-muted">Weight (kg)</label>
+                <label htmlFor="weight" className="text-xs font-bold uppercase tracking-[0.18em] text-muted">Weight (kg)</label>
                 <div className="relative">
                   <Weight className="absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-accent" />
-                  <input type="number" name="weight" value={formData.weight} onChange={handleChange} required className="w-full rounded-2xl border border-line-dark bg-sidebar px-4 py-3 pl-11 text-sm text-text-on-dark outline-none transition-all placeholder:text-muted focus:border-accent focus:ring-2 focus:ring-accent/20" placeholder="75" />
+                  <input type="number" id="weight" name="weight" value={formData.weight} onChange={handleChange} required className="w-full rounded-2xl border border-control bg-sidebar px-4 py-3 pl-11 text-sm text-text-on-dark outline-none transition-all placeholder:text-muted focus:border-accent focus:ring-1 focus:ring-accent" placeholder="75" />
                 </div>
               </div>
             </div>
 
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <div className="space-y-2">
-                <label className="text-xs font-bold uppercase tracking-[0.18em] text-muted">Goal Weight (kg)</label>
+                <label htmlFor="targetWeight" className="text-xs font-bold uppercase tracking-[0.18em] text-muted">Goal Weight (kg)</label>
                 <div className="relative">
                   <Target className="absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-accent" />
-                  <input type="number" name="targetWeight" value={formData.targetWeight} onChange={handleChange} required className="w-full rounded-2xl border border-line-dark bg-sidebar px-4 py-3 pl-11 text-sm text-text-on-dark outline-none transition-all placeholder:text-muted focus:border-accent focus:ring-2 focus:ring-accent/20" placeholder="70" />
+                  <input type="number" id="targetWeight" name="targetWeight" value={formData.targetWeight} onChange={handleChange} required className="w-full rounded-2xl border border-control bg-sidebar px-4 py-3 pl-11 text-sm text-text-on-dark outline-none transition-all placeholder:text-muted focus:border-accent focus:ring-1 focus:ring-accent" placeholder="70" />
                 </div>
               </div>
               <div className="space-y-2">
-                <label className="text-xs font-bold uppercase tracking-[0.18em] text-muted">Age</label>
+                <label htmlFor="age" className="text-xs font-bold uppercase tracking-[0.18em] text-muted">Age</label>
                 <div className="relative">
                   <Heart className="absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-accent" />
-                  <input type="number" name="age" value={formData.age} onChange={handleChange} required className="w-full rounded-2xl border border-line-dark bg-sidebar px-4 py-3 pl-11 text-sm text-text-on-dark outline-none transition-all placeholder:text-muted focus:border-accent focus:ring-2 focus:ring-accent/20" placeholder="25" />
+                  <input type="number" id="age" name="age" value={formData.age} onChange={handleChange} required className="w-full rounded-2xl border border-control bg-sidebar px-4 py-3 pl-11 text-sm text-text-on-dark outline-none transition-all placeholder:text-muted focus:border-accent focus:ring-1 focus:ring-accent" placeholder="25" />
                 </div>
               </div>
             </div>
 
             <div className="space-y-2">
-              <label className="text-xs font-bold uppercase tracking-[0.18em] text-muted">Sex</label>
+              <label htmlFor="sex" className="text-xs font-bold uppercase tracking-[0.18em] text-muted">Sex</label>
               <div className="relative">
                 <User className="absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-accent" />
-                <select name="sex" value={formData.sex} onChange={handleChange} className="w-full rounded-2xl border border-line-dark bg-sidebar px-4 py-3 pl-11 text-sm text-text-on-dark outline-none transition-all placeholder:text-muted focus:border-accent focus:ring-2 focus:ring-accent/20 appearance-none [color-scheme:dark]">
+                <select id="sex" name="sex" value={formData.sex} onChange={handleChange} className="w-full rounded-2xl border border-control bg-sidebar px-4 py-3 pl-11 text-sm text-text-on-dark outline-none transition-all placeholder:text-muted focus:border-accent focus:ring-1 focus:ring-accent appearance-none [color-scheme:dark]">
                   <option value="male">Male</option>
                   <option value="female">Female</option>
                 </select>
@@ -134,10 +134,10 @@ export default function ProfilePage() {
             </div>
 
             <div className="space-y-2">
-              <label className="text-xs font-bold uppercase tracking-[0.18em] text-muted">Activity Level</label>
+              <label htmlFor="activityLevel" className="text-xs font-bold uppercase tracking-[0.18em] text-muted">Activity Level</label>
               <div className="relative">
                 <Activity className="absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-accent" />
-                <select name="activityLevel" value={formData.activityLevel} onChange={handleChange} className="w-full rounded-2xl border border-line-dark bg-sidebar px-4 py-3 pl-11 text-sm text-text-on-dark outline-none transition-all placeholder:text-muted focus:border-accent focus:ring-2 focus:ring-accent/20 appearance-none [color-scheme:dark]">
+                <select id="activityLevel" name="activityLevel" value={formData.activityLevel} onChange={handleChange} className="w-full rounded-2xl border border-control bg-sidebar px-4 py-3 pl-11 text-sm text-text-on-dark outline-none transition-all placeholder:text-muted focus:border-accent focus:ring-1 focus:ring-accent appearance-none [color-scheme:dark]">
                   <option value="sedentary">Sedentary (No exercise)</option>
                   <option value="light">Lightly Active (1-3 days/week)</option>
                   <option value="moderate">Moderately Active (3-5 days/week)</option>
@@ -148,10 +148,10 @@ export default function ProfilePage() {
             </div>
 
             <div className="space-y-2">
-              <label className="text-xs font-bold uppercase tracking-[0.18em] text-muted">Primary Goal</label>
+              <label htmlFor="goalType" className="text-xs font-bold uppercase tracking-[0.18em] text-muted">Primary Goal</label>
               <div className="relative">
                 <Settings className="absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-accent" />
-                <select name="goalType" value={formData.goalType} onChange={handleChange} className="w-full rounded-2xl border border-line-dark bg-sidebar px-4 py-3 pl-11 text-sm text-text-on-dark outline-none transition-all placeholder:text-muted focus:border-accent focus:ring-2 focus:ring-accent/20 appearance-none [color-scheme:dark]">
+                <select id="goalType" name="goalType" value={formData.goalType} onChange={handleChange} className="w-full rounded-2xl border border-control bg-sidebar px-4 py-3 pl-11 text-sm text-text-on-dark outline-none transition-all placeholder:text-muted focus:border-accent focus:ring-1 focus:ring-accent appearance-none [color-scheme:dark]">
                   <option value="lose_weight">Lose Weight</option>
                   <option value="maintain_weight">Maintain Weight</option>
                   <option value="gain_weight">Gain Weight</option>

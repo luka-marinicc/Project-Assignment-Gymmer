@@ -141,6 +141,7 @@ useEffect(() => {
               <button
                 key={tab.value}
                 onClick={() => setSelectedRange(tab.value)}
+                aria-pressed={selectedRange === tab.value}
                 className={`px-3 py-1.5 text-xs font-medium rounded-lg transition-colors cursor-pointer ${
                   selectedRange === tab.value
                     ? "bg-background text-text shadow-sm"
@@ -164,13 +165,13 @@ useEffect(() => {
       </header>
 
       {dashboardError && (
-        <div className="mb-4 rounded-lg border border-danger/30 bg-danger-soft px-4 py-3 text-sm text-danger-text">
+        <div role="alert" className="mb-4 rounded-lg border border-danger/30 bg-danger-soft px-4 py-3 text-sm text-danger-text">
           {dashboardError}
         </div>
       )}
 
       {loadingDashboard && (
-        <div className="mb-4 rounded-lg border border-line bg-background px-4 py-3 text-sm text-text-muted">
+        <div role="status" className="mb-4 rounded-lg border border-line bg-background px-4 py-3 text-sm text-text-muted">
           Loading dashboard data...
         </div>
       )}
@@ -319,7 +320,7 @@ useEffect(() => {
 
             <button
               onClick={() => navigate("/dashboard/recipes")}
-              className="flex items-center gap-1 text-[10px] font-semibold text-accent-text hover:text-text transition-colors group cursor-pointer"
+              className="min-h-6 flex items-center gap-1 text-[10px] font-semibold text-accent-text hover:text-text transition-colors group cursor-pointer"
             >
               All recipes
               <ArrowRight className="w-3 h-3 group-hover:translate-x-1 transition-transform duration-200" />
@@ -383,7 +384,7 @@ useEffect(() => {
 
                 <button
                   onClick={() => navigate("/dashboard/recipes")}
-                  className="mt-4 flex items-center gap-1 text-xs font-semibold text-accent-text hover:text-text transition-colors cursor-pointer"
+                  className="mt-4 min-h-6 flex items-center gap-1 text-xs font-semibold text-accent-text hover:text-text transition-colors cursor-pointer"
                 >
                   Browse recipes
                   <ArrowRight className="w-3 h-3" />

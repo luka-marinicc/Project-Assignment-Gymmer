@@ -107,7 +107,7 @@ export default function ActivityFeed({ activities, userData, onViewDetails }) {
             <div className="px-4 py-3 bg-background flex items-center justify-between border-t border-line">
               <button
                 onClick={() => onViewDetails(activity)}
-                className="text-xs font-semibold text-accent-text hover:text-text transition-colors flex items-center gap-1.5 cursor-pointer"
+                className="min-h-6 text-xs font-semibold text-accent-text hover:text-text transition-colors flex items-center gap-1.5 cursor-pointer"
               >
                 View Details
               </button>

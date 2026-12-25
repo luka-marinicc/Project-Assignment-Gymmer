@@ -46,6 +46,8 @@ export default function RecipeDetail({ recipe, liked, onToggleLike }) {
           whileHover={{ scale: 1.05 }}
           whileTap={{ scale: 0.95 }}
           onClick={() => onToggleLike(recipe)}
+          aria-label={`Save ${recipe.title} to My Collection`}
+          aria-pressed={liked}
           className="p-4 rounded-2xl bg-white border border-line shadow-sm hover:bg-danger-soft hover:border-danger/30 transition-colors flex-shrink-0 group"
         >
           <motion.div
@@ -67,7 +69,7 @@ export default function RecipeDetail({ recipe, liked, onToggleLike }) {
         {(recipe.image_url || recipe.image) && (
           <img
             src={recipe.image_url || recipe.image}
-            alt={recipe.title}
+            alt=""
             onError={(e) => { e.currentTarget.style.opacity = '0'; }}
             className="absolute inset-0 w-full h-full object-cover z-10"
           />

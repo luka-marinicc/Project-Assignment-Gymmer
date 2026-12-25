@@ -1,7 +1,8 @@
 import { useState } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
-import { Lock, Key, Eye, EyeOff, AlertCircle, CheckCircle } from 'lucide-react';
+import { motion } from 'framer-motion';
+import { Lock, Key, Eye, EyeOff } from 'lucide-react';
 import { API_BASE_URL } from '../../config/api';
+import FormFeedback from '../ui/FormFeedback';
 import { NETWORK_ERROR } from '../../lib/apiErrors';
 
 export default function SettingsSecurity() {
@@ -96,22 +97,7 @@ export default function SettingsSecurity() {
           </div>
         </div>
 
-        <AnimatePresence>
-          {securityError && (
-            <motion.div initial={{ opacity: 0, y: -10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, height: 0 }} className="mb-6">
-              <div className="bg-danger-soft border border-danger/50 text-danger-text p-4 rounded-xl text-sm flex items-center gap-3 shadow-sm">
-                <AlertCircle className="h-5 w-5 flex-shrink-0" /><span>{securityError}</span>
-              </div>
-            </motion.div>
-          )}
-          {securitySuccess && (
-            <motion.div initial={{ opacity: 0, y: -10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, height: 0 }} className="mb-6">
-              <div className="bg-success-soft border border-accent/50 text-accent-text p-4 rounded-xl text-sm flex items-center gap-3 shadow-sm">
-                <CheckCircle className="h-5 w-5 flex-shrink-0" /><span>Password updated successfully!</span>
-              </div>
-            </motion.div>
-          )}
-        </AnimatePresence>
+        <FormFeedback error={securityError} success={securitySuccess && "Password updated successfully!"} />
 
         <div className="divide-y divide-line">
           {/* Change Password */}
@@ -128,14 +114,16 @@ export default function SettingsSecurity() {
                   name="currentPassword"
                   value={securityFormData.currentPassword}
                   onChange={handleSecurityChange}
-                  placeholder="Old Password" 
+                  placeholder="Old Password"
+                  aria-label="Old Password"
                   required
-                  className="w-full bg-white border border-line rounded-xl pl-11 pr-10 py-2.5 text-sm text-text focus:border-accent outline-none transition-all" 
+                  className="w-full bg-white border border-control rounded-xl pl-11 pr-12 py-2.5 text-sm text-text focus:border-accent focus:ring-1 focus:ring-accent outline-none transition-all" 
                 />
                 <button 
                   type="button" 
                   onClick={() => toggleVisibility('current')}
-                  className="absolute right-4 top-1/2 -translate-y-1/2 text-text-muted hover:text-text"
+                  aria-label={showPassword.current ? 'Hide old password' : 'Show old password'}
+                  className="absolute right-0 inset-y-0 w-11 flex items-center justify-center rounded-xl text-text-muted hover:text-text cursor-pointer"
                 >
                   {showPassword.current ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
                 </button>
@@ -148,14 +136,16 @@ export default function SettingsSecurity() {
                   name="newPassword"
                   value={securityFormData.newPassword}
                   onChange={handleSecurityChange}
-                  placeholder="New Password" 
+                  placeholder="New Password"
+                  aria-label="New Password"
                   required
-                  className="w-full bg-white border border-line rounded-xl pl-11 pr-10 py-2.5 text-sm text-text focus:border-accent outline-none transition-all" 
+                  className="w-full bg-white border border-control rounded-xl pl-11 pr-12 py-2.5 text-sm text-text focus:border-accent focus:ring-1 focus:ring-accent outline-none transition-all" 
                 />
                 <button 
                   type="button" 
                   onClick={() => toggleVisibility('new')}
-                  className="absolute right-4 top-1/2 -translate-y-1/2 text-text-muted hover:text-text"
+                  aria-label={showPassword.new ? 'Hide new password' : 'Show new password'}
+                  className="absolute right-0 inset-y-0 w-11 flex items-center justify-center rounded-xl text-text-muted hover:text-text cursor-pointer"
                 >
                   {showPassword.new ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
                 </button>
@@ -168,14 +158,16 @@ export default function SettingsSecurity() {
                   name="confirmPassword"
                   value={securityFormData.confirmPassword}
                   onChange={handleSecurityChange}
-                  placeholder="Confirm New Password" 
+                  placeholder="Confirm New Password"
+                  aria-label="Confirm New Password"
                   required
-                  className="w-full bg-white border border-line rounded-xl pl-11 pr-10 py-2.5 text-sm text-text focus:border-accent outline-none transition-all" 
+                  className="w-full bg-white border border-control rounded-xl pl-11 pr-12 py-2.5 text-sm text-text focus:border-accent focus:ring-1 focus:ring-accent outline-none transition-all" 
                 />
                 <button 
                   type="button" 
                   onClick={() => toggleVisibility('confirm')}
-                  className="absolute right-4 top-1/2 -translate-y-1/2 text-text-muted hover:text-text"
+                  aria-label={showPassword.confirm ? 'Hide password confirmation' : 'Show password confirmation'}
+                  className="absolute right-0 inset-y-0 w-11 flex items-center justify-center rounded-xl text-text-muted hover:text-text cursor-pointer"
                 >
                   {showPassword.confirm ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
                 </button>

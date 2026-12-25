@@ -28,6 +28,7 @@ export default function Settings() {
             <button
               key={tab.id}
               onClick={() => setActiveTab(tab.id)}
+              aria-pressed={activeTab === tab.id}
               className={`pb-4 text-sm font-semibold transition-colors relative ${
                 activeTab === tab.id 
                   ? 'text-text' 

@@ -90,13 +90,13 @@ export default function ActivitiesTab({ userData }) {
       </header>
 
       {activityError && (
-        <div className="mb-4 rounded-lg border border-danger/30 bg-danger-soft px-4 py-3 text-sm text-danger-text">
+        <div role="alert" className="mb-4 rounded-lg border border-danger/30 bg-danger-soft px-4 py-3 text-sm text-danger-text">
           {activityError}
         </div>
       )}
 
       {activityLoading && (
-        <div className="mb-4 rounded-lg border border-line bg-background px-4 py-3 text-sm text-text-muted">
+        <div role="status" className="mb-4 rounded-lg border border-line bg-background px-4 py-3 text-sm text-text-muted">
           Loading activity data...
         </div>
       )}

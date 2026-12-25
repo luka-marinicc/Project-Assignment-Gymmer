@@ -3,6 +3,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { Menu, X, Home, Activity, Flame, Utensils, User, UserPlus, Shield, FileText, LogOut } from "lucide-react";
 import { API_BASE_URL } from "../../config/api";
+import Dialog from "./Dialog";
 import { clearToken, getToken, useToken } from "../../lib/session";
 
 export default function Navigation() {
@@ -44,7 +45,7 @@ export default function Navigation() {
       <header className="fixed top-0 left-0 w-full flex items-center justify-between px-6 py-6 z-50 pointer-events-none">
         <button
           onClick={() => setIsDrawerOpen(true)}
-          className="pointer-events-auto text-text-on-dark hover:text-accent transition-colors p-2 cursor-pointer outline-none flex items-center justify-center bg-sidebar/50 rounded-lg backdrop-blur-sm"
+          className="pointer-events-auto text-text-on-dark hover:text-accent transition-colors p-2 cursor-pointer flex items-center justify-center bg-sidebar/50 rounded-lg backdrop-blur-sm"
           aria-label="Open Menu"
         >
           <Menu size={36} strokeWidth={2.5} />
@@ -54,7 +55,7 @@ export default function Navigation() {
       {/* Drawer Menu */}
       <AnimatePresence>
         {isDrawerOpen && (
-          <>
+          <Dialog label="Menu" onClose={() => setIsDrawerOpen(false)}>
             <motion.div
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
@@ -78,7 +79,8 @@ export default function Navigation() {
                 </div>
                 <button
                   onClick={() => setIsDrawerOpen(false)}
-                  className="text-muted hover:text-white transition-colors p-1 cursor-pointer"
+                  aria-label="Close menu"
+                  className="text-muted hover:text-white transition-colors p-2 -m-1 cursor-pointer"
                 >
                   <X size={28} />
                 </button>
@@ -129,7 +131,7 @@ export default function Navigation() {
                 )}
               </div>
             </motion.div>
-          </>
+          </Dialog>
         )}
       </AnimatePresence>
     </>

@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { NavLink, useNavigate } from 'react-router-dom';
 import { X, ChevronsUpDown, User, LogOut, Radio } from 'lucide-react';
+import Dialog from '../ui/Dialog';
 import { API_BASE_URL } from '../../config/api';
 import { DASHBOARD_NAV, navLinkColors } from './dashboardNav';
 
@@ -55,6 +56,7 @@ export default function DashboardSidebar({ userData, onLogout }) {
   const focusRing = 'focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-white';
 
   const accountProps = {
+    'data-account': true,
     onBlur: (e) => {
       if (!e.currentTarget.contains(e.relatedTarget)) setIsProfileMenuOpen(false);
     },
@@ -76,7 +78,9 @@ export default function DashboardSidebar({ userData, onLogout }) {
     <div className="bg-sidebar-deep border border-sidebar-raised rounded-lg shadow-xl overflow-hidden py-1 flex flex-col">
       <button
         type="button"
-        onClick={() => {
+        onClick={(e) => {
+          // The menu closes, so the dialog must return focus to its trigger.
+          e.currentTarget.closest('[data-account]').querySelector('[aria-expanded]').focus();
           setIsProfileMenuOpen(false);
           setIsDevicesModalOpen(true);
         }}
@@ -175,19 +179,21 @@ export default function DashboardSidebar({ userData, onLogout }) {
       </aside>
 
       {isDevicesModalOpen && (
-        <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/60 backdrop-blur-sm">
-          <div className="relative w-80 rounded-3xl bg-sidebar-deep p-8 shadow-2xl border border-sidebar-raised text-center animate-in fade-in zoom-in duration-200">
-            <button onClick={() => setIsDevicesModalOpen(false)} className="absolute right-4 top-4 text-muted hover:text-white transition-colors cursor-pointer"><X size={20} /></button>
-            <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-sidebar border border-sidebar-raised"><Radio size={28} className={activeDevices > 0 ? "text-accent-light" : "text-muted"} /></div>
-            <h3 className="mb-2 text-xl font-bold text-white font-sans">Live Devices</h3>
-            <p className="mb-6 text-xs text-muted font-sans">System is monitoring your active devices in real-time via MQTT heartbeat.</p>
-            <div className="rounded-2xl border border-sidebar-raised bg-sidebar p-5">
-              <span className="text-[10px] font-semibold uppercase tracking-widest text-muted font-sans">Currently Active</span>
-              <div className={`mt-1 text-5xl font-black font-sans ${activeDevices > 0 ? 'text-accent-light' : 'text-muted'}`}>{activeDevices}</div>
+        <Dialog label="Live Devices" onClose={() => setIsDevicesModalOpen(false)}>
+          <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/60 backdrop-blur-sm">
+            <div className="relative w-80 rounded-3xl bg-sidebar-deep p-8 shadow-2xl border border-sidebar-raised text-center animate-in fade-in zoom-in duration-200">
+              <button onClick={() => setIsDevicesModalOpen(false)} aria-label="Close" className="absolute right-2 top-2 p-3 text-muted hover:text-white transition-colors cursor-pointer"><X size={20} /></button>
+              <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-sidebar border border-sidebar-raised"><Radio size={28} className={activeDevices > 0 ? "text-accent-light" : "text-muted"} /></div>
+              <h3 className="mb-2 text-xl font-bold text-white font-sans">Live Devices</h3>
+              <p className="mb-6 text-xs text-muted font-sans">System is monitoring your active devices in real-time via MQTT heartbeat.</p>
+              <div className="rounded-2xl border border-sidebar-raised bg-sidebar p-5">
+                <span className="text-[10px] font-semibold uppercase tracking-widest text-muted font-sans">Currently Active</span>
+                <div className={`mt-1 text-5xl font-black font-sans ${activeDevices > 0 ? 'text-accent-light' : 'text-muted'}`}>{activeDevices}</div>
+              </div>
+              <button onClick={() => setIsDevicesModalOpen(false)} className="mt-6 w-full rounded-xl bg-accent py-3 text-sm font-semibold text-text hover:bg-accent-light transition-colors cursor-pointer font-sans shadow-sm">Got it</button>
             </div>
-            <button onClick={() => setIsDevicesModalOpen(false)} className="mt-6 w-full rounded-xl bg-accent py-3 text-sm font-semibold text-text hover:bg-accent-light transition-colors cursor-pointer font-sans shadow-sm">Got it</button>
           </div>
-        </div>
+        </Dialog>
       )}
     </>
   );

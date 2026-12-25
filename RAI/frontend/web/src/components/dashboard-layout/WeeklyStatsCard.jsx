@@ -89,7 +89,7 @@ export default function WeeklyStatsCard({ weeklyData, totalHoursDisplay, onViewR
         <button
           onClick={onViewReport}
           disabled={!hasActivityData}
-          className={`text-[10px] font-semibold transition-colors ${
+          className={`min-h-6 text-[10px] font-semibold transition-colors ${
             hasActivityData
               ? 'text-accent-text hover:underline cursor-pointer'
               : 'text-text-muted cursor-not-allowed'

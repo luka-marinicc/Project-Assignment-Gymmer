@@ -114,7 +114,7 @@ export default function DashboardPage() {
 
   if (loading) {
     return (
-      <div className="h-screen w-full bg-sidebar flex items-center justify-center text-white font-mono">
+      <div role="status" aria-label="Loading your account" className="h-screen w-full bg-sidebar flex items-center justify-center text-white font-mono">
         <motion.div 
           animate={{ rotate: 360 }}
           transition={{ duration: 1, repeat: Infinity, ease: "linear" }}

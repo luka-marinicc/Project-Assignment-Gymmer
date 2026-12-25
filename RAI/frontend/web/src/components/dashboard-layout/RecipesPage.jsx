@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { Heart, ArrowLeft, Flame, Star, BookOpen, ChefHat } from "lucide-react";
 import RecipeCategories from "./RecipeCategories";
@@ -237,6 +237,16 @@ export default function RecipesPage() {
     );
   };
 
+  // Changing view removes the focused control, so move focus to the new heading.
+  const headingRef = useRef(null);
+  const view = selectedRecipe ? "recipe" : selectedCategory;
+  const lastView = useRef(view);
+  useEffect(() => {
+    if (lastView.current === view) return;
+    lastView.current = view;
+    headingRef.current.focus();
+  }, [view]);
+
   const displayedRecipes =
     selectedCategory === "my_collection" ? myCollectionRecipes : recipes;
 
@@ -244,7 +254,7 @@ export default function RecipesPage() {
     <div className="flex flex-col w-full min-h-full flex-shrink-0 bg-white font-sans text-text p-4 sm:p-6">
       <header className="flex-shrink-0 flex flex-wrap items-center justify-between gap-4 mb-6">
         <div>
-          <h1 className="text-2xl font-bold mb-1">
+          <h1 ref={headingRef} tabIndex={-1} className="text-2xl font-bold mb-1">
             {selectedRecipe
               ? "Recipe Details"
               : selectedCategory
@@ -293,13 +303,13 @@ export default function RecipesPage() {
               exit={{ opacity: 0, y: -10 }}
             >
               {error && (
-                <div className="mb-6 rounded-xl border border-danger/30 bg-danger-soft px-5 py-4 text-sm text-danger-text">
+                <div role="alert" className="mb-6 rounded-xl border border-danger/30 bg-danger-soft px-5 py-4 text-sm text-danger-text">
                   {error}
                 </div>
               )}
 
               {loading && displayedRecipes.length === 0 ? (
-                <div className="flex flex-col items-center justify-center h-[250px] border border-dashed border-muted rounded-xl bg-background">
+                <div role="status" className="flex flex-col items-center justify-center h-[250px] border border-dashed border-muted rounded-xl bg-background">
                   <ChefHat className="w-10 h-10 text-text-muted mb-3 animate-pulse" />
                   <h3 className="text-base font-semibold text-text mb-1">
                     Loading recipes...

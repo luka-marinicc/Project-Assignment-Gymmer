@@ -1,7 +1,8 @@
 import { useState, useEffect, useRef } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
-import { UploadCloud, Mail, AlertCircle, CheckCircle, User } from 'lucide-react';
+import { motion } from 'framer-motion';
+import { UploadCloud, Mail, User } from 'lucide-react';
 import { API_BASE_URL } from '../../config/api';
+import FormFeedback from '../ui/FormFeedback';
 import { NETWORK_ERROR } from '../../lib/apiErrors';
 
 const buildImageUrl = (imageUrl) => {
@@ -259,36 +260,22 @@ export default function SettingsDetails({ userData, setUserData }) {
           </div>
         </div>
 
-        <AnimatePresence>
-          {detailsError && (
-            <motion.div initial={{ opacity: 0, y: -10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, height: 0 }} className="mb-6">
-              <div className="bg-danger-soft border border-danger/50 text-danger-text p-4 rounded-xl text-sm flex items-center gap-3 shadow-sm">
-                <AlertCircle className="h-5 w-5 flex-shrink-0" /><span>{detailsError}</span>
-              </div>
-            </motion.div>
-          )}
-          {detailsSuccess && (
-            <motion.div initial={{ opacity: 0, y: -10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, height: 0 }} className="mb-6">
-              <div className="bg-success-soft border border-accent/50 text-accent-text p-4 rounded-xl text-sm flex items-center gap-3 shadow-sm">
-                <CheckCircle className="h-5 w-5 flex-shrink-0" /><span>Details updated successfully!</span>
-              </div>
-            </motion.div>
-          )}
-        </AnimatePresence>
+        <FormFeedback error={detailsError} success={detailsSuccess && "Details updated successfully!"} />
 
         <div className="divide-y divide-line">
           {/* Username */}
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 py-8">
             <div>
-              <div className="text-sm font-semibold text-text">Username</div>
+              <label htmlFor="username" className="block text-sm font-semibold text-text">Username</label>
             </div>
             <div className="lg:col-span-2">
               <input 
                 type="text"
+                id="username"
                 name="username"
                 value={detailsFormData.username}
                 onChange={handleDetailsChange}
-                className="w-full max-w-2xl bg-white border border-line rounded-xl px-4 py-2.5 text-sm text-text focus:border-accent focus:ring-1 focus:ring-accent outline-none transition-all"
+                className="w-full max-w-2xl bg-white border border-control rounded-xl px-4 py-2.5 text-sm text-text focus:border-accent focus:ring-1 focus:ring-accent outline-none transition-all"
               />
             </div>
           </div>
@@ -296,15 +283,16 @@ export default function SettingsDetails({ userData, setUserData }) {
           {/* Email */}
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 py-8">
             <div>
-              <div className="text-sm font-semibold text-text">Email address</div>
+              <label htmlFor="email" className="block text-sm font-semibold text-text">Email address</label>
             </div>
             <div className="lg:col-span-2 relative max-w-2xl">
               <Mail className="absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-text-muted" />
               <input 
-                type="email" 
+                id="email"
+                type="email"
                 defaultValue={userData?.email || ''}
                 readOnly
-                className="w-full bg-background border border-line rounded-xl pl-11 pr-4 py-2.5 text-sm text-text-muted outline-none cursor-not-allowed transition-all"
+                className="w-full bg-background border border-control rounded-xl pl-11 pr-4 py-2.5 text-sm text-text-muted focus:border-accent focus:ring-1 focus:ring-accent outline-none cursor-not-allowed transition-all"
               />
             </div>
           </div>
@@ -341,34 +329,31 @@ export default function SettingsDetails({ userData, setUserData }) {
                   onChange={(e) => handleProfileImageUpload(e.target.files?.[0])}
                 />
 
-                <div
-                  role="button"
-                  tabIndex={0}
+                <button
+                  type="button"
+                  disabled={imageUploading}
                   onClick={() => fileInputRef.current?.click()}
-                  onKeyDown={(e) => {
-                    if (e.key === 'Enter' || e.key === ' ') fileInputRef.current?.click();
-                  }}
                   onDragOver={(e) => e.preventDefault()}
                   onDrop={handleDrop}
                   className={`w-full border-2 border-dashed border-line rounded-2xl p-6 flex flex-col items-center justify-center hover:bg-background transition-colors cursor-pointer group ${
                     imageUploading ? 'opacity-60 pointer-events-none' : ''
                   }`}
                 >
-                  <div className="w-10 h-10 bg-white border border-line rounded-full flex items-center justify-center mb-3 group-hover:shadow-sm transition-all">
+                  <span className="w-10 h-10 bg-white border border-line rounded-full flex items-center justify-center mb-3 group-hover:shadow-sm transition-all">
                     <UploadCloud className="w-5 h-5 text-text" />
-                  </div>
+                  </span>
 
-                  <p className="text-sm text-text">
+                  <span className="block text-sm text-text">
                     <span className="text-accent-text font-semibold">
                       {imageUploading ? 'Uploading...' : 'Click to upload'}
                     </span>{' '}
                     or drag and drop
-                  </p>
+                  </span>
 
-                  <p className="text-xs text-text-muted mt-1">
+                  <span className="block text-xs text-text-muted mt-1">
                     SVG, PNG, JPG or GIF (max. 2 MB)
-                  </p>
-                </div>
+                  </span>
+                </button>
 
                 <div className="w-full flex flex-col sm:flex-row gap-3">
                   <button

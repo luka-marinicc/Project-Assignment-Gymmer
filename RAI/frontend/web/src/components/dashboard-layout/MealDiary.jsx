@@ -1,7 +1,7 @@
 import { motion, AnimatePresence } from 'framer-motion';
 import { Plus, Utensils } from 'lucide-react';
 
-export default function MealDiary({ title, currentMealData, selectedMealType, setSelectedMealType, onOpenModal }) {
+export default function MealDiary({ title, currentMealData, selectedMealType, setSelectedMealType, onOpenModal, addItemRef }) {
   const meals = ['breakfast', 'lunch', 'dinner', 'snack', 'unspecified'];
 
   return (
@@ -14,6 +14,7 @@ export default function MealDiary({ title, currentMealData, selectedMealType, se
             <button
               key={m}
               onClick={() => setSelectedMealType(m)}
+              aria-pressed={selectedMealType === m}
               className={`flex-shrink-0 px-4 py-1.5 text-xs font-medium rounded-lg transition-colors capitalize focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-sidebar ${
                 selectedMealType === m
                   ? 'bg-accent text-text shadow-sm'
@@ -38,6 +39,7 @@ export default function MealDiary({ title, currentMealData, selectedMealType, se
           </div>
 
           <button
+            ref={addItemRef}
             onClick={onOpenModal}
             className="flex-shrink-0 flex items-center gap-2 bg-white border border-line text-text px-4 py-2 rounded-lg font-semibold text-xs hover:border-muted hover:bg-background transition-all cursor-pointer shadow-sm"
           >

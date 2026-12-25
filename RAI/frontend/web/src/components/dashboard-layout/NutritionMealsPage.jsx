@@ -65,6 +65,8 @@ export default function NutritionMealsPage() {
   const [daily, setDaily] = useState({});
   const [weekly, setWeekly] = useState({});
   const latestRequest = useRef(0);
+  const addItemRef = useRef(null);
+  const foodAdded = useRef(false);
   const [loading, setLoading] = useState(true);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [selectedMealType, setSelectedMealType] = useState('breakfast');
@@ -95,6 +97,13 @@ export default function NutritionMealsPage() {
   useEffect(() => {
     fetchData();
   }, [fetchData]);
+
+  // Reloading replaces the button that opened the dialog, so focus its new instance.
+  useEffect(() => {
+    if (loading || !foodAdded.current) return;
+    foodAdded.current = false;
+    addItemRef.current?.focus();
+  }, [loading]);
 
   const today = toDateString(new Date());
   const diaryTitle =
@@ -165,7 +174,7 @@ export default function NutritionMealsPage() {
             onChange={(e) => {
               if (e.target.value) setSelectedDate(e.target.value);
             }}
-            className="border border-line rounded-lg px-3 py-2 text-sm text-text outline-none focus:border-accent"
+            className="border border-control rounded-lg px-3 py-2 text-sm text-text outline-none focus:border-accent focus:ring-1 focus:ring-accent"
           />
           <button
             type="button"
@@ -204,6 +213,7 @@ export default function NutritionMealsPage() {
             selectedMealType={selectedMealType}
             setSelectedMealType={setSelectedMealType}
             onOpenModal={() => setIsModalOpen(true)}
+            addItemRef={addItemRef}
           />
         </>
       )}
@@ -214,7 +224,10 @@ export default function NutritionMealsPage() {
         mealType={selectedMealType}
         selectedDate={selectedDate}
         onSessionExpired={onSessionExpired}
-        onFoodAdded={fetchData}
+        onFoodAdded={() => {
+          foodAdded.current = true;
+          fetchData();
+        }}
       />
     </div>
   );

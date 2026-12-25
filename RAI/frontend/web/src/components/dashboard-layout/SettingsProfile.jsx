@@ -1,7 +1,7 @@
 import { useState } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
-import { AlertCircle, CheckCircle } from 'lucide-react';
+import { motion } from 'framer-motion';
 import { API_BASE_URL } from '../../config/api';
+import FormFeedback from '../ui/FormFeedback';
 import { NETWORK_ERROR } from '../../lib/apiErrors';
 
 export default function SettingsProfile({ userData, setUserData }) {
@@ -97,22 +97,7 @@ export default function SettingsProfile({ userData, setUserData }) {
           </div>
         </div>
 
-        <AnimatePresence>
-          {error && (
-            <motion.div initial={{ opacity: 0, y: -10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, height: 0 }} className="mb-6">
-              <div className="bg-danger-soft border border-danger/50 text-danger-text p-4 rounded-xl text-sm flex items-center gap-3 shadow-sm">
-                <AlertCircle className="h-5 w-5 flex-shrink-0" /><span>{error}</span>
-              </div>
-            </motion.div>
-          )}
-          {success && (
-            <motion.div initial={{ opacity: 0, y: -10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, height: 0 }} className="mb-6">
-              <div className="bg-success-soft border border-accent/50 text-accent-text p-4 rounded-xl text-sm flex items-center gap-3 shadow-sm">
-                <CheckCircle className="h-5 w-5 flex-shrink-0" /><span>Profile updated successfully!</span>
-              </div>
-            </motion.div>
-          )}
-        </AnimatePresence>
+        <FormFeedback error={error} success={success && "Profile updated successfully!"} />
 
         <div className="divide-y divide-line">
           {/* Physical Measurements */}
@@ -123,12 +108,12 @@ export default function SettingsProfile({ userData, setUserData }) {
             </div>
             <div className="lg:col-span-2 flex flex-col sm:flex-row gap-4 max-w-2xl">
               <div className="flex-1">
-                <label className="block text-xs font-semibold text-text mb-2">Height (cm)</label>
-                <input type="number" name="height" value={editFormData.height} onChange={handleChange} required className="w-full bg-white border border-line rounded-xl px-4 py-2.5 text-sm text-text focus:border-accent outline-none transition-all" />
+                <label htmlFor="height" className="block text-xs font-semibold text-text mb-2">Height (cm)</label>
+                <input type="number" id="height" name="height" value={editFormData.height} onChange={handleChange} required className="w-full bg-white border border-control rounded-xl px-4 py-2.5 text-sm text-text focus:border-accent focus:ring-1 focus:ring-accent outline-none transition-all" />
               </div>
               <div className="flex-1">
-                <label className="block text-xs font-semibold text-text mb-2">Weight (kg)</label>
-                <input type="number" name="weight" value={editFormData.weight} onChange={handleChange} required className="w-full bg-white border border-line rounded-xl px-4 py-2.5 text-sm text-text focus:border-accent outline-none transition-all" />
+                <label htmlFor="weight" className="block text-xs font-semibold text-text mb-2">Weight (kg)</label>
+                <input type="number" id="weight" name="weight" value={editFormData.weight} onChange={handleChange} required className="w-full bg-white border border-control rounded-xl px-4 py-2.5 text-sm text-text focus:border-accent focus:ring-1 focus:ring-accent outline-none transition-all" />
               </div>
             </div>
           </div>
@@ -142,25 +127,25 @@ export default function SettingsProfile({ userData, setUserData }) {
             <div className="lg:col-span-2 max-w-2xl space-y-4">
               <div className="flex flex-col sm:flex-row gap-4">
                 <div className="flex-1">
-                  <label className="block text-xs font-semibold text-text mb-2">Goal Weight (kg)</label>
-                  <input type="number" name="targetWeight" value={editFormData.targetWeight} onChange={handleChange} required className="w-full bg-white border border-line rounded-xl px-4 py-2.5 text-sm text-text focus:border-accent outline-none transition-all" />
+                  <label htmlFor="targetWeight" className="block text-xs font-semibold text-text mb-2">Goal Weight (kg)</label>
+                  <input type="number" id="targetWeight" name="targetWeight" value={editFormData.targetWeight} onChange={handleChange} required className="w-full bg-white border border-control rounded-xl px-4 py-2.5 text-sm text-text focus:border-accent focus:ring-1 focus:ring-accent outline-none transition-all" />
                 </div>
                 <div className="flex-1">
-                  <label className="block text-xs font-semibold text-text mb-2">Age</label>
-                  <input type="number" name="age" value={editFormData.age} onChange={handleChange} required className="w-full bg-white border border-line rounded-xl px-4 py-2.5 text-sm text-text focus:border-accent outline-none transition-all" />
+                  <label htmlFor="age" className="block text-xs font-semibold text-text mb-2">Age</label>
+                  <input type="number" id="age" name="age" value={editFormData.age} onChange={handleChange} required className="w-full bg-white border border-control rounded-xl px-4 py-2.5 text-sm text-text focus:border-accent focus:ring-1 focus:ring-accent outline-none transition-all" />
                 </div>
               </div>
               <div className="flex flex-col sm:flex-row gap-4">
                 <div className="flex-1">
-                  <label className="block text-xs font-semibold text-text mb-2">Sex</label>
-                  <select name="sex" value={editFormData.sex} onChange={handleChange} className="w-full bg-white border border-line rounded-xl px-4 py-2.5 text-sm text-text focus:border-accent outline-none transition-all cursor-pointer">
+                  <label htmlFor="sex" className="block text-xs font-semibold text-text mb-2">Sex</label>
+                  <select id="sex" name="sex" value={editFormData.sex} onChange={handleChange} className="w-full bg-white border border-control rounded-xl px-4 py-2.5 text-sm text-text focus:border-accent focus:ring-1 focus:ring-accent outline-none transition-all cursor-pointer">
                     <option value="male">Male</option>
                     <option value="female">Female</option>
                   </select>
                 </div>
                 <div className="flex-1">
-                  <label className="block text-xs font-semibold text-text mb-2">Primary Goal</label>
-                  <select name="goalType" value={editFormData.goalType} onChange={handleChange} className="w-full bg-white border border-line rounded-xl px-4 py-2.5 text-sm text-text focus:border-accent outline-none transition-all cursor-pointer">
+                  <label htmlFor="goalType" className="block text-xs font-semibold text-text mb-2">Primary Goal</label>
+                  <select id="goalType" name="goalType" value={editFormData.goalType} onChange={handleChange} className="w-full bg-white border border-control rounded-xl px-4 py-2.5 text-sm text-text focus:border-accent focus:ring-1 focus:ring-accent outline-none transition-all cursor-pointer">
                     <option value="lose_weight">Lose Weight</option>
                     <option value="maintain_weight">Maintain Weight</option>
                     <option value="gain_weight">Gain Weight</option>
@@ -173,11 +158,11 @@ export default function SettingsProfile({ userData, setUserData }) {
           {/* Activity Level */}
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 py-8">
             <div>
-              <div className="text-sm font-semibold text-text">Activity Level</div>
+              <label htmlFor="activityLevel" className="block text-sm font-semibold text-text">Activity Level</label>
               <div className="text-xs text-text-muted mt-1">How active are you on a daily basis?</div>
             </div>
             <div className="lg:col-span-2 max-w-2xl">
-              <select name="activityLevel" value={editFormData.activityLevel} onChange={handleChange} className="w-full bg-white border border-line rounded-xl px-4 py-2.5 text-sm text-text focus:border-accent outline-none transition-all cursor-pointer">
+              <select id="activityLevel" name="activityLevel" value={editFormData.activityLevel} onChange={handleChange} className="w-full bg-white border border-control rounded-xl px-4 py-2.5 text-sm text-text focus:border-accent focus:ring-1 focus:ring-accent outline-none transition-all cursor-pointer">
                 <option value="sedentary">Sedentary (No exercise)</option>
                 <option value="light">Lightly Active (1-3 days/week)</option>
                 <option value="moderate">Moderately Active (3-5 days/week)</option>

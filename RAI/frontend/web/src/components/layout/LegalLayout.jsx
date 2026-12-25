@@ -24,6 +24,7 @@ export default function LegalLayout({ title, lastUpdated, children }) {
             </div>
             <button 
               onClick={() => navigate(-1)}
+              aria-label="Go back"
               className="flex items-center justify-center p-2 rounded-xl bg-sidebar-deep border border-line-dark hover:bg-line-dark text-muted hover:text-text-on-dark transition-colors cursor-pointer"
               title="Go back"
             >
