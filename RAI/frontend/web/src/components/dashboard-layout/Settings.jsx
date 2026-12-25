@@ -4,7 +4,6 @@ import { motion } from 'framer-motion';
 import SettingsDetails from './SettingsDetails';
 import SettingsProfile from './SettingsProfile';
 import SettingsSecurity from './SettingsSecurity';
-import SettingsPlan from './SettingsPlan';
 
 export default function Settings({ userData, setUserData }) {
   const [activeTab, setActiveTab] = useState('details');
@@ -12,8 +11,7 @@ export default function Settings({ userData, setUserData }) {
   const tabs = [
     { id: 'details', label: 'My details' },
     { id: 'profile', label: 'Profile' },
-    { id: 'security', label: 'Security' },
-    { id: 'plan', label: 'Plan' }
+    { id: 'security', label: 'Security' }
   ];
 
   return (
@@ -50,7 +48,6 @@ export default function Settings({ userData, setUserData }) {
         {activeTab === 'details' && <SettingsDetails userData={userData} setUserData={setUserData} />}
         {activeTab === 'profile' && <SettingsProfile userData={userData} setUserData={setUserData} />}
         {activeTab === 'security' && <SettingsSecurity />}
-        {activeTab === 'plan' && <SettingsPlan />}
       </div>
     </div>
   );

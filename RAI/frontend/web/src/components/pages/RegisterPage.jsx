@@ -5,7 +5,6 @@ import { AlertCircle } from "lucide-react";
 import AuthLayout from "../layout/AuthLayout";
 import FormInput from "../ui/FormInput";
 import PasswordInput from "../ui/PasswordInput";
-import SocialAuth from "../ui/SocialAuth";
 import Navigation from "../ui/Navigation";
 import { API_BASE_URL } from "../../config/api";
 
@@ -109,7 +108,6 @@ export default function RegisterPage() {
           <p className="text-center text-sm text-[var(--muted)] mt-6">
             Already have an account? <Link to="/profile" className="text-[var(--accent)] hover:text-[var(--accent-hover)] hover:underline transition-colors">Sign in</Link>
           </p>
-          <SocialAuth mode="Sign up" />
         </motion.div>
       </AuthLayout>
     </>

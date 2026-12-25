@@ -1,10 +1,7 @@
-import { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Calendar, Dumbbell, Clock, Flame, Share2, MoreHorizontal, Trash2, User, Footprints, Route } from 'lucide-react';
+import { Calendar, Dumbbell, Clock, Flame, Share2, User, Footprints, Route } from 'lucide-react';
 
-export default function ActivityFeed({ activities, userData, onDelete, onViewDetails }) {
-  const [openMenuId, setOpenMenuId] = useState(null);
-
+export default function ActivityFeed({ activities, userData, onViewDetails }) {
   return (
     <div className="space-y-4">
       <h3 className="text-xs font-semibold text-gray-800 uppercase tracking-wider mb-2">
@@ -38,7 +35,7 @@ export default function ActivityFeed({ activities, userData, onDelete, onViewDet
                   <h4 className="text-sm font-semibold text-[#2b2b2b]">
                     {userData?.username || "You"}{" "}
                     <span className="font-normal text-gray-500 text-xs">
-                      logged a workout
+                      synced daily activity
                     </span>
                   </h4>
                   <p className="text-[10px] text-gray-400 mt-0.5 flex items-center gap-1">
@@ -47,35 +44,6 @@ export default function ActivityFeed({ activities, userData, onDelete, onViewDet
                 </div>
               </div>
 
-              <div className="relative">
-                <button
-                  onClick={() => setOpenMenuId(openMenuId === activity.id ? null : activity.id)}
-                  className="text-gray-400 hover:text-gray-600 cursor-pointer p-1"
-                >
-                  <MoreHorizontal className="w-5 h-5" />
-                </button>
-
-                {openMenuId === activity.id && (
-                  <>
-                    <div
-                      className="fixed inset-0 z-40"
-                      onClick={() => setOpenMenuId(null)}
-                    ></div>
-
-                    <div className="absolute right-0 mt-1 w-32 bg-white border border-gray-200 rounded-lg shadow-xl py-1 z-50">
-                      <button
-                        onClick={() => {
-                          onDelete(activity.id);
-                          setOpenMenuId(null);
-                        }}
-                        className="w-full text-left px-4 py-2 text-sm text-[#ef4444] hover:bg-[#fef2f2] transition-colors flex items-center gap-2 cursor-pointer"
-                      >
-                        <Trash2 className="w-4 h-4" /> Delete
-                      </button>
-                    </div>
-                  </>
-                )}
-              </div>
             </div>
 
             <div className="px-4 pb-2">

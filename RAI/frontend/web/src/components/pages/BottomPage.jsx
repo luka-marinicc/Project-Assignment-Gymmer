@@ -2,9 +2,6 @@ import { motion } from "framer-motion";
 import Footer from "../layout/Footer";
 import Navigation from "../ui/Navigation";
 
-const GoogleIcon = (props) => <img src="https://svgl.app/library/google.svg" alt="Google" {...props} />;
-const AppleIcon = (props) => <img src="https://svgl.app/library/apple_dark.svg" alt="Apple" {...props} />;
-
 export default function BottomPage() {
   return (
     <div className="relative min-h-screen w-full flex flex-col bg-[var(--background)] overflow-x-hidden text-[var(--text-primary)]">
@@ -35,23 +32,6 @@ export default function BottomPage() {
             GET IN SHAPE TODAY
           </h2>
           
-          <div className="flex flex-col sm:flex-row items-center gap-6">
-            <motion.button whileHover={{ scale: 1.05 }} whileTap={{ scale: 0.95 }} className="bg-[var(--surface-dark)] border border-[var(--border)] flex items-center gap-3 px-6 py-3 rounded-xl hover:bg-[var(--surface)] transition-colors cursor-pointer">
-              <GoogleIcon className="w-7 h-7" />
-              <div className="flex flex-col items-start text-left">
-                <span className="text-[10px] text-[var(--muted)] uppercase leading-none mb-1">Get it on</span>
-                <span className="text-lg text-[var(--text-primary)] font-semibold leading-none tracking-wide">Google Play</span>
-              </div>
-            </motion.button>
-
-            <motion.button whileHover={{ scale: 1.05 }} whileTap={{ scale: 0.95 }} className="bg-[var(--surface-dark)] border border-[var(--border)] flex items-center gap-3 px-6 py-3 rounded-xl hover:bg-[var(--surface)] transition-colors cursor-pointer">
-              <AppleIcon className="w-7 h-7" />
-              <div className="flex flex-col items-start text-left">
-                <span className="text-[10px] text-[var(--muted)] uppercase leading-none mb-1">Download on the</span>
-                <span className="text-lg text-[var(--text-primary)] font-semibold leading-none tracking-wide">App Store</span>
-              </div>
-            </motion.button>
-          </div>
         </motion.div>
       </div>
       <Footer />

@@ -27,7 +27,6 @@ export default function WeeklyReportModal({ isOpen, onClose, weeklyData, totalHo
               <div className="text-center">
                 <p className="text-xs text-gray-500 uppercase tracking-wider font-semibold mb-1">Total Active Time</p>
                 <h1 className="text-4xl font-bold text-[#00a97f]">{totalHoursDisplay} <span className="text-lg text-gray-400 font-normal">hours</span></h1>
-                <p className="text-xs text-gray-400 mt-2">You've hit your daily goal 3 times this week!</p>
               </div>
 
               <div className="space-y-3 border-t border-gray-100 pt-6">

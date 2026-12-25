@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Lock, Key, Eye, EyeOff, AlertCircle, CheckCircle, Mail, Smartphone } from 'lucide-react';
+import { Lock, Key, Eye, EyeOff, AlertCircle, CheckCircle } from 'lucide-react';
 import { API_BASE_URL } from '../../config/api';
 
 export default function SettingsSecurity() {
@@ -82,7 +82,7 @@ export default function SettingsSecurity() {
         <div className="flex flex-col sm:flex-row sm:items-center justify-between mb-8 gap-4">
           <div>
             <h2 className="text-xl font-bold text-[#2b2b2b]">Security</h2>
-            <p className="text-sm text-[#c5c5c5] mt-1">Manage your password and authentication settings.</p>
+            <p className="text-sm text-[#c5c5c5] mt-1">Manage your password.</p>
           </div>
           <div className="flex gap-3">
             <button 
@@ -182,40 +182,6 @@ export default function SettingsSecurity() {
             </div>
           </div>
 
-          {/* Reset / Additional Security Options */}
-          <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 py-8">
-            <div>
-              <div className="text-sm font-semibold text-[#2b2b2b]">Account Access</div>
-              <div className="text-xs text-[#c5c5c5] mt-1">Additional security measures.</div>
-            </div>
-            <div className="lg:col-span-2 space-y-4 max-w-2xl">
-              <div className="flex items-center justify-between p-4 border border-[#e5e5e5] rounded-xl bg-white">
-                <div className="flex items-center gap-4">
-                  <div className="p-2.5 bg-gray-50 rounded-xl border border-[#e5e5e5]">
-                    <Mail className="h-5 w-5 text-[#2b2b2b]" />
-                  </div>
-                  <div>
-                    <p className="text-sm font-semibold text-[#2b2b2b]">Reset password via email</p>
-                    <p className="text-xs text-[#c5c5c5] mt-0.5">Receive a secure link to reset it.</p>
-                  </div>
-                </div>
-                <button type="button" className="text-sm font-semibold text-[#2b2b2b] border border-[#e5e5e5] px-4 py-2 rounded-xl hover:bg-gray-50 transition-colors">Send Link</button>
-              </div>
-
-              <div className="flex items-center justify-between p-4 border border-[#e5e5e5] rounded-xl bg-white">
-                <div className="flex items-center gap-4">
-                  <div className="p-2.5 bg-[#e6f7f2] rounded-xl border border-[#00a97f]/20">
-                    <Smartphone className="h-5 w-5 text-[#00a97f]" />
-                  </div>
-                  <div>
-                    <p className="text-sm font-semibold text-[#2b2b2b]">Two-Factor Authentication</p>
-                    <p className="text-xs text-[#c5c5c5] mt-0.5">Add an extra layer of security.</p>
-                  </div>
-                </div>
-                <button type="button" className="text-sm font-semibold text-[#00a97f] border border-[#00a97f]/30 bg-[#e6f7f2] px-4 py-2 rounded-xl hover:bg-[#00a97f] hover:text-white transition-colors">Enable 2FA</button>
-              </div>
-            </div>
-          </div>
         </div>
       </form>
     </motion.div>

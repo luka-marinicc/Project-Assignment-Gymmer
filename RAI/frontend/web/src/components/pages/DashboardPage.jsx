@@ -8,7 +8,6 @@ import NutritionMealsPage from '../dashboard-layout/NutritionMealsPage';
 import ActivitiesTab from '../dashboard-layout/ActivitiesTab';
 import Settings from '../dashboard-layout/Settings';
 import RecipesPage from '../dashboard-layout/RecipesPage';
-import SupportTab from '../dashboard-layout/SupportTab';
 import { API_BASE_URL } from '../../config/api';
 
 const buildImageUrl = (imageUrl) => {
@@ -125,7 +124,6 @@ export default function DashboardPage() {
             {activeTab === 'nutrition' && <NutritionMealsPage />}
             {activeTab === 'activities' && <ActivitiesTab />}
             {activeTab === 'meals' && <RecipesPage />}
-            {activeTab === 'support' && <SupportTab />}
           </motion.div>
         </AnimatePresence>
       </main>

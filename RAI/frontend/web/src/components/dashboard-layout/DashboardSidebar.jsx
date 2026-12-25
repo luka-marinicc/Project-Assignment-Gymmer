@@ -5,7 +5,6 @@ import {
   Apple, 
   ChefHat, 
   Dumbbell, 
-  LifeBuoy, 
   Settings, 
   X, 
   ChevronsUpDown,
@@ -79,7 +78,6 @@ export default function DashboardSidebar({ userData, activeTab, setActiveTab, on
   ];
 
   const bottomNavItems = [
-    { id: 'support', icon: LifeBuoy, label: 'Support' },
     { id: 'settings', icon: Settings, label: 'Settings' },
   ];
 

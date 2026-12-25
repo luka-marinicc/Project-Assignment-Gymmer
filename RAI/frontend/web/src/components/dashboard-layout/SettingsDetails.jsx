@@ -462,40 +462,6 @@ export default function SettingsDetails({ userData, setUserData }) {
             </div>
           </div>
 
-          {/* Linked Accounts */}
-          <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 py-8">
-            <div>
-              <div className="text-sm font-semibold text-[#2b2b2b]">Linked accounts</div>
-              <div className="text-xs text-[#c5c5c5] mt-1">Manage your connected social providers.</div>
-            </div>
-            <div className="lg:col-span-2 space-y-4 max-w-2xl">
-              <div className="flex items-center justify-between p-4 border border-[#e5e5e5] rounded-xl bg-white">
-                <div className="flex items-center gap-4">
-                  <svg viewBox="0 0 24 24" className="w-6 h-6" fill="currentColor">
-                    <path d="M12.545,10.239v3.821h5.445c-0.712,2.315-2.647,3.972-5.445,3.972c-3.332,0-6.033-2.701-6.033-6.032s2.701-6.032,6.033-6.032c1.498,0,2.866,0.549,3.921,1.453l2.814-2.814C17.503,2.988,15.139,2,12.545,2C7.021,2,2.543,6.477,2.543,12s4.478,10,10.002,10c8.396,0,10.249-7.85,9.426-11.761H12.545z" />
-                  </svg>
-                  <div>
-                    <p className="text-sm font-semibold text-[#2b2b2b]">Google</p>
-                    <p className="text-xs text-[#c5c5c5]">Connected</p>
-                  </div>
-                </div>
-                <button type="button" className="text-sm font-semibold text-[#ef4444] hover:text-[#dc2626] transition-colors">Disconnect</button>
-              </div>
-              
-              <div className="flex items-center justify-between p-4 border border-[#e5e5e5] rounded-xl bg-white">
-                <div className="flex items-center gap-4">
-                  <svg viewBox="0 0 24 24" className="w-6 h-6" fill="currentColor">
-                    <path d="M15.485 10.495c-.062-2.923 2.39-4.364 2.502-4.436-1.353-1.984-3.447-2.253-4.186-2.285-1.785-.181-3.486 1.054-4.402 1.054-.914 0-2.31-1.018-3.79-1.002-1.914.019-3.682 1.116-4.664 2.827-1.996 3.468-.511 8.601 1.436 11.423.953 1.381 2.073 2.927 3.568 2.871 1.442-.058 1.998-.934 3.738-.934 1.737 0 2.239.934 3.766.904 1.554-.029 2.518-1.401 3.464-2.784 1.096-1.603 1.547-3.155 1.572-3.238-.035-.015-3.036-1.168-3.004-4.401zM11.968 5.485c.789-.958 1.319-2.291 1.173-3.621-1.144.047-2.522.766-3.333 1.745-.649.778-1.291 2.138-1.121 3.445 1.28.1 2.493-.611 3.281-1.569z" />
-                  </svg>
-                  <div>
-                    <p className="text-sm font-semibold text-[#2b2b2b]">Apple</p>
-                    <p className="text-xs text-[#c5c5c5]">Not connected</p>
-                  </div>
-                </div>
-                <button type="button" className="text-sm font-semibold text-[#00a97f] hover:text-[#008a68] transition-colors">Connect</button>
-              </div>
-            </div>
-          </div>
         </div>
       </form>
     </motion.div>

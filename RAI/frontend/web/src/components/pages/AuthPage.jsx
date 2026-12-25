@@ -3,7 +3,6 @@ import { motion } from "framer-motion";
 import AuthLayout from "../layout/AuthLayout";
 import FormInput from "../ui/FormInput";
 import PasswordInput from "../ui/PasswordInput";
-import SocialAuth from "../ui/SocialAuth";
 import Navigation from "../ui/Navigation";
 import { API_BASE_URL } from "../../config/api";
 
@@ -44,17 +43,12 @@ export default function AuthPage() {
           <h1 className="text-2xl font-semibold text-[var(--text-primary)] mb-6">Sign in</h1>
           <form onSubmit={handleFormSubmit} className="space-y-5">
             <FormInput label="Email" id="email" type="email" placeholder="your@email.com" required />
-            <PasswordInput label="Password" id="password" action={<Link to="/forgot-password" className="text-sm text-[var(--accent)] hover:text-[var(--accent-hover)] hover:underline transition-colors">Forgot your password?</Link>} />
-            <div className="flex items-center gap-2 pt-1 pb-2">
-              <input type="checkbox" id="remember" className="rounded border-[var(--border)] bg-transparent text-[var(--accent)] focus:ring-[var(--accent)] h-4 w-4" />
-              <label htmlFor="remember" className="text-sm text-[var(--muted)]">Remember me</label>
-            </div>
+            <PasswordInput label="Password" id="password" />
             <button type="submit" className="w-full bg-[var(--accent)] hover:bg-[var(--accent-hover)] text-[var(--text-primary)] font-medium py-2.5 rounded-xl transition-colors cursor-pointer">Sign in</button>
           </form>
           <p className="text-center text-sm text-[var(--muted)] mt-6">
             Don't have an account? <Link to="/register" className="text-[var(--accent)] hover:text-[var(--accent-hover)] hover:underline transition-colors">Sign up</Link>
           </p>
-          <SocialAuth mode="Sign in" />
         </motion.div>
       </AuthLayout>
     </>

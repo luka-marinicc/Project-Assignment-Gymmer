@@ -1,22 +1,15 @@
 import { useEffect, useState } from 'react';
-import { AnimatePresence } from 'framer-motion';
-import { Plus } from 'lucide-react';
-import ActivityForm from './ActivityForm';
 import ActivityFeed from './ActivityFeed';
 import WeeklyStatsCard from './WeeklyStatsCard';
-import WeeklyPlanCard from './WeeklyPlanCard';
 import ActivityDetailsModal from './ActivityDetailsModal';
 import WeeklyReportModal from './WeeklyReportModal';
 import { API_BASE_URL } from '../../config/api';
-
-const daysOfWeek = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 
 const getTodayShortName = () => {
   return new Date().toLocaleDateString("en-US", { weekday: "short" });
 };
 
 export default function ActivitiesTab({ userData }) {
-  const [isLogging, setIsLogging] = useState(false);
   const [viewingActivity, setViewingActivity] = useState(null);
   const [isViewingReport, setIsViewingReport] = useState(false);
 
@@ -28,43 +21,6 @@ export default function ActivitiesTab({ userData }) {
   });
 
   const [activities, setActivities] = useState([]);
-
-  const [weeklyPlan, setWeeklyPlan] = useState([]);
-
-  const handleSaveActivity = (newActivity, durationNum, formDay) => {
-    setActivities([newActivity, ...activities]);
-    if (durationNum > 0) {
-      setWeeklyData(prev => ({ ...prev, [formDay]: prev[formDay] + durationNum }));
-    }
-    setIsLogging(false);
-  };
-
-  const deleteActivity = (id) => {
-    const activity = activities.find(a => a.id === id);
-    if (activity) {
-      const dayMatch = activity.date.split(',')[0];
-      const durMatch = parseInt(activity.duration);
-      if (daysOfWeek.includes(dayMatch) && durMatch) {
-        setWeeklyData(prev => ({
-          ...prev,
-          [dayMatch]: Math.max(0, prev[dayMatch] - durMatch)
-        }));
-      }
-    }
-    setActivities(prev => prev.filter(a => a.id !== id));
-  };
-
-  const handleAddPlan = (newPlan) => setWeeklyPlan([...weeklyPlan, newPlan]);
-
-  const togglePlanItem = (id) => {
-    setWeeklyPlan(prevPlan => 
-      prevPlan.map(item => item.id === id ? { ...item, completed: !item.completed, current: false } : item)
-    );
-  };
-
-  const deletePlanItem = (id) => {
-    setWeeklyPlan(prev => prev.filter(item => item.id !== id));
-  };
 
   const fetchTodayActivity = async () => {
     try {
@@ -129,17 +85,8 @@ export default function ActivitiesTab({ userData }) {
       <header className="flex-shrink-0 flex items-center justify-between mb-6">
         <div>
           <h1 className="text-xl font-semibold mb-1">Activities</h1>
-          <p className="text-xs text-gray-500">Track your workouts, analyze progress, and plan your week.</p>
+          <p className="text-xs text-gray-500">See your synced steps, distance, and active time.</p>
         </div>
-        {!isLogging && (
-          <button 
-            onClick={() => setIsLogging(true)}
-            className="flex items-center gap-2 bg-[#00a97f] hover:bg-[#008a68] text-white px-4 py-2 rounded-lg text-sm font-semibold transition-colors shadow-sm cursor-pointer"
-          >
-            <Plus className="w-4 h-4" />
-            Log Workout
-          </button>
-        )}
       </header>
 
       {activityError && (
@@ -156,19 +103,9 @@ export default function ActivitiesTab({ userData }) {
 
       <div className="flex-1 flex gap-6 overflow-hidden min-h-0">
         <div className="flex-[3] flex flex-col min-h-0 overflow-y-auto custom-scrollbar pr-2 space-y-6 pb-10">
-          <AnimatePresence>
-            {isLogging && (
-              <ActivityForm 
-                onClose={() => setIsLogging(false)} 
-                onSave={handleSaveActivity} 
-              />
-            )}
-          </AnimatePresence>
-
           <ActivityFeed 
             activities={activities} 
             userData={userData} 
-            onDelete={deleteActivity} 
             onViewDetails={setViewingActivity} 
           />
         </div>
@@ -178,13 +115,6 @@ export default function ActivitiesTab({ userData }) {
             weeklyData={weeklyData} 
             totalHoursDisplay={totalHoursDisplay} 
             onViewReport={() => setIsViewingReport(true)} 
-          />
-          
-          <WeeklyPlanCard 
-            weeklyPlan={weeklyPlan} 
-            onAddPlan={handleAddPlan}
-            onToggleItem={togglePlanItem}
-            onDeleteItem={deletePlanItem}
           />
         </div>
       </div>

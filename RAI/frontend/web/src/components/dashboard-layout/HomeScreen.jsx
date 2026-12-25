@@ -1,7 +1,6 @@
 import { useEffect, useState } from 'react';
 import {
   Calendar,
-  UserPlus,
   Edit3,
   ArrowUpRight,
   Activity,
@@ -18,16 +17,12 @@ const RANGE_OPTIONS = [
 ];
 
 export default function HomeScreen({ setActiveTab }) {
-  const friends = [];
-
   const [selectedRange, setSelectedRange] = useState("7d");
   const [activityPoints, setActivityPoints] = useState([]);
 
   const [dashboardStats, setDashboardStats] = useState({
     steps: 0,
-    caloriesBurned: 0,
     activeMinutes: 0,
-    averageHeartRate: 0,
   });
 
   const [trendingRecipes, setTrendingRecipes] = useState([]);
@@ -66,9 +61,7 @@ useEffect(() => {
 
         setDashboardStats({
           steps: activityData.total_steps || 0,
-          caloriesBurned: 0,
           activeMinutes: activityData.total_active_minutes || 0,
-          averageHeartRate: 0,
         });
 
         setActivityPoints(activityData.points || []);
@@ -257,19 +250,6 @@ useEffect(() => {
         <div className="w-[200px] flex flex-col justify-between pl-6 border-l border-gray-100">
           <div>
             <p className="text-xs font-medium text-gray-500 mb-0.5 flex items-center gap-1">
-              <Flame className="w-3 h-3" /> Calories Burned
-            </p>
-
-            <div className="flex items-baseline gap-2">
-              <h3 className="text-lg font-semibold">
-                {dashboardStats.caloriesBurned}
-                <span className="text-xs font-normal text-gray-500"> kcal</span>
-              </h3>
-            </div>
-          </div>
-
-          <div>
-            <p className="text-xs font-medium text-gray-500 mb-0.5 flex items-center gap-1">
               <Clock className="w-3 h-3" /> Active Time
             </p>
 
@@ -277,19 +257,6 @@ useEffect(() => {
               <h3 className="text-lg font-semibold">
                 {dashboardStats.activeMinutes}
                 <span className="text-xs font-normal text-gray-500"> min</span>
-              </h3>
-            </div>
-          </div>
-
-          <div>
-            <p className="text-xs font-medium text-gray-500 mb-0.5 flex items-center gap-1">
-              <Activity className="w-3 h-3" /> Avg. Heart Rate
-            </p>
-
-            <div className="flex items-baseline gap-2">
-              <h3 className="text-lg font-semibold">
-                {dashboardStats.averageHeartRate}
-                <span className="text-xs font-normal text-gray-500"> bpm</span>
               </h3>
             </div>
           </div>
@@ -308,15 +275,15 @@ useEffect(() => {
             className="flex items-center gap-3 p-3 border border-gray-200 rounded-xl hover:border-gray-300 hover:shadow-sm transition-all bg-white text-left group cursor-pointer"
           >
             <div className="w-8 h-8 rounded-lg border border-gray-200 flex items-center justify-center flex-shrink-0 bg-white group-hover:bg-gray-50">
-              <UserPlus className="w-4 h-4 text-gray-600" />
+              <Activity className="w-4 h-4 text-gray-600" />
             </div>
 
             <div>
               <h4 className="text-xs font-semibold text-[#2b2b2b]">
-                Log a Workout
+                View Activity
               </h4>
               <p className="text-[10px] text-gray-500 mt-0.5">
-                Manually enter your recent activity
+                See your synced steps and active time
               </p>
             </div>
           </button>
@@ -418,62 +385,6 @@ useEffect(() => {
                 >
                   Browse recipes
                   <ArrowRight className="w-3 h-3" />
-                </button>
-              </div>
-            )}
-          </div>
-        </div>
-
-        {/* Friends List / Empty State */}
-        <div className="w-[240px] flex flex-col flex-shrink-0 overflow-hidden">
-          <h3 className="text-xs font-semibold mb-3 flex-shrink-0">Friends</h3>
-
-          <div className="flex-1 overflow-y-auto pr-2 custom-scrollbar">
-            {friends.length > 0 ? (
-              <div className="space-y-3">
-                {friends.map((member, idx) => (
-                  <div
-                    key={idx}
-                    className="flex items-center justify-between group cursor-pointer"
-                  >
-                    <div className="flex items-center gap-3">
-                      <div className="relative">
-                        <img
-                          src={member.avatar}
-                          alt={member.name}
-                          className="w-8 h-8 rounded-full object-cover"
-                        />
-                      </div>
-
-                      <div>
-                        <h4 className="text-xs font-medium text-[#2b2b2b] group-hover:text-[#00a97f] transition-colors">
-                          {member.name}
-                        </h4>
-
-                        <p className="text-[10px] text-gray-500">
-                          Friends since {member.date}
-                        </p>
-                      </div>
-                    </div>
-
-                    {member.active && (
-                      <div className="w-1.5 h-1.5 rounded-full bg-[#00a97f]"></div>
-                    )}
-                  </div>
-                ))}
-              </div>
-            ) : (
-              <div className="flex flex-col items-center justify-center h-full text-center space-y-3 pb-6">
-                <span className="text-4xl" role="img" aria-label="sad">
-                  😔
-                </span>
-
-                <p className="text-xs text-gray-500 px-4">
-                  You don't have any friends added yet.
-                </p>
-
-                <button className="text-xs font-semibold text-[#00a97f] hover:text-[#008a68] transition-colors cursor-pointer">
-                  Add Friends
                 </button>
               </div>
             )}

@@ -110,7 +110,7 @@ export default function WeeklyStatsCard({ weeklyData, totalHoursDisplay, onViewR
             <div>
               <p className="text-xs font-semibold text-[#2b2b2b]">No activity data yet.</p>
               <p className="mt-1 text-[10px] text-gray-500">
-                Logged workouts will appear here.
+                Synced activity will appear here.
               </p>
             </div>
           </div>
