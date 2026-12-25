@@ -1,70 +1,64 @@
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom"; 
-import { motion, AnimatePresence } from "framer-motion"; 
-import { AlertCircle } from "lucide-react";
+import { motion } from "framer-motion";
 import AuthLayout from "../layout/AuthLayout";
+import FormError from "../ui/FormError";
 import FormInput from "../ui/FormInput";
 import PasswordInput from "../ui/PasswordInput";
 import Navigation from "../ui/Navigation";
 import { API_BASE_URL } from "../../config/api";
+import { NETWORK_ERROR, getApiErrorMessage } from "../../lib/apiErrors";
+
+const FIELD_LABELS = { username: "Username", email: "Email", password: "Password" };
+const ACCOUNT_CREATED = "Your account was created. Sign in to continue.";
 
 export default function RegisterPage() {
   const navigate = useNavigate();
   const [error, setError] = useState(null);
   const [loading, setLoading] = useState(false);
 
-  const parseError = (data) => {
-    if (typeof data.detail === "string") return data.detail;
-    if (Array.isArray(data.detail)) {
-      const err = data.detail[0];
-      const field = err.loc[err.loc.length - 1];
-      const fieldNames = { username: "Uporabniško ime", email: "E-poštni naslov", password: "Geslo" };
-      if (err.type === "string_too_short") return `${fieldNames[field] || field} mora imeti vsaj ${err.ctx.min_length} znakov.`;
-      if (err.type === "value_error.email") return "Vnesite veljaven e-poštni naslov.";
-      return err.msg;
-    }
-    return "Prišlo je do nepredvidene napake.";
-  };
-
   const handleFormSubmit = async (event) => {
     event.preventDefault();
     setError(null);
-    setLoading(true);
 
     const formData = new FormData(event.currentTarget);
     const data = Object.fromEntries(formData.entries());
 
     if (data.password !== data.repeatPassword) {
-      setError("Gesli se ne ujemata.");
-      setLoading(false);
+      setError("Passwords do not match.");
       return;
     }
+
+    setLoading(true);
+    let registered = false;
 
     try {
       const registerResponse = await fetch(`${API_BASE_URL}/auth/register`, {
         method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ username: data.username, email: data.email, password: data.password }),
       });
-      const registerData = await registerResponse.json();
 
       if (!registerResponse.ok) {
-        setError(parseError(registerData));
-        setLoading(false);
+        setError(await getApiErrorMessage(registerResponse, FIELD_LABELS));
         return;
       }
+      registered = true;
 
       const loginResponse = await fetch(`${API_BASE_URL}/auth/login`, {
         method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ email: data.email, password: data.password }),
       });
-      const loginData = await loginResponse.json();
 
       if (loginResponse.ok) {
+        const loginData = await loginResponse.json();
         localStorage.setItem("access_token", loginData.access_token);
-        navigate('/profile-setup'); 
+        navigate('/profile-setup');
       } else {
-        navigate('/profile'); 
+        navigate('/profile', { state: { notice: ACCOUNT_CREATED } });
       }
     } catch (err) {
-      console.error("Network Fetch Error:", err);
+      console.error("Registration failed:", err);
+      // Retrying after the account exists would only report a duplicate email.
+      if (registered) navigate('/profile', { state: { notice: ACCOUNT_CREATED } });
+      else setError(NETWORK_ERROR);
     } finally {
       setLoading(false);
     }
@@ -76,31 +70,15 @@ export default function RegisterPage() {
       <AuthLayout>
         <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.4 }} className="w-full max-w-[500px] bg-[var(--surface-dark)] border border-[var(--border)] rounded-2xl p-8 shadow-2xl relative z-10 mt-16">
           <h1 className="text-2xl font-semibold text-[var(--text-primary)] mb-6">Sign up</h1>
-          <AnimatePresence>
-            {error && (
-              <motion.div initial={{ opacity: 0, height: 0, marginBottom: 0 }} animate={{ opacity: 1, height: "auto", marginBottom: 24 }} exit={{ opacity: 0, height: 0, marginBottom: 0 }} className="overflow-hidden">
-                <div className="bg-red-500/10 border border-red-500/30 text-red-400 p-3 rounded-lg text-sm flex items-center gap-3">
-                  <AlertCircle className="h-4 w-4 flex-shrink-0" />
-                  <span>{error}</span>
-                </div>
-              </motion.div>
-            )}
-          </AnimatePresence>
+          <FormError message={error} />
           <form onSubmit={handleFormSubmit} className="space-y-4">
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <FormInput label="First Name" id="name" placeholder="John" required />
-              <FormInput label="Last Name" id="surname" placeholder="Doe" required />
-            </div>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <FormInput label="Username" id="username" placeholder="johndoe" required />
-              <FormInput label="Birthdate" id="birthdate" type="date" required />
-            </div>
-            <FormInput label="Email" id="email" type="email" placeholder="your@email.com" required />
-            <FormInput label="Phone" id="phone" type="tel" placeholder="+1 (555) 000-0000" optional />
+            <FormInput label="Username" id="username" placeholder="johndoe" autoComplete="username" minLength={3} maxLength={50} required />
+            <FormInput label="Email" id="email" type="email" placeholder="your@email.com" autoComplete="email" required />
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2">
-              <PasswordInput label="Password" id="password" />
-              <PasswordInput label="Repeat Password" id="repeatPassword" />
+              <PasswordInput label="Password" id="password" autoComplete="new-password" minLength={8} maxLength={128} />
+              <PasswordInput label="Repeat Password" id="repeatPassword" autoComplete="new-password" />
             </div>
+            <p className="text-xs text-[var(--muted)]">Use at least 8 characters for your password.</p>
             <button type="submit" disabled={loading} className={`w-full bg-[var(--accent)] hover:bg-[var(--accent-hover)] text-[var(--text-primary)] font-medium py-2.5 rounded-xl transition-colors mt-4 ${loading ? 'opacity-70 cursor-not-allowed' : 'cursor-pointer'}`}>
               {loading ? "Creating..." : "Sign up"}
             </button>
