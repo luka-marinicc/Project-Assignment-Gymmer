@@ -1,6 +1,7 @@
-import { Camera, ImagePlus, ScanBarcode } from 'lucide-react-native';
+import { Camera, ImagePlus } from 'lucide-react-native';
 import { Text, TextInput, TouchableOpacity, View } from 'react-native';
 
+import FormError from 'components/ui/FormError';
 import PrimaryButton from 'components/ui/PrimaryButton';
 import { Food } from 'types/food';
 import { MealType } from 'types/food-entry';
@@ -11,13 +12,19 @@ type FoodEntrySearchFormProps = {
   foods: Food[];
   selectedFood: Food | null;
   quantityG: string;
+  foodError: string | null;
+  quantityError: string | null;
+  isSubmitting: boolean;
+  searchError: string | null;
+  photoError: string | null;
+  submitError: string | null;
+  onRetrySearch: () => void;
   isSearching: boolean;
   showFallbackActions: boolean;
   isRecognizingFood: boolean;
   onQueryChange: (value: string) => void;
   onSelectFood: (food: Food) => void;
   onQuantityChange: (value: string) => void;
-  onScanBarcode: () => void;
   onCreateFoodManually: () => void;
   onCreateEntry: () => void;
   onPickFoodImage: () => void;
@@ -34,13 +41,19 @@ export default function FoodEntrySearchForm({
   foods,
   selectedFood,
   quantityG,
+  foodError,
+  quantityError,
+  isSubmitting,
+  searchError,
+  photoError,
+  submitError,
+  onRetrySearch,
   isSearching,
   isRecognizingFood,
   showFallbackActions,
   onQueryChange,
   onSelectFood,
   onQuantityChange,
-  onScanBarcode,
   onCreateFoodManually,
   onCreateEntry,
   onPickFoodImage,
@@ -60,6 +73,7 @@ export default function FoodEntrySearchForm({
         <TextInput
           value={query}
           onChangeText={onQueryChange}
+          editable={!isRecognizingFood}
           placeholder="Chicken breast..."
           placeholderTextColor="#c5c5c5"
           className="rounded-xl border border-muted bg-background px-4 py-4 text-text"
@@ -85,14 +99,6 @@ export default function FoodEntrySearchForm({
               <Text className="text-sm font-semibold text-accent">Camera</Text>
             </TouchableOpacity>
           </View>
-          <View>
-            <TouchableOpacity
-              onPress={onScanBarcode}
-              className="flex-row items-center justify-center gap-2 rounded-xl border border-accent bg-accent/10 px-4 py-4 active:bg-accent/20">
-              <ScanBarcode size={20} color="#00a97f" />
-              <Text className="text-center text-sm font-semibold text-accent">Scan barcode</Text>
-            </TouchableOpacity>
-          </View>
         </View>
 
         <View className="mt-3 gap-2">
@@ -116,6 +122,15 @@ export default function FoodEntrySearchForm({
 
           {showFallbackActions ? <Text className="text-sm text-muted">No foods found.</Text> : null}
         </View>
+
+        <FormError message={photoError} />
+        <FormError message={searchError} />
+        {searchError ? (
+          <TouchableOpacity onPress={onRetrySearch} className="mt-2">
+            <Text className="text-sm font-semibold text-accent">Try again</Text>
+          </TouchableOpacity>
+        ) : null}
+        <FormError message={foodError} />
       </View>
 
       {showFallbackActions ? (
@@ -145,12 +160,18 @@ export default function FoodEntrySearchForm({
           editable={!!selectedFood}
           placeholder={selectedFood ? '100' : 'Select a food first'}
           placeholderTextColor="#c5c5c5"
-          keyboardType="numeric"
+          keyboardType="decimal-pad"
           className="rounded-xl border border-muted bg-background px-4 py-4 text-text"
         />
+        <FormError message={quantityError} />
       </View>
 
-      <PrimaryButton title="Create Entry" onPress={onCreateEntry} />
+      <PrimaryButton
+        title={isSubmitting ? 'Saving...' : 'Create Entry'}
+        onPress={onCreateEntry}
+        disabled={isSubmitting}
+      />
+      <FormError message={submitError} />
     </View>
   );
 }
