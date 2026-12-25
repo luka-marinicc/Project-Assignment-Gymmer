@@ -1,10 +1,11 @@
 import { motion } from "framer-motion";
-import { useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import Navigation from "../ui/Navigation"; // Adjust path if needed
+import { useToken } from "../../lib/session";
 
 export default function LandingPage() {
   const navigate = useNavigate();
-  const isLoggedIn = !!localStorage.getItem("access_token");
+  const isLoggedIn = !!useToken();
 
   const handleCTA = () => {
     navigate(isLoggedIn ? "/dashboard" : "/profile");
@@ -44,6 +45,14 @@ export default function LandingPage() {
           >
             {isLoggedIn ? "Go to Dashboard" : "Get Started"}
           </motion.button>
+
+          <nav aria-label="Features" className="mt-8 flex flex-wrap justify-center gap-x-8">
+            {[["/food", "Nutrition"], ["/running", "Running"], ["/workout", "Workouts"]].map(([path, label]) => (
+              <Link key={path} to={path} className="py-3 text-lg font-medium text-[#c5c5c5] underline underline-offset-4 hover:text-[#ffffff] transition-colors">
+                {label}
+              </Link>
+            ))}
+          </nav>
         </motion.div>
       </main>
     </div>

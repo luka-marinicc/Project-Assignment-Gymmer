@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Link, useLocation, useNavigate } from "react-router-dom";
+import { Link, Navigate, useLocation } from "react-router-dom";
 import { motion } from "framer-motion";
 import AuthLayout from "../layout/AuthLayout";
 import FormError from "../ui/FormError";
@@ -8,11 +8,12 @@ import PasswordInput from "../ui/PasswordInput";
 import Navigation from "../ui/Navigation";
 import { API_BASE_URL } from "../../config/api";
 import { NETWORK_ERROR, getApiErrorMessage } from "../../lib/apiErrors";
+import { saveToken, useToken } from "../../lib/session";
 
 const FIELD_LABELS = { email: "Email", password: "Password" };
 
 export default function AuthPage() {
-  const navigate = useNavigate();
+  const token = useToken();
   const { state } = useLocation();
   const [error, setError] = useState(null);
   const [loading, setLoading] = useState(false);
@@ -35,9 +36,7 @@ export default function AuthPage() {
       }
 
       const data = await response.json();
-      localStorage.setItem("access_token", data.access_token);
-      // The dashboard loads the account and redirects incomplete profiles to setup.
-      navigate("/dashboard");
+      saveToken(data.access_token);
     } catch (err) {
       console.error("Sign in failed:", err);
       setError(NETWORK_ERROR);
@@ -45,6 +44,10 @@ export default function AuthPage() {
       setLoading(false);
     }
   };
+
+  // The dashboard loads the account, redirects incomplete profiles to setup and
+  // returns expired sessions here.
+  if (token) return <Navigate to="/dashboard" replace />;
 
   return (
     <>

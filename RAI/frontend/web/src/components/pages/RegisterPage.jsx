@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Link, useNavigate } from "react-router-dom"; 
+import { Link, Navigate, useNavigate } from "react-router-dom"; 
 import { motion } from "framer-motion";
 import AuthLayout from "../layout/AuthLayout";
 import FormError from "../ui/FormError";
@@ -8,12 +8,15 @@ import PasswordInput from "../ui/PasswordInput";
 import Navigation from "../ui/Navigation";
 import { API_BASE_URL } from "../../config/api";
 import { NETWORK_ERROR, getApiErrorMessage } from "../../lib/apiErrors";
+import { getToken, saveToken } from "../../lib/session";
 
 const FIELD_LABELS = { username: "Username", email: "Email", password: "Password" };
 const ACCOUNT_CREATED = "Your account was created. Sign in to continue.";
 
 export default function RegisterPage() {
   const navigate = useNavigate();
+  // Checked once so that signing in below can continue to profile setup.
+  const [wasSignedIn] = useState(() => !!getToken());
   const [error, setError] = useState(null);
   const [loading, setLoading] = useState(false);
 
@@ -49,7 +52,7 @@ export default function RegisterPage() {
 
       if (loginResponse.ok) {
         const loginData = await loginResponse.json();
-        localStorage.setItem("access_token", loginData.access_token);
+        saveToken(loginData.access_token);
         navigate('/profile-setup');
       } else {
         navigate('/profile', { state: { notice: ACCOUNT_CREATED } });
@@ -63,6 +66,8 @@ export default function RegisterPage() {
       setLoading(false);
     }
   };
+
+  if (wasSignedIn) return <Navigate to="/dashboard" replace />;
 
   return (
     <>

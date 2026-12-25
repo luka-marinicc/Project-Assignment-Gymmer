@@ -5,6 +5,7 @@ import { Ruler, Weight, Target, Activity, User, Heart, Settings, AlertCircle } f
 import Navigation from "../ui/Navigation";
 import { API_BASE_URL } from "../../config/api";
 import { NETWORK_ERROR, getApiErrorMessage } from "../../lib/apiErrors";
+import { clearToken } from "../../lib/session";
 
 const FIELD_LABELS = { height_cm: "Height", weight_kg: "Weight", goal_weight_kg: "Goal weight", age: "Age" };
 
@@ -47,7 +48,7 @@ export default function ProfilePage() {
         method: "PUT", headers: { "Content-Type": "application/json", "Authorization": `Bearer ${localStorage.getItem('access_token')}` }, body: JSON.stringify(payload),
       });
       if (response.status === 401) {
-        localStorage.removeItem('access_token');
+        clearToken();
         navigate('/profile', { replace: true, state: { notice: 'Your session has expired. Sign in to continue.' } });
         return;
       }

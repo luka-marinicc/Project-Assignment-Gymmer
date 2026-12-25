@@ -10,6 +10,7 @@ import Settings from '../dashboard-layout/Settings';
 import RecipesPage from '../dashboard-layout/RecipesPage';
 import { API_BASE_URL } from '../../config/api';
 import { NETWORK_ERROR, getApiErrorMessage } from '../../lib/apiErrors';
+import { clearToken } from '../../lib/session';
 
 const buildImageUrl = (imageUrl) => {
   if (!imageUrl) return null;
@@ -26,12 +27,12 @@ export default function DashboardPage() {
   const logoutTimerRef = useRef(null);
 
   const handleLogout = useCallback(() => {
-    localStorage.removeItem('access_token');
+    clearToken();
     navigate('/');
   }, [navigate]);
 
   const returnToSignIn = useCallback((notice) => {
-    localStorage.removeItem('access_token');
+    clearToken();
     navigate('/profile', { replace: true, state: { notice } });
   }, [navigate]);
 
