@@ -126,7 +126,10 @@ const ROUTE_KEY = '@gymmer_route_coords_u1';
 const STEP = 0.001; // degrees of latitude, 111 m in the app's distance formula
 
 async function openScreen(t, savedRoute = [], overrides = {}) {
-  t.mock.timers.enable({ apis: ['setTimeout', 'Date'], now: new Date(2026, 0, 5, 12) });
+  t.mock.timers.enable({
+    apis: ['setTimeout', 'setInterval', 'Date'],
+    now: new Date(2026, 0, 5, 12),
+  });
   t.mock.method(console, 'log', () => {});
   t.mock.method(console, 'error', () => {});
   const watchers = new Set();
@@ -196,6 +199,7 @@ async function openScreen(t, savedRoute = [], overrides = {}) {
     card: (title) => screen.root.findByProps({ title }).props.value,
     unmount: () => act(async () => screen.unmount()),
     button: (title) => screen.root.findByProps({ title }).props.onPress,
+    variant: (title) => screen.root.findByProps({ title }).props.variant,
     has: (title) => screen.root.findAllByProps({ title }).length > 0,
     press: (title) =>
       act(async () => {
@@ -248,6 +252,78 @@ test('adds only its own distance, minutes and steps for each of two consecutive 
   await app.press('Finish Activity');
   assertTotals(1150, 500 + 222 + 111, 25);
   assert.equal(app.watchers.size, 0);
+});
+
+test('shows live time, distance and average pace that match the saved workout', async (t) => {
+  const app = await openScreen(t);
+  assert.doesNotMatch(app.text(), /Avg min\/km/);
+
+  await app.press('Start Activity');
+  assert.match(app.text(), /0:00\nTime\n0\.00\nKilometres\n--\nAvg min\/km/);
+  await app.spend(1 / 60, 0);
+  assert.match(app.text(), /0:01\nTime\n0\.00\nKilometres\n--\n/);
+  await app.spend(1 / 60, 0);
+  assert.match(app.text(), /0:02\nTime/);
+
+  await app.moveTo(46);
+  assert.match(app.text(), /0\.00\nKilometres\n--\n/); // one position is not a distance yet
+  await app.moveTo(46 + STEP, 46 + 2 * STEP);
+  await app.spend(10 - 2 / 60, 0);
+  assert.match(app.text(), /10:00\nTime\n0\.22\nKilometres\n45:03\nAvg min\/km/);
+  assert.match(app.text(), /0\.50 km\n10 active min/); // the daily totals stay separate
+  assert.equal(app.variant('Finish Activity'), 'danger');
+
+  await app.press('Finish Activity');
+  assertTotals(1000, 500 + 222, 20);
+  assert.doesNotMatch(app.text(), /Avg min\/km/);
+  assert.equal(app.variant('Start Activity'), 'primary');
+
+  await app.spend(3, 0);
+  await app.press('Start Activity');
+  assert.match(app.text(), /0:00\nTime\n0\.00\nKilometres\n--\n/);
+  await app.spend(65, 0);
+  assert.match(app.text(), /1:05:00\nTime/);
+});
+
+test('runs the workout timer only while tracking', async (t) => {
+  const app = await openScreen(t);
+  const { setInterval, clearInterval } = globalThis;
+  const running = new Set();
+  globalThis.setInterval = (...args) => {
+    const timer = setInterval(...args);
+    running.add(timer);
+    return timer;
+  };
+  globalThis.clearInterval = (timer) => {
+    running.delete(timer);
+    clearInterval(timer);
+  };
+  t.after(() => Object.assign(globalThis, { setInterval, clearInterval }));
+
+  const { watchPosition } = globalThis;
+  let ready;
+  globalThis.watchPosition = async (callback) => {
+    await new Promise((resolve) => (ready = resolve));
+    return watchPosition(callback);
+  };
+  await app.press('Start Activity');
+  assert.doesNotMatch(app.text(), /Avg min\/km/);
+  await app.press('Cancel Start');
+  await act(async () => ready());
+  assert.equal(running.size, 0);
+
+  globalThis.watchPosition = watchPosition;
+  await app.press('Start Activity');
+  await app.spend(1, 0);
+  await app.moveTo(46, 46 + STEP);
+  assert.equal(running.size, 1); // renders do not add timers
+  await app.press('Finish Activity');
+  assert.equal(running.size, 0);
+
+  await app.press('Start Activity');
+  assert.equal(running.size, 1);
+  await app.unmount();
+  assert.equal(running.size, 0);
 });
 
 test('does not count a route restored after an app restart', async (t) => {

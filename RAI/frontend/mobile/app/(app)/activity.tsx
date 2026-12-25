@@ -3,7 +3,7 @@ import { Alert, AppState, Linking, Platform, ScrollView, Text, View } from 'reac
 import { SafeAreaView } from 'react-native-safe-area-context';
 import MapView, { Marker, Polyline } from 'react-native-maps';
 import { router } from 'expo-router';
-import { useState, useEffect, useRef, useCallback } from 'react';
+import { useState, useEffect, useRef, useCallback, type RefObject } from 'react';
 
 import DashboardSectionCard from 'components/cards/DashboardSectionCard';
 import DashboardStatCard from 'components/cards/DashboardStatCard';
@@ -57,6 +57,64 @@ function calculateDistance(points: { latitude: number; longitude: number }[]) {
     distance += Math.sqrt(Math.pow(lat2 - lat1, 2) + Math.pow(lon2 - lon1, 2)) * 111000;
   }
   return distance;
+}
+
+function formatMinutes(totalSeconds: number) {
+  return `${Math.floor(totalSeconds / 60)}:${String(totalSeconds % 60).padStart(2, '0')}`;
+}
+
+function formatElapsed(totalSeconds: number) {
+  const hours = Math.floor(totalSeconds / 3600);
+  if (!hours) return formatMinutes(totalSeconds);
+  return `${hours}:${formatMinutes(totalSeconds % 3600).padStart(5, '0')}`;
+}
+
+type WorkoutStatsProps = { startTimeRef: RefObject<number | null>; distanceMeters: number };
+
+/** Mounted only while tracking, so every workout starts from zero and the timer stops with it. */
+function WorkoutStats({ startTimeRef, distanceMeters }: WorkoutStatsProps) {
+  const [elapsedMs, setElapsedMs] = useState(0);
+
+  useEffect(() => {
+    const timer = setInterval(() => {
+      // Read from the clock, because timers pause while the app is in the background.
+      if (startTimeRef.current) setElapsedMs(Date.now() - startTimeRef.current);
+    }, 1000);
+    return () => clearInterval(timer);
+  }, [startTimeRef]);
+
+  const elapsed = formatElapsed(Math.floor(elapsedMs / 1000));
+  const kilometres = (distanceMeters / 1000).toFixed(2);
+  // A distance shown as 0.00 has no meaningful pace. Milliseconds per metre equal seconds per kilometre.
+  const pace =
+    Number(kilometres) > 0 ? formatMinutes(Math.round(elapsedMs / distanceMeters)) : null;
+
+  const stats = [
+    { label: 'Time', value: elapsed, spoken: `Elapsed time ${elapsed}` },
+    { label: 'Kilometres', value: kilometres, spoken: `Distance ${kilometres} kilometres` },
+    {
+      label: 'Avg min/km',
+      value: pace ?? '--',
+      spoken: pace ? `Average pace ${pace} minutes per kilometre` : 'Average pace unavailable',
+    },
+  ];
+
+  return (
+    <View className="flex-row rounded-2xl bg-sidebar p-4">
+      {stats.map(({ label, value, spoken }) => (
+        <View key={label} accessible accessibilityLabel={spoken} className="flex-1 items-center">
+          <Text
+            className="text-2xl font-bold text-textOnDark"
+            style={{ fontVariant: ['tabular-nums'] }}
+            numberOfLines={1}
+            adjustsFontSizeToFit>
+            {value}
+          </Text>
+          <Text className="mt-1 text-center text-sm text-muted">{label}</Text>
+        </View>
+      ))}
+    </View>
+  );
 }
 
 function alertActivityInProgress() {
@@ -378,21 +436,16 @@ export default function ActivityScreen() {
             </View>
           </View>
 
-          {/* Reserved for live statistics. Hidden from screen readers until they have values. */}
-          <View
-            className="flex-row rounded-2xl bg-sidebar p-4"
-            accessibilityElementsHidden
-            importantForAccessibility="no-hide-descendants">
-            {['Time', 'Distance', 'Pace'].map((label) => (
-              <View key={label} className="flex-1 items-center">
-                <Text className="text-2xl font-bold text-textOnDark">--</Text>
-                <Text className="mt-1 text-sm text-muted">{label}</Text>
-              </View>
-            ))}
-          </View>
+          {isTracking && (
+            <WorkoutStats
+              startTimeRef={sessionStartTimeRef}
+              distanceMeters={calculateDistance(route)}
+            />
+          )}
 
           <PrimaryButton
             title={isTracking ? 'Finish Activity' : isStarting ? 'Cancel Start' : 'Start Activity'}
+            variant={isTracking ? 'danger' : 'primary'}
             onPress={handleToggleActivity}
           />
 
