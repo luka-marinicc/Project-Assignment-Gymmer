@@ -1,16 +1,11 @@
 import { useState, useEffect, useRef, useCallback } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Navigate, useLocation, useNavigate, useOutlet } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 
 import DashboardSidebar from '../dashboard-layout/DashboardSidebar';
-import HomeScreen from '../dashboard-layout/HomeScreen';
-import NutritionMealsPage from '../dashboard-layout/NutritionMealsPage';
-import ActivitiesTab from '../dashboard-layout/ActivitiesTab';
-import Settings from '../dashboard-layout/Settings';
-import RecipesPage from '../dashboard-layout/RecipesPage';
 import { API_BASE_URL } from '../../config/api';
 import { NETWORK_ERROR, getApiErrorMessage } from '../../lib/apiErrors';
-import { clearToken } from '../../lib/session';
+import { clearToken, getToken } from '../../lib/session';
 
 const buildImageUrl = (imageUrl) => {
   if (!imageUrl) return null;
@@ -20,7 +15,9 @@ const buildImageUrl = (imageUrl) => {
 
 export default function DashboardPage() {
   const navigate = useNavigate();
-  const [activeTab, setActiveTab] = useState('profile');
+  const { pathname } = useLocation();
+  // State instead of navigate(), which changes with every route and would reload the account.
+  const [redirect, setRedirect] = useState(() => (getToken() ? null : { to: '/' }));
   const [userData, setUserData] = useState(null);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState(null);
@@ -33,8 +30,8 @@ export default function DashboardPage() {
 
   const returnToSignIn = useCallback((notice) => {
     clearToken();
-    navigate('/profile', { replace: true, state: { notice } });
-  }, [navigate]);
+    setRedirect({ to: '/profile', state: { notice } });
+  }, []);
 
   const handleSessionExpired = useCallback(() => {
     returnToSignIn('Your session has expired. Sign in to continue.');
@@ -70,7 +67,7 @@ export default function DashboardPage() {
 
       const userBaseData = await userRes.json();
       if (profileRes.status === 404 || !userBaseData.profile_completed) {
-        navigate('/profile-setup', { replace: true });
+        setRedirect({ to: '/profile-setup' });
         return;
       }
 
@@ -90,14 +87,10 @@ export default function DashboardPage() {
     } finally {
       setLoading(false);
     }
-  }, [navigate, handleSessionExpired]);
+  }, [handleSessionExpired]);
 
   useEffect(() => {
-    const token = localStorage.getItem('access_token');
-    if (!token) {
-      navigate('/');
-      return;
-    }
+    if (!getToken()) return;
 
     window.addEventListener('mousemove', resetLogoutTimer);
     window.addEventListener('keydown', resetLogoutTimer);
@@ -112,7 +105,11 @@ export default function DashboardPage() {
       window.removeEventListener('click', resetLogoutTimer);
       if (logoutTimerRef.current) clearTimeout(logoutTimerRef.current);
     };
-  }, [navigate, loadUserData, resetLogoutTimer]); 
+  }, [loadUserData, resetLogoutTimer]); 
+
+  const page = useOutlet({ userData, setUserData, onSessionExpired: handleSessionExpired });
+
+  if (redirect) return <Navigate {...redirect} replace />;
 
   if (loading) {
     return (
@@ -141,17 +138,12 @@ export default function DashboardPage() {
     );
   }
 
-  // A redirect is in progress.
-  if (!userData) return <div className="h-screen w-full bg-[#2b2b2b]" />;
-
   return (
     <div className="flex h-screen w-full bg-[#2b2b2b] font-sans overflow-hidden">
       
       {/* SIDEBAR */}
       <DashboardSidebar 
         userData={userData} 
-        activeTab={activeTab} 
-        setActiveTab={setActiveTab} 
         onLogout={handleLogout} 
       />
 
@@ -159,18 +151,14 @@ export default function DashboardPage() {
       <main className="flex-1 h-full bg-[#ffffff] overflow-hidden relative flex flex-col">
         <AnimatePresence mode="wait">
           <motion.div
-            key={activeTab}
+            key={pathname}
             initial={{ opacity: 0, y: 10 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -10 }}
             transition={{ duration: 0.2 }}
             className="w-full h-full flex flex-col overflow-y-auto custom-scrollbar"
           >
-            {activeTab === 'profile' && <HomeScreen userData={userData} setUserData={setUserData} setActiveTab={setActiveTab} />}
-            {activeTab === 'settings' && <Settings userData={userData} setUserData={setUserData} />}
-            {activeTab === 'nutrition' && <NutritionMealsPage onSessionExpired={handleSessionExpired} />}
-            {activeTab === 'activities' && <ActivitiesTab />}
-            {activeTab === 'meals' && <RecipesPage />}
+            {page}
           </motion.div>
         </AnimatePresence>
       </main>

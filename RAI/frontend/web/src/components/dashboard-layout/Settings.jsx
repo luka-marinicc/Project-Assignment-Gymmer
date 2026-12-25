@@ -1,11 +1,13 @@
 import { useState } from 'react';
+import { useOutletContext } from 'react-router-dom';
 import { motion } from 'framer-motion';
 
 import SettingsDetails from './SettingsDetails';
 import SettingsProfile from './SettingsProfile';
 import SettingsSecurity from './SettingsSecurity';
 
-export default function Settings({ userData, setUserData }) {
+export default function Settings() {
+  const { userData, setUserData } = useOutletContext();
   const [activeTab, setActiveTab] = useState('details');
 
   const tabs = [

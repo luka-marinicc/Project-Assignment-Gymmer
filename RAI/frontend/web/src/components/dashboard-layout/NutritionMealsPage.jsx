@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback, useRef } from "react";
+import { useOutletContext } from "react-router-dom";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import AddFoodModal from "./AddFoodModal";
 import MacroOverview from "./MacroOverview";
@@ -59,7 +60,8 @@ const shiftDate = (dateString, days) => {
   return toDateString(date);
 };
 
-export default function NutritionMealsPage({ onSessionExpired }) {
+export default function NutritionMealsPage() {
+  const { onSessionExpired } = useOutletContext();
   const [daily, setDaily] = useState({});
   const [weekly, setWeekly] = useState({});
   const latestRequest = useRef(0);

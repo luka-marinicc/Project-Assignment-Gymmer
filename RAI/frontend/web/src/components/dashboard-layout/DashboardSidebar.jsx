@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { NavLink, useNavigate } from 'react-router-dom';
 import { 
   LayoutDashboard, 
   Apple, 
@@ -14,7 +14,7 @@ import {
 } from 'lucide-react';
 import { API_BASE_URL } from '../../config/api';
 
-export default function DashboardSidebar({ userData, activeTab, setActiveTab, onLogout }) {
+export default function DashboardSidebar({ userData, onLogout }) {
   const navigate = useNavigate();
   const [isHovered, setIsHovered] = useState(false);
   const [isProfileMenuOpen, setIsProfileMenuOpen] = useState(false);
@@ -71,14 +71,14 @@ export default function DashboardSidebar({ userData, activeTab, setActiveTab, on
   }, []);
 
   const navItems = [
-    { id: 'profile', icon: LayoutDashboard, label: 'Dashboard' },
-    { id: 'nutrition', icon: Apple, label: 'Food Analytics' },
-    { id: 'meals', icon: ChefHat, label: 'Recipes' },
-    { id: 'activities', icon: Dumbbell, label: 'Activities' },
+    { path: '/dashboard', icon: LayoutDashboard, label: 'Dashboard' },
+    { path: '/dashboard/nutrition', icon: Apple, label: 'Food Analytics' },
+    { path: '/dashboard/recipes', icon: ChefHat, label: 'Recipes' },
+    { path: '/dashboard/activity', icon: Dumbbell, label: 'Activities' },
   ];
 
   const bottomNavItems = [
-    { id: 'settings', icon: Settings, label: 'Settings' },
+    { path: '/dashboard/settings', icon: Settings, label: 'Settings' },
   ];
 
   return (
@@ -114,32 +114,33 @@ export default function DashboardSidebar({ userData, activeTab, setActiveTab, on
 
         <nav className="flex-1 space-y-1.5 overflow-hidden mt-2">
           {navItems.map((item) => (
-            <button
-              key={item.id}
-              onClick={() => setActiveTab?.(item.id)}
-              className={`w-full flex items-center rounded-md transition-colors ${
-                activeTab === item.id || (item.id === 'profile' && !activeTab)
+            <NavLink
+              key={item.path}
+              to={item.path}
+              end
+              className={({ isActive }) => `w-full flex items-center rounded-md transition-colors ${
+                isActive
                   ? 'bg-[#3f3f4f] text-white shadow-sm' 
                   : 'text-[#e5e5e5] hover:bg-[#3f3f4f]/60'
               } ${isHovered ? 'px-3 py-2.5 mx-4 justify-start' : 'w-12 h-12 mx-auto justify-center'}`}
             >
-              <item.icon className={`w-5 h-5 flex-shrink-0 ${activeTab === item.id ? 'text-white' : 'text-[#e5e5e5]'}`} strokeWidth={1.5} />
+              <item.icon className="w-5 h-5 flex-shrink-0" strokeWidth={1.5} />
               <span className={`text-sm whitespace-nowrap transition-all duration-300 ${isHovered ? 'ml-3 opacity-100 w-auto' : 'opacity-0 w-0'}`}>{item.label}</span>
-            </button>
+            </NavLink>
           ))}
         </nav>
 
         <div className="pb-4 pt-4 flex flex-col gap-4 overflow-hidden">
           <div className="space-y-1.5">
             {bottomNavItems.map((item) => (
-              <button
-                key={item.id}
-                onClick={() => setActiveTab?.(item.id)}
-                className={`w-full flex items-center rounded-md text-[#e5e5e5] hover:bg-[#3f3f4f]/60 transition-colors ${isHovered ? 'px-3 py-2 mx-4 justify-start' : 'w-12 h-12 mx-auto justify-center'}`}
+              <NavLink
+                key={item.path}
+                to={item.path}
+                className={({ isActive }) => `w-full flex items-center rounded-md transition-colors ${isActive ? 'bg-[#3f3f4f] text-white shadow-sm' : 'text-[#e5e5e5] hover:bg-[#3f3f4f]/60'} ${isHovered ? 'px-3 py-2 mx-4 justify-start' : 'w-12 h-12 mx-auto justify-center'}`}
               >
-                <item.icon className="w-5 h-5 flex-shrink-0 text-[#e5e5e5]" strokeWidth={1.5} />
+                <item.icon className="w-5 h-5 flex-shrink-0" strokeWidth={1.5} />
                 <span className={`text-sm whitespace-nowrap transition-all duration-300 ${isHovered ? 'ml-3 opacity-100 w-auto' : 'opacity-0 w-0'}`}>{item.label}</span>
-              </button>
+              </NavLink>
             ))}
           </div>
 

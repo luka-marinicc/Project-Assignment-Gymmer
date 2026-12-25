@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import {
   Calendar,
   Edit3,
@@ -16,7 +17,8 @@ const RANGE_OPTIONS = [
   { label: "12 months", value: "12m" },
 ];
 
-export default function HomeScreen({ setActiveTab }) {
+export default function HomeScreen() {
+  const navigate = useNavigate();
   const [selectedRange, setSelectedRange] = useState("7d");
   const [activityPoints, setActivityPoints] = useState([]);
 
@@ -271,7 +273,7 @@ useEffect(() => {
 
         <div className="grid grid-cols-2 gap-4">
           <button
-            onClick={() => setActiveTab?.("activities")}
+            onClick={() => navigate("/dashboard/activity")}
             className="flex items-center gap-3 p-3 border border-gray-200 rounded-xl hover:border-gray-300 hover:shadow-sm transition-all bg-white text-left group cursor-pointer"
           >
             <div className="w-8 h-8 rounded-lg border border-gray-200 flex items-center justify-center flex-shrink-0 bg-white group-hover:bg-gray-50">
@@ -289,7 +291,7 @@ useEffect(() => {
           </button>
 
           <button
-            onClick={() => setActiveTab?.("nutrition")}
+            onClick={() => navigate("/dashboard/nutrition")}
             className="flex items-center gap-3 p-3 border border-gray-200 rounded-xl hover:border-gray-300 hover:shadow-sm transition-all bg-white text-left group cursor-pointer"
           >
             <div className="w-8 h-8 rounded-lg border border-gray-200 flex items-center justify-center flex-shrink-0 bg-white group-hover:bg-gray-50">
@@ -316,7 +318,7 @@ useEffect(() => {
             <h3 className="text-xs font-semibold">Trending Recipes</h3>
 
             <button
-              onClick={() => setActiveTab?.("meals")}
+              onClick={() => navigate("/dashboard/recipes")}
               className="flex items-center gap-1 text-[10px] font-semibold text-[#00a97f] hover:text-[#008a68] transition-colors group cursor-pointer"
             >
               All recipes
@@ -330,7 +332,7 @@ useEffect(() => {
                 {trendingRecipes.map((recipe) => (
                   <button
                     key={recipe.id}
-                    onClick={() => setActiveTab?.("meals")}
+                    onClick={() => navigate("/dashboard/recipes")}
                     className="group flex flex-col text-left overflow-hidden rounded-xl border border-gray-200 bg-white hover:border-[#00a97f] hover:shadow-sm transition-all cursor-pointer"
                   >
                     <div className="h-72 w-full overflow-hidden bg-gray-100">
@@ -380,7 +382,7 @@ useEffect(() => {
                 </p>
 
                 <button
-                  onClick={() => setActiveTab?.("meals")}
+                  onClick={() => navigate("/dashboard/recipes")}
                   className="mt-4 flex items-center gap-1 text-xs font-semibold text-[#00a97f] hover:text-[#008a68] transition-colors cursor-pointer"
                 >
                   Browse recipes
