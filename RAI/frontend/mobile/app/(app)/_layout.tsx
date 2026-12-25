@@ -29,7 +29,7 @@ export default function AppLayout() {
   });
 
   const deviceId = useRef(`device_${Math.random().toString(16).slice(2, 8)}`).current;
-  const heartbeatInterval = useRef<NodeJS.Timeout | null>(null);
+  const heartbeatInterval = useRef<ReturnType<typeof setInterval> | null>(null);
   const appState = useRef(AppState.currentState);
 
   const initMqtt = async (userId: string) => {

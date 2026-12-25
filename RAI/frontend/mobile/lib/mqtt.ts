@@ -73,10 +73,7 @@ const buildLocationPayload = (
   timestamp: new Date().toISOString(),
 });
 
-const buildHeartbeatPayload = (
-  userId: string,
-  deviceId: string
-): HeartbeatPayload => ({
+const buildHeartbeatPayload = (userId: string, deviceId: string): HeartbeatPayload => ({
   userId,
   deviceId,
   status: 'online',
@@ -94,11 +91,7 @@ const buildStatusPayload = (
   timestamp: new Date().toISOString(),
 });
 
-export const connectMqtt = (
-  userId: string,
-  deviceId: string,
-  onConnectCallback: () => void
-) => {
+export const connectMqtt = (userId: string, deviceId: string, onConnectCallback: () => void) => {
   if (!MQTT_BROKER_URL) {
     console.error('NAPAKA: EXPO_PUBLIC_MQTT_BROKER_URL ni nastavljen v .env!');
     return;
@@ -155,16 +148,10 @@ export const sendHeartbeat = (userId: string, deviceId: string) => {
   }
 };
 
-export const sendLocationUpdate = (
-  userId: string,
-  deviceId: string,
-  coords: LocationCoords
-) => {
+export const sendLocationUpdate = (userId: string, deviceId: string, coords: LocationCoords) => {
   if (client && client.isConnected()) {
     const topic = getLocationTopic(userId, deviceId);
-    const payload = JSON.stringify(
-      buildLocationPayload(userId, deviceId, coords)
-    );
+    const payload = JSON.stringify(buildLocationPayload(userId, deviceId, coords));
 
     const message = new Paho.Message(payload);
     message.destinationName = topic;
