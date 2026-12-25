@@ -99,8 +99,6 @@ export default function EditProfileScreen() {
         goal_type: goalType,
       };
 
-      console.log('Sending data:', data);
-
       await updateProfile(token, data);
       router.back();
     } catch (error) {

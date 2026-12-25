@@ -23,9 +23,6 @@ export default function LoginScreen() {
 
       const user = await getCurrentUser(loginResponse.access_token);
 
-      console.log('CURRENT USER:', user);
-      console.log('PROFILE COMPLETED:', user.profile_completed);
-
       if (user.profile_completed) {
         router.replace('/(app)/nutrition');
         return;

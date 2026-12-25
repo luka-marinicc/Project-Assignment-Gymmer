@@ -17,8 +17,9 @@ export async function fetchActivityData() {
       headers: { Authorization: `Bearer ${token}` },
     });
     return response.data;
-  } catch (error) {
-    console.error('Error fetching activity:', error);
+  } catch (error: any) {
+    // Only the message: the whole error contains the access token.
+    console.error('Error fetching activity:', error?.message);
     return null;
   }
 }
@@ -39,8 +40,8 @@ export async function fetchDailyTotals(date: string, token: string): Promise<Dai
       distanceMeters: day.distance_meters,
       activeMinutes: day.active_minutes,
     };
-  } catch (error) {
-    console.error('Error fetching daily totals:', error);
+  } catch (error: any) {
+    console.error('Error fetching daily totals:', error?.message);
     return null;
   }
 }
@@ -65,9 +66,8 @@ export async function syncActivityData(date: string, totals: DailyTotals, token:
       },
       { headers: { Authorization: `Bearer ${token}` }, timeout: SAVE_TIMEOUT_MS }
     );
-    console.log('Activity synced successfully:', response.data);
     return response.data;
   } catch (error: any) {
-    console.error('Error syncing activity:', error?.response?.data || error.message);
+    console.error('Error syncing activity:', error?.message);
   }
 }

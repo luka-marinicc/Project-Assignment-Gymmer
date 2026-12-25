@@ -139,10 +139,6 @@ export const sendHeartbeat = (userId: string, deviceId: string) => {
     message.destinationName = topic;
     message.qos = 1; // Poskusi dodati QoS 1 za zanesljivost
     client.send(message);
-
-    // TOLE DODAJ:
-    console.log('Heartbeat poslan na:', topic);
-    console.log('Vsebina:', payload);
   } else {
     console.warn('Cannot send heartbeat, MQTT client not connected');
   }
@@ -157,9 +153,6 @@ export const sendLocationUpdate = (userId: string, deviceId: string, coords: Loc
     message.destinationName = topic;
     message.qos = 0;
     client.send(message);
-
-    console.log('Location update sent to:', topic);
-    console.log('Location payload:', payload);
   } else {
     console.warn('Cannot send location update, MQTT client not connected');
   }

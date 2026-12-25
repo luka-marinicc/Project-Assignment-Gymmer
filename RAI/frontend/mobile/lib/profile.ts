@@ -16,7 +16,6 @@ export async function getProfile(token: string) {
     return response.data;
   } catch (error: any) {
     console.log('NAPAKA PRI BRANJU PROFILA - STATUS:', error.response?.status);
-    console.log('NAPAKA PRI BRANJU PROFILA - PODATKI:', error.response?.data);
     throw error;
   }
 }
