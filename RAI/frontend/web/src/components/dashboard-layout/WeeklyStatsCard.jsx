@@ -8,28 +8,29 @@ import {
   Legend,
 } from 'chart.js';
 import { Bar } from 'react-chartjs-2';
+import { cssColor } from '../../lib/cssColor';
+import { formatMinutes, isRecorded } from '../../lib/activity';
 
 ChartJS.register(CategoryScale, LinearScale, BarElement, Title, Tooltip, Legend);
 
-export default function WeeklyStatsCard({ weeklyData, totalHoursDisplay, onViewReport }) {
-  const daysOfWeek = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
-  const values = daysOfWeek.map(day => weeklyData?.[day] || 0);
-  const hasActivityData = values.some(value => Number(value) > 0);
+export default function WeeklyStatsCard({ history, onViewReport }) {
+  const { points } = history;
+  // null leaves a gap for days without a record; a recorded 0 minutes still gets a thin bar.
+  const values = points.map((point) => (isRecorded(point) ? point.active_minutes : null));
+  const hasActivityData = points.some(isRecorded);
 
   const chartData = {
-    labels: daysOfWeek,
+    labels: points.map((point) => point.label),
     datasets: [
       {
         label: 'Active Time (min)',
         data: values,
-        backgroundColor: (context) => {
-          const value = context.dataset.data[context.dataIndex];
-          return value >= 60 ? '#00a97f' : 'rgba(0, 169, 127, 0.4)';
-        },
-        hoverBackgroundColor: 'rgba(0, 169, 127, 0.8)',
+        backgroundColor: cssColor('accent'),
+        hoverBackgroundColor: `${cssColor('accent')}cc`,
         borderRadius: 4,
         borderSkipped: false,
         barPercentage: 0.6,
+        minBarLength: 3,
       },
     ],
   };
@@ -40,47 +41,42 @@ export default function WeeklyStatsCard({ weeklyData, totalHoursDisplay, onViewR
     plugins: {
       legend: { display: false },
       tooltip: {
-        backgroundColor: '#2b2b2b',
+        backgroundColor: cssColor('text'),
         titleFont: { size: 11, family: 'sans-serif' },
         bodyFont: { size: 12, family: 'sans-serif' },
         padding: 10,
         cornerRadius: 6,
         displayColors: false,
         callbacks: {
-          label: (context) => {
-            const val = context.raw;
-            if (val >= 60) return `${Math.floor(val / 60)}h ${val % 60}m`;
-            return `${val}m`;
-          },
+          label: (context) => formatMinutes(context.raw),
         },
       },
     },
     scales: {
       x: {
         grid: { display: false, drawBorder: false },
-        ticks: { color: '#9ca3af', font: { size: 10 } },
+        ticks: { color: cssColor('text-muted'), font: { size: 10 } },
         border: { display: false },
       },
       y: {
         display: false,
         grid: { display: false },
-        max: Math.max(...values, 140) + 20,
+        beginAtZero: true,
       },
     },
     animation: { duration: 1000, easing: 'easeOutQuart' },
   };
 
   return (
-    <div className="border border-gray-200 rounded-xl p-5 bg-white shadow-sm flex-shrink-0">
+    <div className="border border-line rounded-2xl p-5 bg-white shadow-sm flex-shrink-0">
       <div className="flex justify-between items-end mb-4">
         <div>
-          <h3 className="text-xs font-semibold uppercase tracking-wider text-gray-500 mb-1">
-            Active Time
+          <h3 className="text-xs font-semibold uppercase tracking-wider text-text-muted mb-1">
+            Active Time, Last 7 Days
           </h3>
           <div className="flex items-baseline gap-2">
-            <h2 className="text-2xl font-bold text-[#2b2b2b]">
-              {totalHoursDisplay}
-              <span className="text-sm font-normal text-gray-500 ml-1">hrs</span>
+            <h2 className="text-2xl font-bold text-text">
+              {hasActivityData ? formatMinutes(history.total_active_minutes) : '--'}
             </h2>
           </div>
         </div>
@@ -88,29 +84,29 @@ export default function WeeklyStatsCard({ weeklyData, totalHoursDisplay, onViewR
         <button
           onClick={onViewReport}
           disabled={!hasActivityData}
-          className={`text-[10px] font-semibold transition-colors ${
+          className={`min-h-6 text-[10px] font-semibold transition-colors ${
             hasActivityData
-              ? 'text-[#00a97f] hover:underline cursor-pointer'
-              : 'text-gray-300 cursor-not-allowed'
+              ? 'text-accent-text hover:underline cursor-pointer'
+              : 'text-text-muted cursor-not-allowed'
           }`}
         >
           View Report
         </button>
       </div>
 
-      <div className="text-[10px] text-gray-400 border-b border-gray-100 border-dashed pb-2 mb-4">
-        <span>Target: 60m/day</span>
-      </div>
-
       <div className="h-32 w-full relative">
         {hasActivityData ? (
-          <Bar data={chartData} options={chartOptions} />
+          <Bar
+            aria-label={`Active time per day: ${points
+              .map((point) => `${point.label} ${isRecorded(point) ? formatMinutes(point.active_minutes) : 'no activity recorded'}`)
+              .join(', ')}`}
+            data={chartData} options={chartOptions} />
         ) : (
-          <div className="flex h-full items-center justify-center rounded-lg border border-dashed border-gray-200 bg-gray-50 text-center">
+          <div className="flex h-full items-center justify-center rounded-lg border border-dashed border-line bg-background text-center">
             <div>
-              <p className="text-xs font-semibold text-[#2b2b2b]">No activity data yet.</p>
-              <p className="mt-1 text-[10px] text-gray-500">
-                Logged workouts will appear here.
+              <p className="text-xs font-semibold text-text">No activity recorded.</p>
+              <p className="mt-1 text-[10px] text-text-muted">
+                Synced activity will appear here.
               </p>
             </div>
           </div>

@@ -7,19 +7,19 @@ export default function Footer() {
   ];
 
   return (
-    <footer className="w-full bg-[var(--surface-dark)] border-t border-[var(--border)] py-12 px-8 lg:px-16 mt-auto">
+    <footer className="w-full bg-sidebar-deep border-t border-line-dark py-12 px-8 lg:px-16 mt-auto">
       <div className="max-w-[1700px] mx-auto flex flex-col md:flex-row justify-between items-center md:items-start gap-10">
         
         {/* Left Column: flex-1 ensures it takes equal space to balance the right column */}
         <div className="flex-1 flex flex-col items-center md:items-start text-center md:text-left gap-3">
-          <h3 className="text-[var(--text-primary)] text-2xl tracking-wider uppercase mb-1" style={{ fontFamily: "'Anton', sans-serif" }}>
+          <h3 className="text-text-on-dark text-2xl tracking-wider uppercase mb-1" style={{ fontFamily: "'Anton', sans-serif" }}>
             FOLLOW US
           </h3>
           {['Facebook', 'Instagram', 'TikTok', 'Twitter'].map((link) => (
             <a 
               key={link} 
               href="#" 
-              className="text-[var(--muted)] hover:text-[var(--accent)] transition-colors text-sm sm:text-base"
+              className="text-muted hover:text-accent transition-colors text-sm sm:text-base"
               style={{ fontFamily: "'Anonymous Pro', monospace" }}
             >
               {link}
@@ -35,7 +35,7 @@ export default function Footer() {
             className="w-16 h-16 object-contain"
           />
           <span 
-            className="text-[var(--muted)] text-sm tracking-widest"
+            className="text-muted text-sm tracking-widest"
             style={{ fontFamily: "'Anonymous Pro', monospace" }}
           >
             GYMMER 2026
@@ -44,14 +44,14 @@ export default function Footer() {
 
         {/* Right Column: flex-1 ensures it takes equal space to balance the left column */}
         <div className="flex-1 flex flex-col items-center md:items-end text-center md:text-right gap-3">
-          <h3 className="text-[var(--text-primary)] text-2xl tracking-wider uppercase mb-1" style={{ fontFamily: "'Anton', sans-serif" }}>
+          <h3 className="text-text-on-dark text-2xl tracking-wider uppercase mb-1" style={{ fontFamily: "'Anton', sans-serif" }}>
             TERMS & CONDITIONS
           </h3>
           {legalLinks.map((link) => (
             <Link 
               key={link.name} 
               to={link.path} 
-              className="text-[var(--muted)] hover:text-[var(--accent)] transition-colors text-sm sm:text-base"
+              className="text-muted hover:text-accent transition-colors text-sm sm:text-base"
               style={{ fontFamily: "'Anonymous Pro', monospace" }}
             >
               {link.name}

@@ -28,15 +28,15 @@ export default function WeeklyPlanCard({ weeklyPlan, onAddPlan, onToggleItem, on
   };
 
   return (
-    <div className="border border-gray-200 rounded-xl p-0 bg-white shadow-sm flex-shrink-0 flex flex-col overflow-hidden">
-      <div className="p-4 border-b border-gray-100 flex items-center justify-between bg-gray-50">
-        <h3 className="text-xs font-semibold uppercase tracking-wider text-gray-800 flex items-center gap-2">
-          <Target className="w-4 h-4 text-[#00a97f]" />
+    <div className="border border-line rounded-2xl p-0 bg-white shadow-sm flex-shrink-0 flex flex-col overflow-hidden">
+      <div className="p-4 border-b border-line flex items-center justify-between bg-background">
+        <h3 className="text-xs font-semibold uppercase tracking-wider text-text flex items-center gap-2">
+          <Target className="w-4 h-4 text-accent-text" />
           Weekly Plan
         </h3>
         <button 
           onClick={() => setIsAddingPlan(!isAddingPlan)}
-          className="text-[#00a97f] hover:bg-[#e6f7f2] p-1 rounded transition-colors cursor-pointer"
+          className="text-accent-text hover:bg-success-soft p-1 rounded transition-colors cursor-pointer"
         >
           {isAddingPlan ? <X className="w-4 h-4" /> : <Plus className="w-4 h-4" />}
         </button>
@@ -48,14 +48,14 @@ export default function WeeklyPlanCard({ weeklyPlan, onAddPlan, onToggleItem, on
             initial={{ height: 0, opacity: 0 }}
             animate={{ height: 'auto', opacity: 1 }}
             exit={{ height: 0, opacity: 0 }}
-            className="bg-gray-50 border-b border-gray-200 overflow-hidden"
+            className="bg-background border-b border-line overflow-hidden"
           >
             <div className="p-4 space-y-3">
               <div className="grid grid-cols-2 gap-3">
                 <select 
                   value={planDay} 
                   onChange={(e) => setPlanDay(e.target.value)}
-                  className="w-full border border-gray-200 rounded p-2 text-xs focus:border-[#00a97f] outline-none"
+                  className="w-full border border-line rounded-lg p-2 text-xs focus:border-accent outline-none"
                 >
                   <option>Monday</option><option>Tuesday</option><option>Wednesday</option>
                   <option>Thursday</option><option>Friday</option><option>Saturday</option><option>Sunday</option>
@@ -65,7 +65,7 @@ export default function WeeklyPlanCard({ weeklyPlan, onAddPlan, onToggleItem, on
                   placeholder="Duration (min)" 
                   value={planDuration}
                   onChange={(e) => setPlanDuration(e.target.value)}
-                  className="w-full border border-gray-200 rounded p-2 text-xs focus:border-[#00a97f] outline-none"
+                  className="w-full border border-line rounded-lg p-2 text-xs focus:border-accent outline-none"
                 />
               </div>
               <input 
@@ -73,18 +73,18 @@ export default function WeeklyPlanCard({ weeklyPlan, onAddPlan, onToggleItem, on
                 placeholder="Title (e.g. Legs & Core)" 
                 value={planTitle}
                 onChange={(e) => setPlanTitle(e.target.value)}
-                className="w-full border border-gray-200 rounded p-2 text-xs focus:border-[#00a97f] outline-none"
+                className="w-full border border-line rounded-lg p-2 text-xs focus:border-accent outline-none"
               />
               <input 
                 type="text" 
                 placeholder="Details (e.g. Squats, Lunges...)" 
                 value={planDesc}
                 onChange={(e) => setPlanDesc(e.target.value)}
-                className="w-full border border-gray-200 rounded p-2 text-xs focus:border-[#00a97f] outline-none"
+                className="w-full border border-line rounded-lg p-2 text-xs focus:border-accent outline-none"
               />
               <button 
                 onClick={handleSave}
-                className="w-full bg-[#00a97f] text-white rounded p-2 text-xs font-semibold hover:bg-[#008a68] transition-colors cursor-pointer"
+                className="w-full bg-accent text-text rounded-lg p-2 text-xs font-semibold hover:bg-accent-light transition-colors cursor-pointer"
               >
                 Add to Plan
               </button>
@@ -93,11 +93,11 @@ export default function WeeklyPlanCard({ weeklyPlan, onAddPlan, onToggleItem, on
         )}
       </AnimatePresence>
 
-      <div className="flex flex-col divide-y divide-gray-100">
+      <div className="flex flex-col divide-y divide-line">
         {weeklyPlan.length === 0 && !isAddingPlan && (
           <div className="flex flex-col items-center justify-center px-6 py-10 text-center">
-            <p className="text-sm font-semibold text-[#2b2b2b]">No weekly plan yet.</p>
-            <p className="mt-1 text-xs text-gray-500">
+            <p className="text-sm font-semibold text-text">No weekly plan yet.</p>
+            <p className="mt-1 text-xs text-text-muted">
               Add your first planned workout with the plus button.
             </p>
           </div>
@@ -111,19 +111,19 @@ export default function WeeklyPlanCard({ weeklyPlan, onAddPlan, onToggleItem, on
               animate={{ opacity: 1, height: 'auto' }}
               exit={{ opacity: 0, height: 0 }}
               onClick={() => onToggleItem(item.id)}
-              className={`p-4 flex items-start gap-3 bg-white hover:bg-gray-50 transition-colors cursor-pointer group relative ${item.current ? 'border-l-2 border-[#00a97f]' : ''}`}
+              className={`p-4 flex items-start gap-3 bg-white hover:bg-background transition-colors cursor-pointer group relative ${item.current ? 'border-l-2 border-accent' : ''}`}
             >
               {item.completed ? (
-                <CheckCircle2 className="w-5 h-5 text-[#00a97f] flex-shrink-0 mt-0.5" />
+                <CheckCircle2 className="w-5 h-5 text-accent-text flex-shrink-0 mt-0.5" />
               ) : (
-                <div className={`w-5 h-5 rounded-full border-2 flex-shrink-0 mt-0.5 bg-white ${item.current ? 'border-[#00a97f]' : 'border-gray-300'}`}></div>
+                <div className={`w-5 h-5 rounded-full border-2 flex-shrink-0 mt-0.5 bg-white ${item.current ? 'border-accent' : 'border-muted'}`}></div>
               )}
               
               <div>
-                <h4 className={`text-sm font-semibold transition-colors pr-6 ${item.completed ? 'line-through text-gray-400' : 'text-[#2b2b2b]'}`}>
+                <h4 className={`text-sm font-semibold transition-colors pr-6 ${item.completed ? 'line-through text-text-muted' : 'text-text'}`}>
                   {item.day} - {item.title}
                 </h4>
-                <p className={`text-xs mt-0.5 transition-colors pr-6 ${item.completed ? 'text-gray-400' : 'text-gray-500'}`}>
+                <p className={`text-xs mt-0.5 transition-colors pr-6 ${item.completed ? 'text-text-muted' : 'text-text-muted'}`}>
                   {item.desc}
                 </p>
               </div>
@@ -134,7 +134,7 @@ export default function WeeklyPlanCard({ weeklyPlan, onAddPlan, onToggleItem, on
                     e.stopPropagation();
                     onDeleteItem(item.id);
                   }}
-                  className="text-gray-400 hover:text-[#ef4444] p-1 cursor-pointer"
+                  className="text-text-muted hover:text-danger-text p-1 cursor-pointer"
                 >
                   <Trash2 className="w-4 h-4" />
                 </button>

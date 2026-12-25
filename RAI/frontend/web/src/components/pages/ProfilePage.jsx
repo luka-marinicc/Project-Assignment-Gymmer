@@ -1,8 +1,13 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Ruler, Weight, Target, Activity, User, Heart, Settings, AlertCircle } from 'lucide-react';
 import Navigation from "../ui/Navigation";
+import { API_BASE_URL } from "../../config/api";
+import { NETWORK_ERROR, getApiErrorMessage } from "../../lib/apiErrors";
+import { clearToken } from "../../lib/session";
+
+const FIELD_LABELS = { height_cm: "Height", weight_kg: "Weight", goal_weight_kg: "Goal weight", age: "Age" };
 
 export default function ProfilePage() {
   const navigate = useNavigate();
@@ -10,18 +15,13 @@ export default function ProfilePage() {
   const [error, setError] = useState(null);
   const [loading, setLoading] = useState(false);
 
-  const handleChange = (e) => setFormData({ ...formData, [e.target.name]: e.target.value });
-
-  const parseError = (data) => {
-    if (typeof data.detail === "string") return data.detail;
-    if (Array.isArray(data.detail)) {
-      const err = data.detail[0];
-      const field = err.loc[err.loc.length - 1];
-      const fieldNames = { height_cm: "Višina", weight_kg: "Teža", goal_weight_kg: "Ciljna teža", age: "Starost" };
-      return `${fieldNames[field] || field}: ${err.msg}`;
+  useEffect(() => {
+    if (!localStorage.getItem('access_token')) {
+      navigate('/profile', { replace: true, state: { notice: 'Sign in to complete your profile.' } });
     }
-    return "Prišlo je do nepredvidene napake.";
-  };
+  }, [navigate]);
+
+  const handleChange = (e) => setFormData({ ...formData, [e.target.name]: e.target.value });
 
   const validateInputs = () => {
     const h = parseFloat(formData.height); const w = parseFloat(formData.weight); const tw = parseFloat(formData.targetWeight); const a = parseInt(formData.age);
@@ -44,40 +44,43 @@ export default function ProfilePage() {
     const payload = { height_cm: parseFloat(formData.height), weight_kg: parseFloat(formData.weight), goal_weight_kg: parseFloat(formData.targetWeight), age: parseInt(formData.age), sex: formData.sex, activity_level: formData.activityLevel, goal_type: formData.goalType };
 
     try {
-      const response = await fetch("http://127.0.0.1:8000/users/me/profile", {
+      const response = await fetch(`${API_BASE_URL}/users/me/profile`, {
         method: "PUT", headers: { "Content-Type": "application/json", "Authorization": `Bearer ${localStorage.getItem('access_token')}` }, body: JSON.stringify(payload),
       });
-      const responseData = await response.json();
-      if (!response.ok) {
-        setError(parseError(responseData));
-        setLoading(false);
+      if (response.status === 401) {
+        clearToken();
+        navigate('/profile', { replace: true, state: { notice: 'Your session has expired. Sign in to continue.' } });
         return;
       }
-      navigate('/food'); 
+      if (!response.ok) {
+        setError(await getApiErrorMessage(response, FIELD_LABELS));
+        return;
+      }
+      navigate('/dashboard');
     } catch (err) {
       console.error("Network Fetch Error:", err);
-      setError("Network error: Make sure your backend (uvicorn) is running.");
+      setError(NETWORK_ERROR);
     } finally {
       setLoading(false);
     }
   };
 
   return (
-    <div className="relative min-h-screen w-full flex flex-col items-center justify-center bg-[radial-gradient(circle_at_top,_var(--surface)_0%,_var(--background)_45%,_var(--surface-dark)_100%)] overflow-x-hidden px-4 pt-24 pb-12 text-[var(--text-primary)]">
+    <div className="relative min-h-screen w-full flex flex-col items-center justify-center bg-[radial-gradient(circle_at_top,_var(--color-sidebar-raised)_0%,_var(--color-sidebar)_45%,_var(--color-sidebar-deep)_100%)] overflow-x-hidden px-4 pt-24 pb-12 text-text-on-dark">
       <Navigation />
       <motion.div initial={{ y: 30, opacity: 0 }} animate={{ y: 0, opacity: 1 }} transition={{ duration: 0.8, ease: "easeOut", delay: 0.2 }} className="w-full max-w-2xl z-10" style={{ fontFamily: "'Anonymous Pro', monospace" }}>
-        <div className="w-full rounded-3xl border border-[var(--border)] bg-[var(--surface-dark)]/90 p-6 shadow-[0_24px_70px_rgba(0,0,0,0.45)] backdrop-blur-md sm:p-8">
+        <div className="w-full rounded-3xl border border-line-dark bg-sidebar-deep/90 p-6 shadow-[0_24px_70px_rgba(0,0,0,0.45)] backdrop-blur-md sm:p-8">
           
           <div className="mb-7 text-left">
-            <h2 className="mb-2 font-['Chopsic'] text-3xl font-normal tracking-wide text-[var(--text-primary)] sm:text-4xl">Complete Profile</h2>
-            <p className="max-w-md text-sm leading-relaxed text-[var(--muted)]">Fill in all details to sync with Gymmer's backend.</p>
+            <h2 className="mb-2 font-['Chopsic'] text-3xl font-normal tracking-wide text-text-on-dark sm:text-4xl">Complete Profile</h2>
+            <p className="max-w-md text-sm leading-relaxed text-muted">Fill in all details to personalize your Gymmer dashboard.</p>
           </div>
 
           <AnimatePresence>
             {error && (
               <motion.div initial={{ opacity: 0, height: 0, marginBottom: 0 }} animate={{ opacity: 1, height: "auto", marginBottom: 20 }} exit={{ opacity: 0, height: 0, marginBottom: 0 }} className="overflow-hidden">
-                <div className="flex items-center gap-3 rounded-2xl border border-red-500/50 bg-red-500/10 p-3 text-sm text-red-400">
-                  <AlertCircle className="h-4 w-4 flex-shrink-0 text-red-400" />
+                <div role="alert" className="flex items-center gap-3 rounded-2xl border border-danger/50 bg-danger/10 p-3 text-sm text-danger-on-dark">
+                  <AlertCircle className="h-4 w-4 flex-shrink-0 text-danger-on-dark" />
                   <span>{error}</span>
                 </div>
               </motion.div>
@@ -87,43 +90,43 @@ export default function ProfilePage() {
           <form onSubmit={handleSubmit} className="space-y-5">
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <div className="space-y-2">
-                <label className="text-xs font-bold uppercase tracking-[0.18em] text-[var(--muted)]">Height (cm)</label>
+                <label htmlFor="height" className="text-xs font-bold uppercase tracking-[0.18em] text-muted">Height (cm)</label>
                 <div className="relative">
-                  <Ruler className="absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--accent)]" />
-                  <input type="number" name="height" value={formData.height} onChange={handleChange} required className="w-full rounded-2xl border border-[var(--border)] bg-[var(--background)] px-4 py-3 pl-11 text-sm text-[var(--text-primary)] outline-none transition-all placeholder:text-[var(--muted)]/60 focus:border-[var(--accent)] focus:ring-2 focus:ring-[var(--accent)]/20" placeholder="180" />
+                  <Ruler className="absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-accent" />
+                  <input type="number" id="height" name="height" value={formData.height} onChange={handleChange} required className="w-full rounded-2xl border border-control bg-sidebar px-4 py-3 pl-11 text-sm text-text-on-dark outline-none transition-all placeholder:text-muted focus:border-accent focus:ring-1 focus:ring-accent" placeholder="180" />
                 </div>
               </div>
               <div className="space-y-2">
-                <label className="text-xs font-bold uppercase tracking-[0.18em] text-[var(--muted)]">Weight (kg)</label>
+                <label htmlFor="weight" className="text-xs font-bold uppercase tracking-[0.18em] text-muted">Weight (kg)</label>
                 <div className="relative">
-                  <Weight className="absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--accent)]" />
-                  <input type="number" name="weight" value={formData.weight} onChange={handleChange} required className="w-full rounded-2xl border border-[var(--border)] bg-[var(--background)] px-4 py-3 pl-11 text-sm text-[var(--text-primary)] outline-none transition-all placeholder:text-[var(--muted)]/60 focus:border-[var(--accent)] focus:ring-2 focus:ring-[var(--accent)]/20" placeholder="75" />
+                  <Weight className="absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-accent" />
+                  <input type="number" id="weight" name="weight" value={formData.weight} onChange={handleChange} required className="w-full rounded-2xl border border-control bg-sidebar px-4 py-3 pl-11 text-sm text-text-on-dark outline-none transition-all placeholder:text-muted focus:border-accent focus:ring-1 focus:ring-accent" placeholder="75" />
                 </div>
               </div>
             </div>
 
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <div className="space-y-2">
-                <label className="text-xs font-bold uppercase tracking-[0.18em] text-[var(--muted)]">Goal Weight (kg)</label>
+                <label htmlFor="targetWeight" className="text-xs font-bold uppercase tracking-[0.18em] text-muted">Goal Weight (kg)</label>
                 <div className="relative">
-                  <Target className="absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--accent)]" />
-                  <input type="number" name="targetWeight" value={formData.targetWeight} onChange={handleChange} required className="w-full rounded-2xl border border-[var(--border)] bg-[var(--background)] px-4 py-3 pl-11 text-sm text-[var(--text-primary)] outline-none transition-all placeholder:text-[var(--muted)]/60 focus:border-[var(--accent)] focus:ring-2 focus:ring-[var(--accent)]/20" placeholder="70" />
+                  <Target className="absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-accent" />
+                  <input type="number" id="targetWeight" name="targetWeight" value={formData.targetWeight} onChange={handleChange} required className="w-full rounded-2xl border border-control bg-sidebar px-4 py-3 pl-11 text-sm text-text-on-dark outline-none transition-all placeholder:text-muted focus:border-accent focus:ring-1 focus:ring-accent" placeholder="70" />
                 </div>
               </div>
               <div className="space-y-2">
-                <label className="text-xs font-bold uppercase tracking-[0.18em] text-[var(--muted)]">Age</label>
+                <label htmlFor="age" className="text-xs font-bold uppercase tracking-[0.18em] text-muted">Age</label>
                 <div className="relative">
-                  <Heart className="absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--accent)]" />
-                  <input type="number" name="age" value={formData.age} onChange={handleChange} required className="w-full rounded-2xl border border-[var(--border)] bg-[var(--background)] px-4 py-3 pl-11 text-sm text-[var(--text-primary)] outline-none transition-all placeholder:text-[var(--muted)]/60 focus:border-[var(--accent)] focus:ring-2 focus:ring-[var(--accent)]/20" placeholder="25" />
+                  <Heart className="absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-accent" />
+                  <input type="number" id="age" name="age" value={formData.age} onChange={handleChange} required className="w-full rounded-2xl border border-control bg-sidebar px-4 py-3 pl-11 text-sm text-text-on-dark outline-none transition-all placeholder:text-muted focus:border-accent focus:ring-1 focus:ring-accent" placeholder="25" />
                 </div>
               </div>
             </div>
 
             <div className="space-y-2">
-              <label className="text-xs font-bold uppercase tracking-[0.18em] text-[var(--muted)]">Sex</label>
+              <label htmlFor="sex" className="text-xs font-bold uppercase tracking-[0.18em] text-muted">Sex</label>
               <div className="relative">
-                <User className="absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--accent)]" />
-                <select name="sex" value={formData.sex} onChange={handleChange} className="w-full rounded-2xl border border-[var(--border)] bg-[var(--background)] px-4 py-3 pl-11 text-sm text-[var(--text-primary)] outline-none transition-all placeholder:text-[var(--muted)]/60 focus:border-[var(--accent)] focus:ring-2 focus:ring-[var(--accent)]/20 appearance-none [color-scheme:dark]">
+                <User className="absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-accent" />
+                <select id="sex" name="sex" value={formData.sex} onChange={handleChange} className="w-full rounded-2xl border border-control bg-sidebar px-4 py-3 pl-11 text-sm text-text-on-dark outline-none transition-all placeholder:text-muted focus:border-accent focus:ring-1 focus:ring-accent appearance-none [color-scheme:dark]">
                   <option value="male">Male</option>
                   <option value="female">Female</option>
                 </select>
@@ -131,10 +134,10 @@ export default function ProfilePage() {
             </div>
 
             <div className="space-y-2">
-              <label className="text-xs font-bold uppercase tracking-[0.18em] text-[var(--muted)]">Activity Level</label>
+              <label htmlFor="activityLevel" className="text-xs font-bold uppercase tracking-[0.18em] text-muted">Activity Level</label>
               <div className="relative">
-                <Activity className="absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--accent)]" />
-                <select name="activityLevel" value={formData.activityLevel} onChange={handleChange} className="w-full rounded-2xl border border-[var(--border)] bg-[var(--background)] px-4 py-3 pl-11 text-sm text-[var(--text-primary)] outline-none transition-all placeholder:text-[var(--muted)]/60 focus:border-[var(--accent)] focus:ring-2 focus:ring-[var(--accent)]/20 appearance-none [color-scheme:dark]">
+                <Activity className="absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-accent" />
+                <select id="activityLevel" name="activityLevel" value={formData.activityLevel} onChange={handleChange} className="w-full rounded-2xl border border-control bg-sidebar px-4 py-3 pl-11 text-sm text-text-on-dark outline-none transition-all placeholder:text-muted focus:border-accent focus:ring-1 focus:ring-accent appearance-none [color-scheme:dark]">
                   <option value="sedentary">Sedentary (No exercise)</option>
                   <option value="light">Lightly Active (1-3 days/week)</option>
                   <option value="moderate">Moderately Active (3-5 days/week)</option>
@@ -145,10 +148,10 @@ export default function ProfilePage() {
             </div>
 
             <div className="space-y-2">
-              <label className="text-xs font-bold uppercase tracking-[0.18em] text-[var(--muted)]">Primary Goal</label>
+              <label htmlFor="goalType" className="text-xs font-bold uppercase tracking-[0.18em] text-muted">Primary Goal</label>
               <div className="relative">
-                <Settings className="absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--accent)]" />
-                <select name="goalType" value={formData.goalType} onChange={handleChange} className="w-full rounded-2xl border border-[var(--border)] bg-[var(--background)] px-4 py-3 pl-11 text-sm text-[var(--text-primary)] outline-none transition-all placeholder:text-[var(--muted)]/60 focus:border-[var(--accent)] focus:ring-2 focus:ring-[var(--accent)]/20 appearance-none [color-scheme:dark]">
+                <Settings className="absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-accent" />
+                <select id="goalType" name="goalType" value={formData.goalType} onChange={handleChange} className="w-full rounded-2xl border border-control bg-sidebar px-4 py-3 pl-11 text-sm text-text-on-dark outline-none transition-all placeholder:text-muted focus:border-accent focus:ring-1 focus:ring-accent appearance-none [color-scheme:dark]">
                   <option value="lose_weight">Lose Weight</option>
                   <option value="maintain_weight">Maintain Weight</option>
                   <option value="gain_weight">Gain Weight</option>
@@ -156,7 +159,7 @@ export default function ProfilePage() {
               </div>
             </div>
 
-            <motion.button whileHover={{ scale: 1.02 }} whileTap={{ scale: 0.98 }} type="submit" disabled={loading} className={`mt-6 w-full rounded-2xl bg-[var(--accent)] py-3.5 text-sm font-bold uppercase tracking-[0.18em] text-[var(--text-inverse)] shadow-[0_0_22px_rgba(0,169,127,0.35)] transition-all ${loading ? 'opacity-70 cursor-not-allowed' : 'cursor-pointer hover:bg-[var(--accent-hover)] hover:shadow-[0_0_30px_rgba(0,169,127,0.55)]'}`}>
+            <motion.button whileHover={{ scale: 1.02 }} whileTap={{ scale: 0.98 }} type="submit" disabled={loading} className={`mt-6 w-full rounded-2xl bg-accent py-3.5 text-sm font-bold uppercase tracking-[0.18em] text-text shadow-[0_0_22px] shadow-accent/35 transition-all ${loading ? 'opacity-70 cursor-not-allowed' : 'cursor-pointer hover:bg-accent-light hover:shadow-[0_0_30px] hover:shadow-accent/55'}`}>
               {loading ? 'SAVING...' : 'COMPLETE SETUP'}
             </motion.button>
           </form>

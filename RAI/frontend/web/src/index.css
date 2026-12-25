@@ -11,15 +11,39 @@
   font-style: normal;
 }
 
-:root {
-  --background: #2b2b2b;
-  --surface: #413f4f;
-  --surface-dark: #1f1f1f;
-  --card-highlight: #00a97f;
-  --accent: #00a97f;
-  --accent-hover: #008a68;
-  --text-primary: #f2f2f2;
-  --text-inverse: #2b2b2b;
-  --border: #5a5a5a;
-  --muted: #c5c5c5;
+/* Shared names and values follow RAI/frontend/mobile/constants/theme.ts.
+   `static` keeps every variable available to inline styles and cssColor(). */
+@theme static {
+  --color-background: #f2f2f2;
+  --color-sidebar: #2b2b2b;
+  --color-accent: #00a97f; /* fills and graphics; label it with text, not white */
+  --color-accent-light: #00c896; /* accent text on dark surfaces, hovered accent fills */
+  --color-accent-text: #007356; /* accent text on light surfaces */
+
+  --color-text: #2b2b2b;
+  --color-text-on-dark: #f2f2f2;
+  --color-muted: #c5c5c5; /* secondary text on dark surfaces, strong borders */
+  --color-text-muted: #6b6b6b; /* secondary text and placeholders on light surfaces */
+
+  --color-danger: #ef4444;
+  --color-danger-soft: #fef2f2;
+  --color-danger-text: #b91c1c;
+  --color-success-soft: #e6f7f2;
+  --color-warning: #f59e0b;
+  --color-warning-soft: #fff7ed;
+  --color-warning-text: #a84d08;
+
+  /* Web only */
+  --color-sidebar-deep: #1f1f1f;
+  --color-sidebar-raised: #3f3f4f;
+  --color-line: #e5e5e5;
+  --color-line-dark: #5a5a5a;
+  --color-control: #808080; /* input borders, at least 3:1 on every surface */
+  --color-danger-on-dark: #ff8080;
+}
+
+@layer base {
+  ::placeholder {
+    color: var(--color-text-muted);
+  }
 }
