@@ -1,13 +1,13 @@
 import { motion, AnimatePresence } from 'framer-motion';
 import { Plus, Utensils } from 'lucide-react';
 
-export default function MealDiary({ currentMealData, selectedMealType, setSelectedMealType, onOpenModal }) {
+export default function MealDiary({ title, currentMealData, selectedMealType, setSelectedMealType, onOpenModal }) {
   const meals = ['breakfast', 'lunch', 'dinner', 'snack', 'unspecified'];
 
   return (
     <div className="flex-1 flex flex-col min-h-[300px]">
       <div className="flex items-center justify-between mb-4">
-        <h2 className="text-sm font-semibold">Today's Diary</h2>
+        <h2 className="text-sm font-semibold">{title}</h2>
 
         <div className="inline-flex rounded-md border border-gray-200 bg-white shadow-sm p-0.5">
           {meals.map((m) => (

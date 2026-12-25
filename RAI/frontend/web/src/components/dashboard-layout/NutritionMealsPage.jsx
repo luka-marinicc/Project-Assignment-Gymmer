@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback } from "react";
+import { ChevronLeft, ChevronRight } from "lucide-react";
 import AddFoodModal from "./AddFoodModal";
 import MacroOverview from "./MacroOverview";
 import WeeklyTrendsChart from "./WeeklyTrendsChart";
@@ -6,13 +7,32 @@ import MacroDonutChart from "./MacroDonutChart";
 import MealDiary from "./MealDiary";
 import { API_BASE_URL } from "../../config/api";
 
+// Local calendar date; toISOString() would give the UTC date.
+const toDateString = (date) =>
+  [
+    String(date.getFullYear()).padStart(4, "0"),
+    String(date.getMonth() + 1).padStart(2, "0"),
+    String(date.getDate()).padStart(2, "0"),
+  ].join("-");
+
+const parseDate = (dateString) => {
+  const [year, month, day] = dateString.split("-").map(Number);
+  return new Date(year, month - 1, day);
+};
+
+const shiftDate = (dateString, days) => {
+  const date = parseDate(dateString);
+  date.setDate(date.getDate() + days);
+  return toDateString(date);
+};
+
 export default function NutritionMealsPage() {
   const [dashboardData, setDashboardData] = useState(null);
   const [weeklyData, setWeeklyData] = useState(null);
   const [loading, setLoading] = useState(true);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [selectedMealType, setSelectedMealType] = useState('breakfast');
-  const [selectedDate, setSelectedDate] = useState('2026-05-10');
+  const [selectedDate, setSelectedDate] = useState(() => toDateString(new Date()));
 
   const getHeaders = useCallback(() => ({
     "Authorization": `Bearer ${localStorage.getItem('access_token')}`,
@@ -62,6 +82,17 @@ export default function NutritionMealsPage() {
     );
   }
 
+  const today = toDateString(new Date());
+  const diaryTitle =
+    selectedDate === today
+      ? "Today's Diary"
+      : `Diary for ${parseDate(selectedDate).toLocaleDateString("en-US", {
+          weekday: "short",
+          month: "short",
+          day: "numeric",
+          year: "numeric",
+        })}`;
+
   const rawSummary = dashboardData?.summary;
 
   const summary = {
@@ -95,12 +126,42 @@ export default function NutritionMealsPage() {
           </p>
         </div>
 
-        <input
-          type="date"
-          value={selectedDate}
-          onChange={(e) => setSelectedDate(e.target.value)}
-          className="border border-gray-200 rounded-lg px-3 py-2 text-sm text-[#2b2b2b] outline-none focus:border-[#00a97f]"
-        />
+        <div className="flex flex-wrap items-center justify-end gap-2">
+          {selectedDate !== today && (
+            <button
+              type="button"
+              onClick={() => setSelectedDate(today)}
+              className="border border-gray-200 rounded-lg px-3 py-2 text-sm font-medium text-[#2b2b2b] hover:bg-gray-50 transition-colors cursor-pointer"
+            >
+              Today
+            </button>
+          )}
+          <button
+            type="button"
+            aria-label="Previous day"
+            onClick={() => setSelectedDate(shiftDate(selectedDate, -1))}
+            className="border border-gray-200 rounded-lg p-2 text-[#2b2b2b] hover:bg-gray-50 transition-colors cursor-pointer"
+          >
+            <ChevronLeft className="w-5 h-5" />
+          </button>
+          <input
+            type="date"
+            aria-label="Diary date"
+            value={selectedDate}
+            onChange={(e) => {
+              if (e.target.value) setSelectedDate(e.target.value);
+            }}
+            className="border border-gray-200 rounded-lg px-3 py-2 text-sm text-[#2b2b2b] outline-none focus:border-[#00a97f]"
+          />
+          <button
+            type="button"
+            aria-label="Next day"
+            onClick={() => setSelectedDate(shiftDate(selectedDate, 1))}
+            className="border border-gray-200 rounded-lg p-2 text-[#2b2b2b] hover:bg-gray-50 transition-colors cursor-pointer"
+          >
+            <ChevronRight className="w-5 h-5" />
+          </button>
+        </div>
       </header>
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-8">
@@ -112,6 +173,7 @@ export default function NutritionMealsPage() {
       </div>
 
       <MealDiary 
+        title={diaryTitle}
         currentMealData={currentMealData}
         selectedMealType={selectedMealType}
         setSelectedMealType={setSelectedMealType}
