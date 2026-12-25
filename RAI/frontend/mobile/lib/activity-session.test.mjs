@@ -22,13 +22,13 @@ const stubs = {
     };
     export const Linking = { openURL: async (url) => globalThis.openedUrls.push(url) };
     export const Platform = { OS: 'android' };
-    export const ScrollView = 'ScrollView', Text = 'Text', View = 'View';`,
+    export const ScrollView = 'ScrollView', Text = 'Text', View = 'View';
+    export const TouchableOpacity = 'TouchableOpacity';`,
   'expo-router': `export const router = { push: (path) => globalThis.openedUrls.push(path) };`,
   'react-native-safe-area-context': `export const SafeAreaView = 'SafeAreaView';`,
   'react-native-maps': `${component('MapView')} export const Marker = 'Marker', Polyline = 'Polyline';`,
-  'lucide-react-native': `export const Activity = 'i', MapPinned = 'i', Radio = 'i', Smartphone = 'i', Footprints = 'i';`,
+  'lucide-react-native': `export const ChevronRight = 'i', Footprints = 'i', MapPinned = 'i', Smartphone = 'i';`,
   'components/cards/DashboardSectionCard': component('SectionCard'),
-  'components/cards/DashboardStatCard': component('StatCard'),
   'components/cards/RoutePreviewCard': component('RoutePreviewCard'),
   'components/ui/PrimaryButton': component('PrimaryButton'),
   'constants/theme': `export const colors = {}, layout = {};`,
@@ -196,7 +196,7 @@ async function openScreen(t, savedRoute = [], overrides = {}) {
       act(async () => {
         await Promise.all([...appStateListeners].map((listener) => listener('active')));
       }),
-    card: (title) => screen.root.findByProps({ title }).props.value,
+    links: () => screen.root.findAllByProps({ accessibilityRole: 'link' }),
     unmount: () => act(async () => screen.unmount()),
     button: (title) => screen.root.findByProps({ title }).props.onPress,
     variant: (title) => screen.root.findByProps({ title }).props.variant,
@@ -348,13 +348,13 @@ test('cancels a start, and removes its GPS watcher when that becomes ready later
     return watchPosition(callback);
   };
   await app.press('Start Activity');
-  assert.equal(app.card('Activity'), 'Starting');
+  assert.match(app.text(), /Starting workout/);
   await app.spend(3, 0);
   await app.press('Cancel Start');
-  assert.equal(app.card('Activity'), 'Idle');
+  assert.match(app.text(), /Ready to start/);
   await act(async () => ready());
   assert.equal(app.watchers.size, 0);
-  assert.equal(app.card('Activity'), 'Idle');
+  assert.match(app.text(), /Ready to start/);
   assert.equal(posts.length, 0);
   assert.equal(storage[PENDING_KEY], undefined);
 
@@ -563,21 +563,21 @@ test('does not show or save the pending workout of another user', async (t) => {
 
 test('explains denied permission, links to the permissions screen and recovers', async (t) => {
   const app = await openScreen(t, [], { permission: 'denied' });
-  assert.equal(app.card('GPS'), 'No access');
+  assert.match(app.text(), /GPS: No access/);
   await app.press('Start Activity');
   assert.match(app.text(), /Location access denied/);
   assert.doesNotMatch(app.text(), /Searching for GPS/);
-  assert.equal(app.card('Activity'), 'Idle');
+  assert.match(app.text(), /Ready to start/);
   assert.equal(app.watchers.size, 0);
   assert.equal(posts.length, 0);
   await app.press('Location Permissions');
   assert.deepEqual(openedUrls, ['/permissions']);
 
   await app.resume();
-  assert.equal(app.card('GPS'), 'No access');
+  assert.match(app.text(), /GPS: No access/);
   permission = 'granted';
   await app.resume();
-  assert.equal(app.card('GPS'), 'Signal OK');
+  assert.match(app.text(), /GPS: Signal OK/);
   assert.ok(!app.has('Location Permissions'));
   await completeWorkout(app);
   assertTotals(1100, 722, 20);
@@ -586,12 +586,12 @@ test('explains denied permission, links to the permissions screen and recovers',
 test('explains disabled location services and recovers', async (t) => {
   // iOS reports the permission as denied too while the services are off.
   const app = await openScreen(t, [], { servicesEnabled: false, permission: 'denied' });
-  assert.equal(app.card('GPS'), 'Turned off');
+  assert.match(app.text(), /GPS: Turned off/);
   permission = 'granted';
   await app.press('Start Activity');
-  assert.equal(app.card('GPS'), 'Turned off');
+  assert.match(app.text(), /GPS: Turned off/);
   assert.match(app.text(), /Location services are off/);
-  assert.equal(app.card('Activity'), 'Idle');
+  assert.match(app.text(), /Ready to start/);
   assert.ok(!app.has('Location Permissions'));
 
   servicesEnabled = true;
@@ -606,8 +606,8 @@ test('recovers from a watcher that fails to start, and times only the successful
     throw new Error('Play services error');
   };
   await app.press('Start Activity');
-  assert.equal(app.card('GPS'), 'Unavailable');
-  assert.equal(app.card('Activity'), 'Idle');
+  assert.match(app.text(), /GPS: Unavailable/);
+  assert.match(app.text(), /Ready to start/);
   assert.equal(posts.length, 0);
   assert.equal(storage[PENDING_KEY], undefined);
 
@@ -620,10 +620,10 @@ test('recovers from a watcher that fails to start, and times only the successful
   await app.press('Start Activity');
   await app.spend(5, 0);
   await act(async () => ready());
-  assert.equal(app.card('Activity'), 'Active');
-  assert.equal(app.card('GPS'), 'Searching');
+  assert.match(app.text(), /Workout in progress/);
+  assert.match(app.text(), /GPS: Searching/);
   await app.moveTo(46, 46 + STEP);
-  assert.equal(app.card('GPS'), 'Signal OK');
+  assert.match(app.text(), /GPS: Signal OK/);
   await app.spend(10, 0);
   await app.press('Finish Activity');
   assertTotals(1000, 611, 20);
@@ -643,8 +643,16 @@ test('keeps the pending workout when the start that would discard it fails', asy
 
 test('shows that GPS is searching until the first position', async (t) => {
   const app = await openScreen(t, [], { getPosition: () => new Promise(() => {}) });
-  assert.equal(app.card('GPS'), 'Searching');
+  assert.match(app.text(), /GPS: Searching/);
   assert.match(app.text(), /Searching for GPS signal/);
+});
+
+test('links once to Connected Devices and shows no technical diagnostics', async (t) => {
+  const app = await openScreen(t);
+  assert.doesNotMatch(app.text(), /MQTT|User ID|u1|Diagnostics/);
+  assert.equal(app.links().length, 1);
+  await act(async () => app.links()[0].props.onPress());
+  assert.deepEqual(openedUrls, ['/connected-devices']);
 });
 
 test('stops GPS updates when the screen is closed', async (t) => {
@@ -658,7 +666,7 @@ test('stops GPS updates when the screen is closed', async (t) => {
 test('completes the whole lifecycle without losing or repeating a workout', async (t) => {
   const app = await openScreen(t, [], { servicesEnabled: false });
   await app.press('Start Activity');
-  assert.equal(app.card('Activity'), 'Idle');
+  assert.match(app.text(), /Ready to start/);
   await app.press('AR Workout'); // a failed start does not block AR
   assert.deepEqual([openedUrls, alerts], [['gymmerar://workout'], []]);
   servicesEnabled = true;
@@ -682,7 +690,7 @@ test('completes the whole lifecycle without losing or repeating a workout', asyn
   assert.match(app.text(), /Not saved: 2026-01-05, 222 m, 10 min/);
 
   await app.restart();
-  assert.equal(app.card('Activity'), 'Idle');
+  assert.match(app.text(), /Ready to start/);
   assert.equal(app.watchers.size, 0);
   globalThis.http = backend;
   await app.press('Retry');
@@ -696,7 +704,7 @@ test('completes the whole lifecycle without losing or repeating a workout', asyn
   assert.equal(posts.length, 2);
 
   await app.reopen();
-  assert.equal(app.card('Activity'), 'Idle');
+  assert.match(app.text(), /Ready to start/);
   assert.equal(app.watchers.size, 0);
   assert.match(app.text(), /1150 steps today/);
   assert.ok(!app.has('Retry'));

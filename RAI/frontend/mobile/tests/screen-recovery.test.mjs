@@ -8,7 +8,7 @@ import ts from 'typescript';
 // Runs the real screens and lib functions. Only the native modules and the network are replaced.
 const root = new URL('../', import.meta.url);
 const icons = ['ArrowLeft', 'Bell', 'Dumbbell', 'MapPin', 'Smartphone', 'Target', 'User'];
-const deviceIcons = ['Watch', 'Headphones', 'HelpCircle'];
+const deviceIcons = ['Watch', 'Headphones', 'HelpCircle', 'Radio'];
 const stubs = {
   'react-native': `
     export const View = 'View', Text = 'Text', TextInput = 'TextInput', ScrollView = 'ScrollView';
@@ -44,7 +44,16 @@ const stubs = {
   'lib/devices': `
     export const registerCurrentPhone = async () => {};
     export const heartbeatCurrentPhone = async () => {};
-    export const getConnectedDevices = async () => app.respond('get', '/devices');`,
+    export const getConnectedDevices = async () => app.respond('get', '/devices');
+    export const getActiveDeviceCount = async () => app.respond('get', '/active-count');`,
+  'paho-mqtt': `
+    class Client {
+      constructor() { app.mqttClients.push(this); }
+      isConnected() { return !!this.connected; }
+      connect(options) { this.options = options; }
+      disconnect() { this.connected = false; }
+    }
+    export default { Client, Message: class {} };`,
 };
 
 registerHooks({
@@ -74,6 +83,7 @@ registerHooks({
 });
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true;
+process.env.EXPO_PUBLIC_MQTT_BROKER_URL = 'broker.test';
 globalThis.IS_REACT_NATIVE_TEST_ENVIRONMENT = true; // hides the renderer's deprecation notice
 Object.assign(globalThis, { require: () => 0 }); // images, without changing the global types
 
@@ -100,6 +110,7 @@ const DATA = {
   '/users/me/nutrition-target': TARGETS,
   '/auth/me': { username: 'ana', email: 'ana@example.com', profile_completed: true },
   '/devices': [],
+  '/active-count': 2,
 };
 
 const OFFLINE = Object.assign(new Error('Network Error'), { isAxiosError: true });
@@ -114,6 +125,7 @@ let screen;
 beforeEach(() => {
   app = globalThis.app = {
     alerts: [],
+    mqttClients: [],
     requests: [],
     routes: [],
     token: 'secret-token',
@@ -189,8 +201,8 @@ for (const [name, file, title, hasBack, isLoaded] of screens) {
   test(`${name}: loading, error, retry and success`, async () => {
     const component = await load(file);
     const respond = app.respond;
-    let release;
-    app.respond = () => new Promise((_, reject) => (release = () => reject(OFFLINE)));
+    const pending = [];
+    app.respond = () => new Promise((_, reject) => pending.push(reject));
     await open(component);
     assert.equal(screen.root.findAllByType('ActivityIndicator').length, 1);
     assert.equal(backButtons().length, hasBack ? 1 : 0);
@@ -198,7 +210,7 @@ for (const [name, file, title, hasBack, isLoaded] of screens) {
     app.respond = async () => {
       throw OFFLINE;
     };
-    await act(async () => release());
+    await act(async () => pending.forEach((reject) => reject(OFFLINE)));
     assert.ok(shows(title));
     assert.ok(shows('Check your internet connection'));
     assert.equal(isLoaded(), false);
@@ -232,6 +244,63 @@ test('Profile: keeps the menu and Log out when the user cannot be loaded', async
   app.error = null;
   await press('Try again');
   assert.ok(shows('ana@example.com') && shows('Profile completed.'));
+});
+
+test('Devices: follows the existing MQTT connection without opening another', async (t) => {
+  t.mock.method(console, 'log', () => {});
+  t.mock.method(console, 'error', () => {});
+  const mqtt = await import(new URL('lib/mqtt.ts', root));
+  const connect = () =>
+    act(async () => {
+      mqtt.disconnectMqtt();
+      mqtt.connectMqtt('user', 'phone', () => {});
+    });
+  const succeed = () =>
+    act(async () => {
+      const client = app.mqttClients.at(-1);
+      client.connected = true;
+      client.options.onSuccess();
+    });
+
+  await open(await load('app/connected-devices.tsx'));
+  assert.ok(shows('MQTTOffline'));
+  assert.ok(shows('Live devices2'));
+  assert.equal(app.mqttClients.length, 0);
+
+  await connect();
+  assert.ok(shows('MQTTOffline'));
+  await succeed();
+  assert.ok(shows('MQTTOnline'));
+
+  await act(async () => {
+    const [client] = app.mqttClients;
+    client.connected = false;
+    client.onConnectionLost({ errorCode: 8, errorMessage: 'lost' });
+  });
+  assert.ok(shows('MQTTOffline'));
+
+  await connect();
+  await succeed();
+  assert.ok(shows('MQTTOnline'));
+  await connect(); // the app returned from the background
+  assert.ok(shows('MQTTOffline'));
+  await succeed();
+
+  await act(async () => screen.unmount());
+  assert.equal(mqtt.isMqttConnected(), true); // leaving the screen keeps the connection
+  assert.equal(app.mqttClients.length, 3);
+  mqtt.disconnectMqtt();
+});
+
+test('Devices: shows the device list when only the live count fails', async () => {
+  const { respond } = app;
+  app.respond = async (method, url) => {
+    if (url === '/active-count') throw OFFLINE;
+    return respond.call(app, method, url);
+  };
+  await open(await load('app/connected-devices.tsx'));
+  assert.ok(shows('Live devices--'));
+  assert.ok(shows('There are currently no active devices.'));
 });
 
 test('Nutrition targets: a user without targets is sent to the profile form', async () => {

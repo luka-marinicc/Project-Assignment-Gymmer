@@ -23,8 +23,6 @@ Notifications.setNotificationHandler({
 
 export default function AppLayout() {
   const [data, setData] = useState({
-    mqttConnected: false,
-    activeDevicesCount: 0,
     userId: 'Loading...',
     deviceId: '',
     notifications: { nutrition: true, activity: false },
@@ -36,24 +34,14 @@ export default function AppLayout() {
 
   const initMqtt = async (userId: string) => {
     disconnectMqtt();
-    connectMqtt(
-      userId,
-      deviceId,
-      () => {
-        setData((prev) => ({ ...prev, mqttConnected: true }));
-        sendHeartbeat(userId, deviceId);
-        if (heartbeatInterval.current) clearInterval(heartbeatInterval.current);
-        heartbeatInterval.current = setInterval(() => sendHeartbeat(userId, deviceId), 15000);
-      },
-      () => {
-        setData((prev) => ({ ...prev, mqttConnected: false }));
-      }
-    );
+    connectMqtt(userId, deviceId, () => {
+      sendHeartbeat(userId, deviceId);
+      if (heartbeatInterval.current) clearInterval(heartbeatInterval.current);
+      heartbeatInterval.current = setInterval(() => sendHeartbeat(userId, deviceId), 15000);
+    });
   };
 
   useEffect(() => {
-    let countInterval: NodeJS.Timeout;
-
     const startAppLogic = async () => {
       const saved = await AsyncStorage.getItem('notif_settings');
       if (saved) setData((prev) => ({ ...prev, notifications: JSON.parse(saved).isEnabled }));
@@ -66,24 +54,6 @@ export default function AppLayout() {
       setData((prev) => ({ ...prev, userId: currentUserId, deviceId }));
 
       await initMqtt(currentUserId);
-
-      const fetchCount = async () => {
-        try {
-          const res = await fetch(
-            `${process.env.EXPO_PUBLIC_API_URL}/api/users/me/devices/active-count`,
-            { headers: { Authorization: `Bearer ${token}` } }
-          );
-          if (res.ok) {
-            const json = await res.json();
-            setData((prev) => ({ ...prev, activeDevicesCount: json.count ?? 0 }));
-          }
-        } catch (e) {
-          console.warn('API Error');
-        }
-      };
-
-      fetchCount();
-      countInterval = setInterval(fetchCount, 15000);
     };
 
     const subscription = AppState.addEventListener(
@@ -104,7 +74,6 @@ export default function AppLayout() {
     return () => {
       subscription.remove();
       if (heartbeatInterval.current) clearInterval(heartbeatInterval.current);
-      if (countInterval) clearInterval(countInterval);
       disconnectMqtt();
     };
   }, []);

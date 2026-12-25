@@ -1,14 +1,21 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useSyncExternalStore } from 'react';
 import { View, Text, ScrollView, ActivityIndicator } from 'react-native';
 import { router } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { Smartphone, Watch, Headphones, HelpCircle } from 'lucide-react-native';
+import { Smartphone, Watch, Headphones, HelpCircle, Radio } from 'lucide-react-native';
 
+import DashboardStatCard from 'components/cards/DashboardStatCard';
 import ScreenHeader from 'components/ui/ScreenHeader';
 import ScreenMessage from 'components/ui/ScreenMessage';
 import { getErrorMessage, getErrorStatus } from 'utils/errors';
 import { getAuthToken } from 'lib/auth';
-import { getConnectedDevices, heartbeatCurrentPhone, registerCurrentPhone } from 'lib/devices';
+import {
+  getActiveDeviceCount,
+  getConnectedDevices,
+  heartbeatCurrentPhone,
+  registerCurrentPhone,
+} from 'lib/devices';
+import { isMqttConnected, subscribeToMqttStatus } from 'lib/mqtt';
 
 const HEARTBEAT_INTERVAL_MS = 30000;
 
@@ -71,6 +78,8 @@ function DeviceCard({ device }: { device: any }) {
 
 export default function ConnectedDevicesScreen() {
   const [devices, setDevices] = useState<any[]>([]);
+  const [liveCount, setLiveCount] = useState<number | null>(null);
+  const mqttConnected = useSyncExternalStore(subscribeToMqttStatus, isMqttConnected);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [attempt, setAttempt] = useState(0);
@@ -80,8 +89,13 @@ export default function ConnectedDevicesScreen() {
     let isMounted = true;
 
     async function refreshDevices(token: string) {
-      const data = await getConnectedDevices(token);
+      const [data, count] = await Promise.all([
+        getConnectedDevices(token),
+        // The device list is still useful without the count.
+        getActiveDeviceCount(token).catch(() => null),
+      ]);
       if (isMounted) {
+        setLiveCount(count);
         setDevices(Array.isArray(data) ? data : []);
       }
     }
@@ -130,7 +144,22 @@ export default function ConnectedDevicesScreen() {
 
   return (
     <SafeAreaView className="flex-1 bg-background">
-      <ScreenHeader title="Devices" />
+      <ScreenHeader title="Connected Devices" />
+
+      <View className="flex-row gap-4 px-6 pb-2 pt-4">
+        <DashboardStatCard
+          title="MQTT"
+          value={mqttConnected ? 'Online' : 'Offline'}
+          description="Live connection"
+          icon={<Radio size={20} color={mqttConnected ? '#00a97f' : '#ef4444'} />}
+        />
+        <DashboardStatCard
+          title="Live devices"
+          value={liveCount === null ? '--' : `${liveCount}`}
+          description="Sending heartbeats"
+          icon={<Smartphone size={20} color="#00a97f" />}
+        />
+      </View>
 
       {loading ? (
         <View className="flex-1 items-center justify-center">

@@ -6,6 +6,19 @@ const MQTT_PORT = parseInt(process.env.EXPO_PUBLIC_MQTT_PORT || '8083');
 
 let client: any = null;
 
+const statusListeners = new Set<() => void>();
+const notifyStatusListeners = () => statusListeners.forEach((listener) => listener());
+
+export const isMqttConnected = (): boolean => client?.isConnected() ?? false;
+
+/** Reports changes of the existing connection. It neither opens nor closes one. */
+export const subscribeToMqttStatus = (listener: () => void) => {
+  statusListeners.add(listener);
+  return () => {
+    statusListeners.delete(listener);
+  };
+};
+
 const getHeartbeatTopic = (userId: string, deviceId: string) =>
   `gymmer/live/${userId}/${deviceId}/heartbeat`;
 
@@ -84,8 +97,7 @@ const buildStatusPayload = (
 export const connectMqtt = (
   userId: string,
   deviceId: string,
-  onConnectCallback: () => void,
-  onMessageCallback: (message: any) => void
+  onConnectCallback: () => void
 ) => {
   if (!MQTT_BROKER_URL) {
     console.error('NAPAKA: EXPO_PUBLIC_MQTT_BROKER_URL ni nastavljen v .env!');
@@ -108,16 +120,14 @@ export const connectMqtt = (
     if (responseObject.errorCode !== 0) {
       console.error('MQTT Connection Lost:', responseObject.errorMessage);
     }
-  };
-
-  client.onMessageArrived = (message: any) => {
-    onMessageCallback(message);
+    notifyStatusListeners();
   };
 
   client.connect({
     onSuccess: () => {
       console.log(`Povezan na lokalni broker: ${MQTT_BROKER_URL}:${MQTT_PORT}`);
       onConnectCallback();
+      notifyStatusListeners();
     },
     onFailure: (e: any) => {
       console.error('MQTT Connection failed:', e.errorMessage);
@@ -172,5 +182,6 @@ export const disconnectMqtt = () => {
   if (client && client.isConnected()) {
     client.disconnect();
     client = null;
+    notifyStatusListeners();
   }
 };

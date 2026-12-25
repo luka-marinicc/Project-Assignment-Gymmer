@@ -1,12 +1,20 @@
-import { Activity, MapPinned, Radio, Smartphone, Footprints } from 'lucide-react-native';
-import { Alert, AppState, Linking, Platform, ScrollView, Text, View } from 'react-native';
+import { ChevronRight, Footprints, MapPinned, Smartphone } from 'lucide-react-native';
+import {
+  Alert,
+  AppState,
+  Linking,
+  Platform,
+  ScrollView,
+  Text,
+  TouchableOpacity,
+  View,
+} from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import MapView, { Marker, Polyline } from 'react-native-maps';
 import { router } from 'expo-router';
 import { useState, useEffect, useRef, useCallback, type RefObject } from 'react';
 
 import DashboardSectionCard from 'components/cards/DashboardSectionCard';
-import DashboardStatCard from 'components/cards/DashboardStatCard';
 import RoutePreviewCard from 'components/cards/RoutePreviewCard';
 import PrimaryButton from 'components/ui/PrimaryButton';
 import { colors, layout } from 'constants/theme';
@@ -122,7 +130,7 @@ function alertActivityInProgress() {
 }
 
 export default function ActivityScreen() {
-  const { mqttConnected, activeDevicesCount, userId, deviceId } = useGlobalData();
+  const { userId, deviceId } = useGlobalData();
 
   const rawLocalSteps = useStepCounter();
 
@@ -556,49 +564,15 @@ export default function ActivityScreen() {
           )}
         </View>
 
-        <Text className="mb-4 text-xl font-bold text-text">Diagnostics</Text>
-        <View className="mb-4 flex-row gap-4">
-          <DashboardStatCard
-            title="Activity"
-            value={isTracking ? 'Active' : isStarting ? 'Starting' : 'Idle'}
-            description={
-              isTracking ? 'Tracking route' : isStarting ? 'Waiting for GPS' : 'No session'
-            }
-            icon={<Activity size={20} color={isTracking ? '#00a97f' : '#64748b'} />}
-          />
-          <DashboardStatCard
-            title="MQTT"
-            value={mqttConnected ? 'Online' : 'Offline'}
-            description="Broker"
-            icon={<Radio size={20} color={mqttConnected ? '#00a97f' : '#ef4444'} />}
-          />
-        </View>
-
-        <View className="mb-4 flex-row gap-4">
-          <DashboardStatCard
-            title="GPS"
-            value={gpsStatus}
-            description={hasGpsSignal ? 'Locked' : 'No signal'}
-            icon={<MapPinned size={20} color={hasGpsSignal ? '#00a97f' : '#f59e0b'} />}
-          />
-          <DashboardStatCard
-            title="Devices"
-            value={`${activeDevicesCount}`}
-            description="Active"
-            icon={<Smartphone size={20} color="#00a97f" />}
-          />
-        </View>
-
-        <DashboardSectionCard
-          title="Connected Devices"
-          subtitle="Heartbeat and device status are displayed here.">
-          <View className="rounded-2xl border border-muted bg-background p-4">
-            <Text className="mb-3 font-semibold text-text">
-              Currently active devices: {activeDevicesCount}
-            </Text>
-            <Text className="mt-3 text-xs text-textMuted">User ID: {userId}</Text>
-          </View>
-        </DashboardSectionCard>
+        <TouchableOpacity
+          activeOpacity={0.7}
+          onPress={() => router.push('/connected-devices')}
+          accessibilityRole="link"
+          className="flex-row items-center gap-3 rounded-2xl border border-muted bg-white p-4">
+          <Smartphone size={20} color={colors.accent} />
+          <Text className="flex-1 font-semibold text-text">Connected Devices</Text>
+          <ChevronRight size={20} color={colors.textMuted} />
+        </TouchableOpacity>
       </ScrollView>
     </SafeAreaView>
   );

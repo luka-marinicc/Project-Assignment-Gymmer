@@ -10,6 +10,7 @@ const root = new URL('../', import.meta.url);
 const stubs = {
   'react-native': `
     export const View = 'View', Text = 'Text', ScrollView = 'ScrollView', Pressable = 'Pressable';
+    export const TouchableOpacity = 'TouchableOpacity';
     export const Platform = { OS: 'android' };
     export const Alert = { alert: (title) => device.alerts.push(title) };
     export const Linking = { openURL: async (url) => { device.links.push(url); } };
@@ -25,7 +26,7 @@ const stubs = {
     export const Marker = 'Marker', Polyline = 'Polyline';`,
   'lucide-react-native': `
     const Icon = () => null;
-    export { Icon as Activity, Icon as MapPinned, Icon as Radio, Icon as Smartphone, Icon as Footprints };`,
+    export { Icon as ChevronRight, Icon as Footprints, Icon as MapPinned, Icon as Smartphone };`,
   'expo-router': `export const router = { push() {} };`,
   'expo-document-picker': `export const getDocumentAsync = async () => device.picked;`,
   'expo-file-system': `
@@ -66,7 +67,7 @@ const stubs = {
   './auth': `export const getAuthToken = async () => 'secret-token';`,
   './_layout': `
     export const useGlobalData = () =>
-      ({ mqttConnected: true, activeDevicesCount: 1, userId: 'user', deviceId: 'phone' });`,
+      ({ userId: 'user', deviceId: 'phone' });`,
 };
 
 registerHooks({

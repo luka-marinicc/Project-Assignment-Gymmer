@@ -34,6 +34,17 @@ export async function getConnectedDevices(token: string) {
   return response.data;
 }
 
+/** Devices whose MQTT heartbeat recently reached the server. */
+export async function getActiveDeviceCount(token: string): Promise<number> {
+  const response = await api.get('/api/users/me/devices/active-count', {
+    headers: {
+      Authorization: `Bearer ${token}`,
+    },
+  });
+
+  return response.data.count ?? 0;
+}
+
 export async function registerCurrentPhone(token: string) {
   const response = await api.post('/api/users/me/devices', getCurrentPhonePayload(), {
     headers: {
