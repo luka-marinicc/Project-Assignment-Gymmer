@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import * as Location from 'expo-location';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { sendLocationUpdate } from './mqtt';
@@ -13,6 +13,8 @@ export function useLocationTracker(userId: string | null | undefined, deviceId?:
   } | null>(null);
   const [route, setRoute] = useState<{ latitude: number; longitude: number }[]>([]);
   const [subscription, setSubscription] = useState<Location.LocationSubscription | null>(null);
+  // Changes on every start and stop, so that late GPS results cannot reach another workout.
+  const sessionId = useRef(0);
 
   useEffect(() => {
     async function loadSavedRoute() {
@@ -56,6 +58,7 @@ export function useLocationTracker(userId: string | null | undefined, deviceId?:
     }
 
     const ROUTE_KEY = `@gymmer_route_coords_${userId}`;
+    const session = ++sessionId.current;
     const { status } = await Location.requestForegroundPermissionsAsync();
 
     if (status !== 'granted') {
@@ -63,6 +66,9 @@ export function useLocationTracker(userId: string | null | undefined, deviceId?:
       return;
     }
 
+    if (session !== sessionId.current) return;
+
+    setRoute([]);
     setIsTracking(true);
 
     const sub = await Location.watchPositionAsync(
@@ -72,6 +78,8 @@ export function useLocationTracker(userId: string | null | undefined, deviceId?:
         distanceInterval: 2,
       },
       (newLocation) => {
+        if (session !== sessionId.current) return;
+
         const coords = {
           latitude: newLocation.coords.latitude,
           longitude: newLocation.coords.longitude,
@@ -97,10 +105,16 @@ export function useLocationTracker(userId: string | null | undefined, deviceId?:
       }
     );
 
+    if (session !== sessionId.current) {
+      sub.remove();
+      return;
+    }
+
     setSubscription(sub);
   }
 
   function stopTracking() {
+    sessionId.current++;
     if (subscription) {
       subscription.remove();
       setSubscription(null);
