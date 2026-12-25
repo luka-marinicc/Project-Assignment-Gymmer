@@ -23,7 +23,7 @@ export const colors = {
 
   warning: '#f59e0b',
   warningSoft: '#fff7ed',
-  warningText: '#b45309',
+  warningText: '#a84d08',
 } as const;
 
 export const spacing = {

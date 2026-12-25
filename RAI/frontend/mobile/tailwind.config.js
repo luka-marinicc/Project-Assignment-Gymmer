@@ -27,7 +27,7 @@ module.exports = {
         successSoft: '#e6f7f2',
         warning: '#f59e0b',
         warningSoft: '#fff7ed',
-        warningText: '#b45309',
+        warningText: '#a84d08',
       },
     },
   },

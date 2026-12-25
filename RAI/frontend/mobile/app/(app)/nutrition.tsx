@@ -9,6 +9,7 @@ import { getAuthToken } from 'lib/auth';
 import { getDashboard, getWeeklyNutritionDashboard } from 'lib/dashboard';
 import { DashboardResponse, WeeklyNutritionDashboardResponse } from 'types/dashboard';
 import { router, useFocusEffect } from 'expo-router';
+import { getTargetStatusColors } from 'utils/nutrition';
 import { prepareWeeklyTrendDisplay } from 'utils/weekly-trends';
 import { isAxiosError } from 'axios';
 
@@ -108,15 +109,23 @@ export default function NutritionScreen() {
           <DashboardStatCard
             title="Calories"
             value={`${dashboard.summary.total_calories}`}
-            description={targets ? `/ ${targets.calorie_target} kcal` : 'no target'}
-            percent={dashboard.progress?.calories_percent ?? 0}
+            description={targets?.calorie_target ? `/ ${targets.calorie_target} kcal` : undefined}
+            target={{
+              percent: dashboard.progress?.calories_percent ?? null,
+              remaining: dashboard.remaining?.calories ?? null,
+              unit: ' kcal',
+            }}
           />
 
           <DashboardStatCard
             title="Protein"
             value={`${dashboard.summary.total_protein_g}g`}
-            description={targets ? `/ ${targets.protein_target_g}g` : 'no target'}
-            percent={dashboard.progress?.protein_percent ?? 0}
+            description={targets?.protein_target_g ? `/ ${targets.protein_target_g}g` : undefined}
+            target={{
+              percent: dashboard.progress?.protein_percent ?? null,
+              remaining: dashboard.remaining?.protein_g ?? null,
+              unit: 'g',
+            }}
           />
         </View>
 
@@ -124,15 +133,23 @@ export default function NutritionScreen() {
           <DashboardStatCard
             title="Carbs"
             value={`${dashboard.summary.total_carbs_g}g`}
-            description={targets ? `/ ${targets.carbs_target_g}g` : 'no target'}
-            percent={dashboard.progress?.carbs_percent ?? 0}
+            description={targets?.carbs_target_g ? `/ ${targets.carbs_target_g}g` : undefined}
+            target={{
+              percent: dashboard.progress?.carbs_percent ?? null,
+              remaining: dashboard.remaining?.carbs_g ?? null,
+              unit: 'g',
+            }}
           />
 
           <DashboardStatCard
             title="Fats"
             value={`${dashboard.summary.total_fat_g}g`}
-            description={targets ? `/ ${targets.fat_target_g}g` : 'no target'}
-            percent={dashboard.progress?.fat_percent ?? 0}
+            description={targets?.fat_target_g ? `/ ${targets.fat_target_g}g` : undefined}
+            target={{
+              percent: dashboard.progress?.fat_percent ?? null,
+              remaining: dashboard.remaining?.fat_g ?? null,
+              unit: 'g',
+            }}
           />
         </View>
 
@@ -196,12 +213,16 @@ export default function NutritionScreen() {
                   <Text className="text-sm font-semibold text-accentText">Weekly adherence</Text>
 
                   <Text className="mt-2 text-4xl font-bold text-text">
-                    {weeklyTrendDisplay.summary.overallAdherencePercent}%
+                    {weeklyTrendDisplay.summary.overallAdherencePercent === null
+                      ? 'No target set'
+                      : `${weeklyTrendDisplay.summary.overallAdherencePercent}%`}
                   </Text>
 
-                  <Text className="mt-2 text-sm text-textMuted">
-                    {weeklyTrendDisplay.summary.targetHitDays} / 7 days near target
-                  </Text>
+                  {weeklyTrendDisplay.summary.overallAdherencePercent !== null ? (
+                    <Text className="mt-2 text-sm text-textMuted">
+                      {weeklyTrendDisplay.summary.targetHitDays} / 7 days on calorie target
+                    </Text>
+                  ) : null}
 
                   <View className="mt-4 flex-row gap-4">
                     <Text className="text-sm text-textMuted">
@@ -220,16 +241,19 @@ export default function NutritionScreen() {
                     <View className="mb-3 flex-row items-center justify-between">
                       <Text className="w-10 font-semibold text-text">{day.shortLabel}</Text>
 
-                      <Text className="text-sm font-semibold text-accentText">
-                        {day.adherencePercent}%
+                      <Text
+                        className="text-sm font-semibold"
+                        style={{ color: getTargetStatusColors(day.caloriesPercent).textColor }}>
+                        {day.statusText}
                       </Text>
                     </View>
 
                     <View className="h-3 overflow-hidden rounded-full bg-muted/30">
                       <View
-                        className="h-3 rounded-full bg-accent"
+                        className="h-3 rounded-full"
                         style={{
-                          width: `${day.adherencePercent}%`,
+                          width: `${Math.min(day.caloriesPercent ?? 0, 100)}%`,
+                          backgroundColor: getTargetStatusColors(day.caloriesPercent).textColor,
                         }}
                       />
                     </View>

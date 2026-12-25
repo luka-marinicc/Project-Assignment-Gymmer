@@ -39,6 +39,7 @@ const pairs = [
   ['textMuted', 'dangerSoft', colors.dangerSoft],
   ['accentText', 'successSoft', colors.successSoft],
   ['warningText', 'warningSoft', colors.warningSoft],
+  ['warningText', 'background', colors.background],
   ['dangerText', 'dangerSoft', colors.dangerSoft],
   ['muted', 'card', colors.card],
   ['muted', 'sidebar', colors.sidebar],
