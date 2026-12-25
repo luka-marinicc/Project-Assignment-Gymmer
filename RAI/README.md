@@ -144,7 +144,8 @@ On the **Activity** screen:
 4. **Start as activity** (Android) sends the file to GymmerAR. During a mobile activity it is
    blocked, the same as **AR Workout**.
 
-**GymmerAR does not receive routes yet.** The app usually asks the user to install or update it.
+GymmerAR receives the route but does not use it in a workout yet. If GymmerAR is missing or too old,
+the app usually asks the user to install or update it.
 The [handoff contract](../RGA/GymmerAR/README.md#imported-route-handoff) describes the intent.
 **AR Workout** still opens a free workout.
 
@@ -207,8 +208,8 @@ native modules, the network and the login. CI does not run these tests yet.
 - Map preview: fit, markers, zoom, and panning inside the scrolling screen.
 - Speed with a file close to 5 MiB.
 - **Start as activity** without GymmerAR and with a version that has no receiver.
-- After the Unity receiver exists: cold start, GymmerAR already running, and a second route after
-  returning to the mobile app.
+- **Start as activity** with a current GymmerAR: cold start, GymmerAR already running, and a second
+  route after returning to the mobile app.
 - Maps in a build with its own Google Maps key.
 
 ---

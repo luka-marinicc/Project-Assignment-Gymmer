@@ -16,6 +16,12 @@
                 <category android:name="android.intent.category.BROWSABLE" />
                 <data android:scheme="gymmerar" android:host="workout" />
             </intent-filter>
+            <!-- A GPX route from the Gymmer mobile app, read by RouteReceiver. See README.md. -->
+            <intent-filter>
+                <action android:name="com.gymmer.gymmerar.action.START_ROUTE" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="application/gpx+xml" />
+            </intent-filter>
             <meta-data android:name="unityplayer.UnityActivity" android:value="true" />
             <meta-data android:name="android.app.lib_name" android:value="game" />
         </activity>

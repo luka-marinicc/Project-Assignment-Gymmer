@@ -47,7 +47,7 @@ The Vuforia SDK archive is not stored in Git. Install it once before opening the
 | `Scripts/Auth` | Login, session, backend URL, and `ApiClient` for all requests. Shared by all scenes |
 | `Scripts/GPS` | GPS, distance, time, pace, partner calculation (`VirtualPartner`) and `WorkoutSave` |
 | `Scripts/AR` | Partner placement, movement and animation (`PartnerWorkout`), and its UI (`PartnerHud`) |
-| `Scripts/Route` | GPX route parsing (`GpxParser`), route distance, position and direction (`RouteGeometry`), user progress along the route (`RouteProgress`), and a route workout with a virtual partner (`RouteWorkout`). Needs no Unity scene, GPS or AR |
+| `Scripts/Route` | GPX route parsing (`GpxParser`), route distance, position and direction (`RouteGeometry`), user progress along the route (`RouteProgress`), and a route workout with a virtual partner (`RouteWorkout`). These need no Unity scene, GPS or AR. `RouteReceiver` receives a route from the mobile app and `SelectedRoute` keeps it |
 | `Scripts/*/Editor` | Edit Mode tests |
 | `UI` | UI Toolkit layouts and styles |
 | `Settings/ApiConfig.asset` | Backend URLs |
@@ -176,7 +176,8 @@ adb shell am start -W -a android.intent.action.VIEW -d gymmerar://workout
 
 ### Imported route handoff
 
-**Status:** the mobile app sends this intent. GymmerAR does not receive it yet.
+**Status:** GymmerAR receives, validates and keeps the route. The Partner scene does not use it yet,
+so a workout still runs without the route.
 
 **Start as activity** on an imported route in the mobile app sends an explicit Android intent.
 `gymmerar://workout` stays the link for free workouts and still carries no data.
@@ -194,26 +195,31 @@ The file is the original GPX file, which the mobile app validated with the same 
 `GpxParser`. It stays in the private cache of the mobile app. The URI is opaque: its authority
 differs between Expo Go and a standalone build, so do not check or parse it.
 
-The receiver must:
+How GymmerAR receives it:
 
-1. Add this intent filter to `UnityPlayerGameActivity`, next to the existing ones. Without it,
-   Android 13 and later do not deliver the intent and the mobile app asks for a GymmerAR update.
+- The intent filter in `Assets/Plugins/Android/AndroidManifest.xml` accepts the action and MIME type.
+  Without it, Android 13 and later do not deliver the intent.
+- `RouteReceiver` checks the intent when the app starts and each time it returns to the foreground.
+  The activity is `singleTask`, so a running app gets the new intent there. Each intent is used once.
+- `RouteIntent.java` accepts only `content://` and reads the file at once, because the permission is
+  temporary. It stops after 5 MiB. Any app can send this intent, so `GpxParser` validates the file.
+- `SelectedRoute` keeps the GPX file in memory through login and scene changes, until the app closes.
+  A new route replaces it, and opening `gymmerar://workout` clears it.
+- During an active workout, a new route is not read and nothing changes.
+- A short Android message shows the result. After an error, the previous route stays selected.
 
-   ```xml
-   <intent-filter>
-       <action android:name="com.gymmer.gymmerar.action.START_ROUTE" />
-       <category android:name="android.intent.category.DEFAULT" />
-       <data android:mimeType="application/gpx+xml" />
-   </intent-filter>
-   ```
+To simulate a route in the editor, enter Play Mode and choose
+`Gymmer > Simulate Received GPX Route...`. The Console shows the message. This skips only the Android
+intent and file access. `RAI/frontend/mobile/tests/lake-loop.gpx` is a sample route.
 
-2. Read the intent on a cold start and in `onNewIntent`: the activity is `singleTask`, so a
-   running app gets the route there. Handle each intent once.
-3. Open the URI with `ContentResolver.openInputStream` and read it at once. The permission is
-   read-only, temporary and not persistable, and the mobile app may delete the file later.
-4. Treat the file as untrusted, because any app can send this intent: accept only `content://`,
-   stop reading after 5 MiB and validate with `GpxParser`.
-5. Show an error if the file cannot be read. Do not replace a workout that is in progress.
+To test the intent filter on a phone without the mobile app:
+
+```powershell
+adb shell am start -W -n com.gymmer.gymmerar/com.unity3d.player.UnityPlayerGameActivity `
+    -a com.gymmer.gymmerar.action.START_ROUTE -t application/gpx+xml -d content://missing/route.gpx
+```
+
+GymmerAR must open and show "Route not received. The file cannot be used."
 
 The user logs in to GymmerAR separately, as for a free workout.
 
@@ -261,6 +267,9 @@ The mobile app ran in Expo Go for these tests.
 
 **Pending, not tested**
 
+- Imported route from the mobile app on a phone: cold start, GymmerAR already running, before and after
+  login, a second route, and during an active workout. Also after reopening GymmerAR from recent apps.
+- Unreadable route file and a file close to 5 MiB on a phone.
 - Physical 400 m test: walk or run a measured 400 m outdoors and compare distance, time and pace.
   The simulated route does not prove real GPS accuracy.
 - Partner movement during a real workout on the phone.
