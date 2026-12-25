@@ -168,6 +168,24 @@ npx expo run:android
 
 Git ignores the generated `android` folder.
 
+To build an APK that also works without the Expo server, run in `frontend/mobile` (PowerShell):
+
+```powershell
+npx expo prebuild --platform android --no-install
+New-Item -ItemType Directory -Force android/app/src/main/assets
+npx expo export:embed --platform android --dev false --entry-file node_modules/expo-router/entry.js `
+    --bundle-output android/app/src/main/assets/index.android.bundle --assets-dest android/app/src/main/res
+cd android
+./gradlew.bat :app:assembleDebug -PreactNativeArchitectures=arm64-v8a
+```
+
+The APK is `android/app/build/outputs/apk/debug/app-debug.apk`. Set `.env` first, because its values are
+stored in the APK. The `EXPO_PUBLIC_MQTT_PORT` must be `9001`, the port of the broker in `NPO`.
+
+**Windows path limit:** the native build stops with `ninja: error: Stat(...): Filename longer than 260
+characters` when the path of `frontend/mobile` is too long. 69 characters failed and 36 worked. Build from a
+clone in a short folder, such as `C:\gymmer`.
+
 ### Google Maps key
 
 Expo Go has its own key. Every other Android build needs one for the Live Route map and the route
@@ -202,15 +220,8 @@ The tests need Node 22.18 or later, but no phone or backend. `tests/route-workfl
 the real Activity screen with one GPX route, from import to the Android intent. It replaces the
 native modules, the network and the login. CI does not run these tests yet.
 
-**Pending on a physical Android phone**
-
-- Pick a GPX file from local storage and from a cloud provider.
-- Map preview: fit, markers, zoom, and panning inside the scrolling screen.
-- Speed with a file close to 5 MiB.
-- **Start as activity** without GymmerAR and with a version that has no receiver.
-- **Start as activity** with a current GymmerAR: cold start, GymmerAR already running, and a second
-  route after returning to the mobile app.
-- Maps in a build with its own Google Maps key.
+Installation on a phone and the open physical checks are in the
+[GymmerAR README](../RGA/GymmerAR/README.md#test-the-gpx-workflow-on-a-phone).
 
 ---
 

@@ -225,6 +225,56 @@ data, so the user logs in to GymmerAR separately. Test the link without the mobi
 adb shell am start -W -a android.intent.action.VIEW -d gymmerar://workout
 ```
 
+### Test the GPX workflow on a phone
+
+Both development APKs are in `RGA/GymmerAR/Builds/`, which Git ignores. Build them again after code
+changes. They need a 64-bit ARM phone.
+
+| APK | Package | Backend address |
+|---|---|---|
+| `Gymmer-dev.apk` | `com.anonymous.mobile` | From `RAI/frontend/mobile/.env` at build time |
+| `GymmerAR-dev.apk` | `com.gymmer.gymmerar` | `androidBaseUrl` in `ApiConfig.asset`, by default `http://127.0.0.1:8000` |
+
+**Build**
+
+- GymmerAR: as above, with `Development Build` enabled and the name `GymmerAR-dev.apk`.
+- Gymmer: see [Android build](../../RAI/README.md#android-build) in the RAI README.
+
+The current `Gymmer-dev.apk` has a placeholder instead of a Google Maps key, so its maps should stay blank.
+Everything else can be tested. For maps, [configure a key](../../RAI/README.md#google-maps-key) and build again.
+
+**Install** from `RGA/GymmerAR`, with USB debugging on:
+
+```powershell
+adb install -r Builds/GymmerAR-dev.apk
+adb install -r Builds/Gymmer-dev.apk
+adb push ../../RAI/frontend/mobile/tests/lake-loop.gpx /sdcard/Download/
+```
+
+If Android reports `INSTALL_FAILED_UPDATE_INCOMPATIBLE`, uninstall the old app first. This deletes its
+data on the phone.
+
+**Connect the backend**
+
+1. Start the MQTT broker with `docker compose up -d` in `NPO`, and the backend with `--host 0.0.0.0`.
+2. Connect the phone to the same Wi-Fi as the computer. Gymmer uses the LAN address from its `.env`, so
+   build it again when the address changes. Allow ports 8000 and 9001 in the Windows firewall.
+3. Open `http://<computer address>:8000/docs` in the phone browser to check the connection.
+4. For GymmerAR, connect USB and run `adb reverse tcp:8000 tcp:8000`.
+
+GymmerAR needs the backend only for login and saving. Outdoors: log in with USB connected, unplug, do the
+workout, and **do not close the app**. Then connect USB, run `adb reverse` again and tap **Save workout**.
+
+**Test**
+
+1. In Gymmer, import `lake-loop.gpx` on the Activity screen and tap **Start as activity**.
+2. GymmerAR shows `Route received: 4.58 km`. Log in, enter a pace and start.
+3. Go to the route start and calibrate as in [Geographical placement](#geographical-placement).
+
+`lake-loop.gpx` is generated and does not follow a real path. For an outdoor test, record or draw a short
+GPX route at a safe place near you. The complete list of open checks is in
+[Verification results](#verification-results).
+
 ### Imported route handoff
 
 **Status:** GymmerAR receives, validates and keeps the route, and the Partner scene uses it. See
@@ -293,13 +343,16 @@ The tests need no phone, GPS or backend.
 
 ## Verification results
 
-All results are from 2026-12-24.
+Results are from 2026-12-24, and those of the GPX workflow from 2026-12-25.
 
 **Automated and simulated**
 
 | Check | Result |
 |---|---|
-| Edit Mode tests at `c80b538` | 54 of 54 passed |
+| Edit Mode tests at `dec98d9` | 168 of 168 passed |
+| Mobile tests at `dec98d9` (`npm test`) | 16 of 16 passed |
+| Android intent in both development APKs: action, MIME type, package and activity | Match |
+| GPX workflow in the editor with simulated GPS and AR tracking: receive, login, calibrate, finish, save | Passed |
 | Simulated 400 m route (generated GPS fixes, part of the Edit Mode tests) | Passed |
 | Login and saving a simulated 200 m, 2:30 workout to a local backend, from the editor | Passed: 1000.5 m became 1200.5 m, 12 min became 14 min, 4321 steps unchanged |
 
@@ -318,12 +371,30 @@ The mobile app ran in Expo Go for these tests.
 
 **Pending, not tested**
 
-- Route workout outdoors with real GPS: start, off route, a loop and automatic finish.
-- Route placement outdoors: calibration, partner on the real path and in corners, drift over a long route,
-  and tracking loss while running, with a covered camera and after switching apps.
-- Imported route from the mobile app on a phone: cold start, GymmerAR already running, before and after
-  login, a second route, and during an active workout. Also after reopening GymmerAR from recent apps.
-- Unreadable route file and a file close to 5 MiB on a phone.
+*GPX route, indoors*
+
+- [ ] Both development APKs start, and login works in both.
+- [ ] Import from local storage and from a cloud provider. Map preview with a real Google Maps key.
+- [ ] **Start as activity** with GymmerAR closed, already running, before login and after login.
+- [ ] A second route replaces the first. A route sent during an active workout changes nothing.
+- [ ] Reopening GymmerAR from recent apps does not receive the old route again.
+- [ ] An unreadable file shows an error. A file close to 5 MiB does not freeze the app for long.
+- [ ] **AR Workout** still opens a free workout without a route.
+- [ ] New texts and buttons fit on the screen.
+
+*GPX route, outdoors*
+
+- [ ] The distance to the route start is correct, and calibration is offered only near it.
+- [ ] The time starts with **Confirm direction**.
+- [ ] The partner stands on the real path, turns in corners and stays in place when the camera turns.
+- [ ] The partner hides when the camera is covered and returns to the right place. Time continues.
+- [ ] Leaving the route by more than 25 m shows `Off route`.
+- [ ] A loop does not finish at its start and finishes at its end.
+- [ ] AR drift over a long route, and tracking while running.
+- [ ] The saved distance and time are correct in Gymmer.
+
+*Other*
+
 - Physical 400 m test: walk or run a measured 400 m outdoors and compare distance, time and pace.
   The simulated route does not prove real GPS accuracy.
 - Partner movement during a real workout on the phone.
