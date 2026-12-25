@@ -1,5 +1,5 @@
 import { createContext, useContext, useEffect, useRef, useState } from 'react';
-import { Platform, AppState, AppStateStatus } from 'react-native';
+import { AppState, AppStateStatus } from 'react-native';
 import { Apple, Route, UserRound } from 'lucide-react-native';
 import { Tabs } from 'expo-router';
 import { layout } from 'constants/theme';
@@ -11,16 +11,15 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 const GlobalContext = createContext<any>(null);
 export const useGlobalData = () => useContext(GlobalContext);
 
-if (Platform.OS === 'ios') {
-  Notifications.setNotificationHandler({
-    handleNotification: async () => ({
-      shouldShowBanner: true,
-      shouldShowList: true,
-      shouldPlaySound: true,
-      shouldSetBadge: false,
-    }),
-  });
-}
+// Without a handler both platforms drop notifications that arrive while the app is open.
+Notifications.setNotificationHandler({
+  handleNotification: async () => ({
+    shouldShowBanner: true,
+    shouldShowList: true,
+    shouldPlaySound: true,
+    shouldSetBadge: false,
+  }),
+});
 
 export default function AppLayout() {
   const [data, setData] = useState({
