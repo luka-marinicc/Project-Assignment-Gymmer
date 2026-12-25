@@ -144,7 +144,7 @@ MQTT_PORT=1883
 
 def warn_loopback_endpoints(ppr=False):
     """Inside the backend container, localhost is the container itself, not this computer."""
-    for line in (PROJECT_ROOT / "RAI/backend/.env").read_text(encoding="utf-8-sig").splitlines():
+    for line in (PROJECT_ROOT / "RAI/backend/.env").read_text(encoding="utf-8-sig", errors="replace").splitlines():
         key, _, value = line.partition("=")
         key = key.removeprefix("export ").strip()
         if key in (("MQTT_BROKER_HOST",) if ppr else ("ORV_API_URL", "MQTT_BROKER_HOST")) and re.match(
@@ -245,6 +245,9 @@ def plan_services(args):
         running = running_services(cwd) & set(services)
         if running:
             print(f"Already running, will not be restarted or stopped: {', '.join(sorted(running))}")
+            print("WARNING: These containers keep the configuration they were started with, including --ppr and old "
+                  f".env values.\nTo apply the current one, first run in {PROJECT_ROOT / cwd}: "
+                  f"docker compose stop {' '.join(sorted(running))}")
             if cwd == "." and (args.build or args.ppr):
                 raise StartupError(
                     "--build and --ppr must recreate containers, but some already run.\n"
@@ -414,13 +417,17 @@ def run_services(args, started, processes):
         # --no-deps keeps Compose from recreating a dependency that already runs.
         run_cmd(["docker", "compose", *files, "up", "-d", "--no-deps", *flags, *services], cwd=cwd)
 
+    if not args.no_mobile:
+        print("\n--- Preparing RAI Mobile Frontend (Native Expo) ---")
+        # Before the checks, because it can take minutes in which a checked service could stop.
+        install_mobile_dependencies()
+
     print(f"\n--- Waiting for Docker Services (up to {READY_TIMEOUT} seconds) ---")
     wait_ready(docker_checks(args.ppr))
 
     expo = None
     if not args.no_mobile:
-        print("\n--- Preparing RAI Mobile Frontend (Native Expo) ---")
-        install_mobile_dependencies()
+        print("\n--- Starting RAI Mobile Frontend (Native Expo) ---")
         # Run by node directly: stopping an npx wrapper would leave the Expo server running.
         expo = run_cmd(["node", "node_modules/expo/bin/cli", "start", "--go", "--lan", "--port", str(args.expo_port)],
                        cwd=MOBILE_DIR, wait=False)
@@ -428,6 +435,9 @@ def run_services(args, started, processes):
         wait_ready([("Expo", "connectivity: Metro responds, app not tested",
                      lambda: probe_http(f"http://127.0.0.1:{args.expo_port}/status", "packager-status:running"),
                      "See the Expo output above.")], expo)
+
+    print("\n--- Confirming That All Services Are Still Ready ---")
+    wait_ready(docker_checks(args.ppr), expo)
 
     local_ip = get_default_ip()
     print("\n" + "=" * 60)

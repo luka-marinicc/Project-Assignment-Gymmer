@@ -4,6 +4,7 @@ import getpass
 import io
 import json
 import os
+import re
 import shutil
 import socket
 import stat
@@ -154,11 +155,12 @@ class StartProjectTest(unittest.TestCase):
         sp.run_cmd(["docker", "compose", "up", "-d"], cwd="NPO")
         self.assertEqual(self.run.call_args.kwargs["cwd"], self.root / "NPO")
 
-    def launch(self, *argv, running="", fail=(), failing_checks=(), busy=(), expo_exit=None, stop=True,
+    def launch(self, *argv, running="", fail=(), failing_checks=(), dying=(), busy=(), expo_exit=None, stop=True,
                ready_timeout=0, lock="lock 1"):
         """Run main with mocked processes and probes. Returns (exit code, service commands).
 
         fail: parts of commands that fail. failing_checks: names of checks that never pass.
+        dying: names of checks that pass only once.
         expo_exit: exit codes that successive polls of Expo return. stop: press Ctrl+C when all is ready.
         """
         self.create(*[name for name in sp.ENV_FILES if not (self.root / name).exists()])
@@ -191,9 +193,12 @@ class StartProjectTest(unittest.TestCase):
             commands.append(" ".join(cmd))
             return self.expo
 
+        passed = set()
+
         def probe(name):
-            if name in failing_checks:
+            if name in failing_checks or name in dying and name in passed:
                 raise ConnectionRefusedError("refused")
+            passed.add(name)
             return "ok"
         real_checks = sp.docker_checks
         checks = lambda ppr: [(n, m, lambda n=n: probe(n), h) for n, m, _, h in real_checks(ppr)]
@@ -249,6 +254,8 @@ class StartProjectTest(unittest.TestCase):
     def test_running_services_are_reused_and_not_stopped(self):
         self.assertEqual(self.launch("--no-mobile", running="mosquitto\norv-api\n"), (0, [
             "docker compose up -d --no-deps rai-backend rai-web", "docker compose stop rai-backend rai-web"]))
+        self.assertRegex(self.out.getvalue(), "WARNING: These containers keep the configuration .* --ppr")
+        self.assertIn("docker compose stop orv-api\n", self.out.getvalue())
         self.assertEqual(self.launch("--no-mobile", running="mosquitto orv-api rai-backend rai-web"), (0, []))
 
     def test_build_and_ppr_refuse_to_recreate_running_services(self):
@@ -273,12 +280,44 @@ class StartProjectTest(unittest.TestCase):
         self.assertNotIn(self.READY, self.out.getvalue())
 
     def test_unready_service_is_reported_and_cleaned_up(self):
-        self.assertEqual(self.launch(failing_checks=["RAI backend"]), (1, [self.UP_NPO, self.UP, *self.STOP]))
+        # The slow npm ci comes before the checks, so that their result is not outdated.
+        self.assertEqual(self.launch(failing_checks=["RAI backend"]),
+                         (1, [self.UP_NPO, self.UP, "npm ci", *self.STOP]))
         output = self.out.getvalue()
         self.assertIn("[ OK ] ORV API", output)
         self.assertIn("[FAIL] RAI backend: refused", output)
         self.assertIn("MONGO_URI", output)
         self.assertNotIn(self.READY, output)
+
+    def test_service_that_stops_during_startup_is_no_success(self):
+        for options in ([], ["--no-mobile"]):
+            with self.subTest(options=options):
+                code, commands = self.launch(*options, dying=["RAI backend"])
+                self.assertEqual((code, commands[-2:]), (1, self.STOP))
+                self.assertIn("[ OK ] RAI backend", self.out.getvalue())
+                self.assertIn("[FAIL] RAI backend", self.out.getvalue())
+                self.assertNotIn(self.READY, self.out.getvalue())
+
+    def test_docker_checks_probe_the_real_services(self):
+        with mock.patch.object(sp, "probe_http") as http, mock.patch.object(sp, "probe_mqtt") as mqtt, \
+                mock.patch.object(sp, "probe_container") as container:
+            checks = {name: probe for name, _, probe, _ in sp.docker_checks(ppr=False)}
+            for name, probe, args in (
+                ("MQTT broker", mqtt, ()),
+                ("ORV API", http, ("http://127.0.0.1:8001/openapi.json",)),
+                ("RAI backend", http, ("http://127.0.0.1:8000/health/db",)),
+                ("Web app", http, ("http://127.0.0.1:5173/",)),
+                ("Backend to ORV", container, ("rai-backend", "python", "-c", sp.BACKEND_TO_ORV)),
+                ("Backend to MQTT", container, ("rai-backend", "python", "-c", sp.BACKEND_TO_MQTT)),
+            ):
+                with self.subTest(name=name):
+                    probe.reset_mock(side_effect=True)
+                    check = checks.pop(name)
+                    check()
+                    probe.assert_called_once_with(*args)
+                    probe.side_effect = ValueError("down")
+                    self.assertRaises(ValueError, check)
+            self.assertEqual(checks, {})
 
     def test_expo_failures(self):
         everything = [self.UP_NPO, self.UP, "npm ci", self.EXPO, *self.STOP]
@@ -289,11 +328,11 @@ class StartProjectTest(unittest.TestCase):
         self.expo.terminate.assert_called_once()
 
     def test_expo_termination_after_startup(self):
-        code, commands = self.launch(expo_exit=[None, None, 7], stop=False)
+        code, commands = self.launch(expo_exit=[*[None] * 20, 7], stop=False)
         self.assertEqual((code, commands[-2:]), (1, self.STOP))
         self.assertIn("stopped unexpectedly (exit code 7)", self.out.getvalue())
         self.expo.terminate.assert_not_called()
-        code, commands = self.launch(expo_exit=[None, None, 0], stop=False)
+        code, commands = self.launch(expo_exit=[*[None] * 20, 0], stop=False)
         self.assertEqual((code, commands[-2:]), (0, self.STOP))
 
     def test_cleanup_continues_after_failures(self):
@@ -395,6 +434,10 @@ class StartProjectTest(unittest.TestCase):
                 sp.warn_loopback_endpoints()
                 self.assertEqual("ORV_API_URL" in self.out.getvalue(), warned)
                 self.assertNotIn("secret", self.out.getvalue())
+        path.write_bytes("# geslo za račun\nORV_API_URL=http://localhost:8001\n".encode("cp1250"))
+        self.out.truncate(0)
+        sp.warn_loopback_endpoints()
+        self.assertIn("ORV_API_URL", self.out.getvalue())
 
 
 class ProbeTest(unittest.TestCase):
@@ -466,6 +509,22 @@ class ProbeTest(unittest.TestCase):
         result = run(sp.BACKEND_TO_MQTT, MQTT_BROKER_HOST="missing.invalid", MQTT_PORT="1883")
         self.assertEqual(result.returncode, 1)
         self.assertIn("missing.invalid:1883", result.stderr)
+
+
+class DockerIgnoreTest(unittest.TestCase):
+    def test_images_that_copy_everything_exclude_env_files(self):
+        # Fixed depths instead of "**", which would also search node_modules.
+        dockerfiles = [path for depth in range(4) for path in REPO.glob("*/" * depth + "Dockerfile")]
+        folders = {path.parent.relative_to(REPO).as_posix() for path in dockerfiles
+                   if re.search(r"^(COPY|ADD)\s+(--\S+\s+)*\./?\s", path.read_text(encoding="utf-8"), re.M | re.I)}
+        self.assertLessEqual({"ORV", "RAI/backend", "RAI/frontend/web"}, folders)
+        for folder in folders:
+            with self.subTest(folder=folder):
+                ignore = REPO / folder / ".dockerignore"
+                self.assertTrue(ignore.is_file(), "missing .dockerignore")
+                rules = ignore.read_text(encoding="utf-8").splitlines()
+                self.assertIn("**/.env*", rules)
+                self.assertFalse([rule for rule in rules if rule.startswith("!") and ".env" in rule])
 
 
 class NetworkConfigTest(unittest.TestCase):

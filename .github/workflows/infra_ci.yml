@@ -9,6 +9,8 @@ on:
       - "docker-compose*.yml"
       - "RAI/backend/docker.env"
       - "RAI/frontend/web/src/config/api.js"
+      - "**/Dockerfile"
+      - "**/.dockerignore"
       - ".github/workflows/infra_ci.yml"
 
   pull_request:
@@ -19,6 +21,8 @@ on:
       - "docker-compose*.yml"
       - "RAI/backend/docker.env"
       - "RAI/frontend/web/src/config/api.js"
+      - "**/Dockerfile"
+      - "**/.dockerignore"
       - ".github/workflows/infra_ci.yml"
 
 jobs:

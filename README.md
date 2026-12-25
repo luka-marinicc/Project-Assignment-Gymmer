@@ -91,7 +91,7 @@ The launcher creates only missing files and never changes existing ones. Git ign
 The launcher does not start distributed MPI, and `--ppr` ignores `PPR_HOSTFILE`. The launcher always starts its own ORV container on port 8001, so run a native ORV server on the same computer on another port.
 
 ## 🛑 Shutdown
-Ctrl+C, a failed start and an Expo crash stop everything that this run started, and nothing else. Containers that were already running are reused and stay running. Stopped containers are kept, so the next start is faster. To remove them, run `docker compose down` in the repository root and in `NPO`.
+Ctrl+C, a failed start and an Expo crash stop everything that this run started, and nothing else. Containers that were already running are reused and stay running. They keep the configuration they were started with, including `--ppr`, and the launcher warns about this. Stopped containers are kept, so the next start is faster. To remove them, run `docker compose down` in the repository root and in `NPO`.
 
 Closing the terminal window or killing the launcher skips this cleanup. Then run `docker compose stop` in both folders.
 
